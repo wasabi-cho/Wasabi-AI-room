@@ -224,6 +224,60 @@
       flex-shrink: 0;
     }
     .send-btn:disabled { opacity: 0.4; }
+    .react-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .msg.ceo .react-row { justify-content: flex-end; }
+    .react-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .react-pill.mine {
+      background: #eef2ff;
+      border-color: #93c5fd;
+      font-weight: 600;
+    }
+    .react-add-btn {
+      border: 1px dashed #cbd5e1;
+      background: rgba(255,255,255,0.85);
+      color: var(--sub);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .react-picker {
+      display: none;
+      gap: 4px;
+      margin-top: 5px;
+      padding: 4px 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .react-picker.open { display: inline-flex; }
+    .react-pick-btn {
+      border: none;
+      background: transparent;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 8px;
+    }
+    .react-pick-btn:active { background: #f1f5f9; transform: scale(1.15); }
     .attach-btn {
       border: 1px solid var(--border);
       background: #fff;
@@ -570,7 +624,7 @@
         let dividerInserted = false;
         let firstUnreadEl = null;
 
-        for (const [, msg] of entries) {
+        for (const [msgId, msg] of entries) {
           const role = msg.role || "ceo";
           const isUnread = (msg.ts || 0) > sessionBaselineTs && role !== "ceo";
           if (isUnread && !dividerInserted && newUnread > 0) {
@@ -592,11 +646,25 @@
             : role === "dot"
             ? `<img class="avatar-meta" src="avatar-dot.png" alt="" />`
             : "📌";
-          const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="openImage(this.src)" />` : "";
+          const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />` : "";
           const textHtml = msg.text ? escapeHtml(msg.text) : "";
+          const reactions = msg.reactions || {};
+          const counts = {};
+          for (const [, em] of Object.entries(reactions)) {
+            if (em) counts[em] = (counts[em] || 0) + 1;
+          }
+          const myReact = reactions[currentRole] || "";
+          const pillsHtml = Object.entries(counts).map(([em, cnt]) =>
+            `<button type="button" class="react-pill ${myReact === em ? "mine" : ""}" onclick="toggleReaction('${msgId}', '${em}')">${em} ${cnt}</button>`
+          ).join("");
+          const pickerHtml = ["👍","❤️","😂","🔥","👏"].map(em =>
+            `<button type="button" class="react-pick-btn" onclick="toggleReaction('${msgId}', '${em}')">${em}</button>`
+          ).join("");
           div.innerHTML = `
             <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span></div>
-            <div class="bubble">${imgHtml}${textHtml}</div>
+            <div class="bubble" onclick="togglePicker('${msgId}')">${imgHtml}${textHtml}</div>
+            <div class="react-row">${pillsHtml}<button type="button" class="react-add-btn" onclick="togglePicker('${msgId}')">😊+</button></div>
+            <div class="react-picker" id="picker-${msgId}">${pickerHtml}</div>
           `;
           list.appendChild(div);
           if (isUnread && !firstUnreadEl) firstUnreadEl = div;
@@ -623,6 +691,27 @@
 
     function escapeHtml(str) {
       return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function togglePicker(msgId) {
+      const el = document.getElementById(`picker-${msgId}`);
+      if (!el) return;
+      const wasOpen = el.classList.contains("open");
+      document.querySelectorAll(".react-picker.open").forEach(p => p.classList.remove("open"));
+      if (!wasOpen) el.classList.add("open");
+    }
+
+    async function toggleReaction(msgId, emoji) {
+      document.querySelectorAll(".react-picker.open").forEach(p => p.classList.remove("open"));
+      const curRes = await fetch(`${DB_URL}/messages/${msgId}/reactions/${currentRole}.json`);
+      const curVal = await curRes.json();
+      const nextVal = curVal === emoji ? null : emoji;
+      await fetch(`${DB_URL}/messages/${msgId}/reactions/${currentRole}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(nextVal)
+      });
+      await loadMessages();
     }
 
     async function sendMessage() {
