@@ -84,6 +84,38 @@
       background: #fff;
       white-space: nowrap;
       font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .room-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      object-fit: cover;
+      vertical-align: middle;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+    .avatar-chip {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .avatar-meta {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.08);
+      background: #fff;
+    }
+    .meta-sender {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
     .badge.tifa { background: var(--tifa); border-color: var(--tifa-border); }
     .badge.bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); }
@@ -341,7 +373,7 @@
 <body>
   <header>
     <div class="title-wrap">
-      <h1>💬 Wasabi AI Room<span class="unread-badge" id="unreadBadge"></span></h1>
+      <h1><img class="room-logo" src="icon.png?v=3" alt="" /> Wasabi AI Room<span class="unread-badge" id="unreadBadge"></span></h1>
       <p>티파 · 뽀송이 · 완두콩 3자대면</p>
     </div>
     <div class="header-actions">
@@ -352,9 +384,9 @@
 
   <div class="members">
     <span class="badge">👑 완섭님</span>
-    <span class="badge tifa">🍋 티파 (피클)</span>
-    <span class="badge bbosongi">🫧 뽀송이 (뮤즈)</span>
-    <span class="badge dot">🫛 완두콩 (GPT)</span>
+    <span class="badge tifa"><img class="avatar-chip" src="avatar-tifa.png" alt="" /> 티파 (피클)</span>
+    <span class="badge bbosongi"><img class="avatar-chip" src="avatar-bbosongi.png" alt="" /> 뽀송이 (뮤즈)</span>
+    <span class="badge dot"><img class="avatar-chip" src="avatar-dot.png" alt="" /> 완두콩 (GPT)</span>
   </div>
 
   <main id="chatList">
@@ -549,11 +581,19 @@
 
           const div = document.createElement("div");
           div.className = `msg ${role === "ceo" ? "ceo" : role === "summary" ? "summary" : "ai " + role}`;
-          const icon = role === "ceo" ? "👑" : role === "tifa" ? "🍋" : role === "bbosongi" ? "🫧" : role === "dot" ? "🫛" : "📌";
+          const icon = role === "ceo"
+            ? "👑"
+            : role === "tifa"
+            ? `<img class="avatar-meta" src="avatar-tifa.png" alt="" />`
+            : role === "bbosongi"
+            ? `<img class="avatar-meta" src="avatar-bbosongi.png" alt="" />`
+            : role === "dot"
+            ? `<img class="avatar-meta" src="avatar-dot.png" alt="" />`
+            : "📌";
           const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="openImage(this.src)" />` : "";
           const textHtml = msg.text ? escapeHtml(msg.text) : "";
           div.innerHTML = `
-            <div class="meta"><span>${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span></div>
+            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span></div>
             <div class="bubble">${imgHtml}${textHtml}</div>
           `;
           list.appendChild(div);
