@@ -2,7 +2,12 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Wasabi AI" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
   <title>Wasabi AI Room · 3자대면 라운지</title>
   <style>
     :root {
@@ -22,12 +27,19 @@
       --summary-border: #93c5fd;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
       background: var(--bg);
       color: var(--text);
-      height: 100dvh;
+      position: fixed;
+      inset: 0;
       display: flex;
       flex-direction: column;
     }
@@ -128,8 +140,11 @@
     footer {
       background: var(--surface);
       border-top: 1px solid var(--border);
-      padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+      padding: 12px 14px calc(28px + env(safe-area-inset-bottom));
       flex-shrink: 0;
+    }
+    body.kb-open footer {
+      padding-bottom: 12px;
     }
     .composer-wrap { max-width: 720px; margin: 0 auto; }
     .sender-tabs { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 2px; }
@@ -155,12 +170,13 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 12px;
-      font-size: 14px;
+      font-size: 16px;
       font-family: inherit;
       resize: none;
       max-height: 110px;
       line-height: 1.4;
       outline: none;
+      -webkit-appearance: none;
     }
     textarea:focus { border-color: #94a3b8; }
     .send-btn {
@@ -361,6 +377,26 @@
     function copyPrompt() {
       navigator.clipboard.writeText(document.getElementById("promptText").textContent);
       alert("복사됐어요!");
+    }
+
+    // iOS Safari / PWA keyboard height & scroll fix
+    function syncViewport() {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      document.body.style.height = vv.height + "px";
+      document.body.style.top = vv.offsetTop + "px";
+      const kbOpen = window.innerHeight - vv.height > 120;
+      document.body.classList.toggle("kb-open", kbOpen);
+      window.scrollTo(0, 0);
+      if (kbOpen) {
+        const list = document.getElementById("chatList");
+        if (list) list.scrollTop = list.scrollHeight;
+      }
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncViewport);
+      window.visualViewport.addEventListener("scroll", syncViewport);
+      syncViewport();
     }
 
     loadMessages();
