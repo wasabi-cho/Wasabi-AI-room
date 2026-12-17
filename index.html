@@ -597,10 +597,12 @@
           return;
         }
         const entries = Object.entries(data).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
-        if (entries.length === lastCount) return;
+        const snapshot = JSON.stringify(entries);
+        if (snapshot === window._lastRoomSnapshot) return;
 
         const wasInitial = lastCount === -1;
         const wasAtBottom = wasInitial || isNearBottom(list);
+        window._lastRoomSnapshot = snapshot;
         lastCount = entries.length;
         latestMsgTs = entries[entries.length - 1]?.[1]?.ts || Date.now();
 
