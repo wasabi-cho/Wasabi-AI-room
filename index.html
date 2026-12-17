@@ -480,7 +480,9 @@
       input.style.height = "auto";
       input.style.height = Math.min(input.scrollHeight, 110) + "px";
     });
+    let isSending = false;
     input.addEventListener("keydown", (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         sendMessage();
@@ -624,8 +626,10 @@
     }
 
     async function sendMessage() {
+      if (isSending) return;
       const text = input.value.trim();
       if (!text && !pendingImage) return;
+      isSending = true;
       const btn = document.getElementById("sendBtn");
       btn.disabled = true;
       try {
@@ -646,6 +650,7 @@
         clearImage();
         await loadMessages();
       } finally {
+        isSending = false;
         btn.disabled = false;
       }
     }
