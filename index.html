@@ -286,6 +286,7 @@
     .attach-btn:active { background: #f1f3f5; }
     .preview-bar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       margin-bottom: 8px;
@@ -442,14 +443,9 @@
 
   <footer>
     <div class="composer-wrap">
-      <div class="preview-bar" id="previewBar" style="display:none;">
-        <div class="preview-thumb">
-          <img id="previewImg" alt="첨부 미리보기" />
-          <button type="button" class="preview-remove" onclick="clearImage()">✕</button>
-        </div>
-      </div>
+      <div class="preview-bar" id="previewBar" style="display:none;"></div>
       <div class="input-row">
-        <input type="file" id="imgInput" accept="image/*" hidden />
+        <input type="file" id="imgInput" accept="image/*" multiple hidden />
         <button type="button" class="attach-btn" title="이미지 첨부" onclick="document.getElementById('imgInput').click()">📷</button>
         <textarea id="msgInput" rows="1" placeholder="안건이나 의견을 입력하세요..."></textarea>
         <button class="send-btn" id="sendBtn" onclick="sendMessage()">전송</button>
@@ -478,41 +474,64 @@
     let currentRole = "ceo";
     let currentName = "완섭님";
     let lastCount = -1;
-    let pendingImage = null;
+    let pendingImages = [];
     const LAST_SEEN_KEY = "wasabi_ai_room_last_seen_ts";
     let sessionBaselineTs = Number(localStorage.getItem(LAST_SEEN_KEY) || 0);
     let unreadCount = 0;
     let latestMsgTs = 0;
 
+    function renderPreviewBar() {
+      const bar = document.getElementById("previewBar");
+      if (!pendingImages.length) {
+        bar.innerHTML = "";
+        bar.style.display = "none";
+        return;
+      }
+      bar.innerHTML = pendingImages.map((src, idx) => `
+        <div class="preview-thumb">
+          <img src="${src}" alt="첨부 미리보기 ${idx + 1}" />
+          <button type="button" class="preview-remove" onclick="removeImage(${idx})">✕</button>
+        </div>
+      `).join("");
+      bar.style.display = "flex";
+    }
+
+    function removeImage(idx) {
+      pendingImages.splice(idx, 1);
+      renderPreviewBar();
+    }
+
     document.getElementById("imgInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = 960;
-          let w = img.width, h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-            else { w = Math.round(w * maxDim / h); h = maxDim; }
-          }
-          const canvas = document.createElement("canvas");
-          canvas.width = w; canvas.height = h;
-          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-          pendingImage = canvas.toDataURL("image/jpeg", 0.78);
-          document.getElementById("previewImg").src = pendingImage;
-          document.getElementById("previewBar").style.display = "flex";
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 960;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            pendingImages.push(canvas.toDataURL("image/jpeg", 0.78));
+            renderPreviewBar();
+          };
+          img.src = ev.target.result;
         };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+        reader.readAsDataURL(file);
+      });
+      e.target.value = "";
     });
 
     function clearImage() {
-      pendingImage = null;
+      pendingImages = [];
       document.getElementById("imgInput").value = "";
-      document.getElementById("previewBar").style.display = "none";
+      renderPreviewBar();
     }
 
     function openImage(src) {
@@ -727,23 +746,37 @@
     async function sendMessage() {
       if (isSending) return;
       const text = input.value.trim();
-      if (!text && !pendingImage) return;
+      if (!text && !pendingImages.length) return;
       isSending = true;
       const btn = document.getElementById("sendBtn");
       btn.disabled = true;
       try {
-        const payload = {
-          role: currentRole,
-          sender: currentName,
-          text,
-          ts: Date.now()
-        };
-        if (pendingImage) payload.image = pendingImage;
-        await fetch(`${DB_URL}/messages.json`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        if (!pendingImages.length) {
+          await fetch(`${DB_URL}/messages.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              role: currentRole,
+              sender: currentName,
+              text,
+              ts: Date.now()
+            })
+          });
+        } else {
+          for (let i = 0; i < pendingImages.length; i++) {
+            await fetch(`${DB_URL}/messages.json`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                role: currentRole,
+                sender: currentName,
+                text: i === 0 ? text : "",
+                image: pendingImages[i],
+                ts: Date.now() + i
+              })
+            });
+          }
+        }
         input.value = "";
         input.style.height = "auto";
         clearImage();
