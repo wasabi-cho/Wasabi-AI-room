@@ -192,6 +192,79 @@
       flex-shrink: 0;
     }
     .send-btn:disabled { opacity: 0.4; }
+    .attach-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 12px;
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .attach-btn:active { background: #f1f3f5; }
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .preview-thumb {
+      position: relative;
+      display: inline-block;
+    }
+    .preview-thumb img {
+      height: 56px;
+      width: 56px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .preview-remove {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: #191f28;
+      color: #fff;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .msg-img {
+      display: block;
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      object-fit: contain;
+    }
+    .msg-img:last-child { margin-bottom: 0; }
+    #imgModal {
+      padding: 8px;
+      background: transparent;
+      box-shadow: none;
+      max-width: 95vw;
+      width: auto;
+    }
+    #imgModal img {
+      max-width: 90vw;
+      max-height: 82vh;
+      border-radius: 12px;
+      display: block;
+    }
     dialog {
       border: none;
       border-radius: 16px;
@@ -244,7 +317,15 @@
         <button class="sender-btn" data-role="dot" data-name="완두콩">🫛 완두콩</button>
         <button class="sender-btn" data-role="summary" data-name="최종 취합">📌 최종 취합</button>
       </div>
+      <div class="preview-bar" id="previewBar" style="display:none;">
+        <div class="preview-thumb">
+          <img id="previewImg" alt="첨부 미리보기" />
+          <button type="button" class="preview-remove" onclick="clearImage()">✕</button>
+        </div>
+      </div>
       <div class="input-row">
+        <input type="file" id="imgInput" accept="image/*" hidden />
+        <button type="button" class="attach-btn" title="이미지 첨부" onclick="document.getElementById('imgInput').click()">📷</button>
         <textarea id="msgInput" rows="1" placeholder="안건이나 의견을 입력하세요..."></textarea>
         <button class="send-btn" id="sendBtn" onclick="sendMessage()">전송</button>
       </div>
@@ -263,11 +344,52 @@
     </div>
   </dialog>
 
+  <dialog id="imgModal" onclick="this.close()">
+    <img id="modalImg" alt="확대 이미지" />
+  </dialog>
+
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
     let currentRole = "ceo";
     let currentName = "완섭님";
     let lastCount = -1;
+    let pendingImage = null;
+
+    document.getElementById("imgInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 960;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          pendingImage = canvas.toDataURL("image/jpeg", 0.78);
+          document.getElementById("previewImg").src = pendingImage;
+          document.getElementById("previewBar").style.display = "flex";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function clearImage() {
+      pendingImage = null;
+      document.getElementById("imgInput").value = "";
+      document.getElementById("previewBar").style.display = "none";
+    }
+
+    function openImage(src) {
+      document.getElementById("modalImg").src = src;
+      document.getElementById("imgModal").showModal();
+    }
 
     document.getElementById("senderTabs").addEventListener("click", (e) => {
       const btn = e.target.closest(".sender-btn");
@@ -317,9 +439,11 @@
           const div = document.createElement("div");
           div.className = `msg ${role === "ceo" ? "ceo" : role === "summary" ? "summary" : "ai " + role}`;
           const icon = role === "ceo" ? "👑" : role === "tifa" ? "🍋" : role === "bbosongi" ? "🫧" : role === "dot" ? "🫛" : "📌";
+          const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="openImage(this.src)" />` : "";
+          const textHtml = msg.text ? escapeHtml(msg.text) : "";
           div.innerHTML = `
             <div class="meta"><span>${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span></div>
-            <div class="bubble">${escapeHtml(msg.text || "")}</div>
+            <div class="bubble">${imgHtml}${textHtml}</div>
           `;
           list.appendChild(div);
         }
@@ -335,22 +459,25 @@
 
     async function sendMessage() {
       const text = input.value.trim();
-      if (!text) return;
+      if (!text && !pendingImage) return;
       const btn = document.getElementById("sendBtn");
       btn.disabled = true;
       try {
+        const payload = {
+          role: currentRole,
+          sender: currentName,
+          text,
+          ts: Date.now()
+        };
+        if (pendingImage) payload.image = pendingImage;
         await fetch(`${DB_URL}/messages.json`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            role: currentRole,
-            sender: currentName,
-            text,
-            ts: Date.now()
-          })
+          body: JSON.stringify(payload)
         });
         input.value = "";
         input.style.height = "auto";
+        clearImage();
         await loadMessages();
       } finally {
         btn.disabled = false;
