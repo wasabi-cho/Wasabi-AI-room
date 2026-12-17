@@ -274,6 +274,59 @@
       box-shadow: 0 12px 32px rgba(0,0,0,0.16);
     }
     dialog::backdrop { background: rgba(0,0,0,0.4); }
+    .unread-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .unread-badge.show { display: inline-flex; }
+    .unread-divider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ef4444;
+    }
+    .unread-divider::before,
+    .unread-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(239, 68, 68, 0.35);
+    }
+    .new-msg-pill {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.32);
+      cursor: pointer;
+    }
+    .new-msg-pill.show { display: inline-flex; }
+    body.kb-open .new-msg-pill { bottom: 68px; }
     pre {
       background: #f1f5f9;
       padding: 12px;
@@ -288,7 +341,7 @@
 <body>
   <header>
     <div class="title-wrap">
-      <h1>💬 Wasabi AI Room</h1>
+      <h1>💬 Wasabi AI Room<span class="unread-badge" id="unreadBadge"></span></h1>
       <p>티파 · 뽀송이 · 완두콩 3자대면</p>
     </div>
     <div class="header-actions">
@@ -307,6 +360,8 @@
   <main id="chatList">
     <div class="empty">아직 대화가 없어요.<br/>아래에서 안건을 입력해 보세요!</div>
   </main>
+
+  <button type="button" class="new-msg-pill" id="newMsgPill" onclick="jumpToBottom()">↓ 새 글 <span id="newMsgCount">0</span></button>
 
   <footer>
     <div class="composer-wrap">
@@ -347,6 +402,10 @@
     let currentName = "완섭님";
     let lastCount = -1;
     let pendingImage = null;
+    const LAST_SEEN_KEY = "wasabi_ai_room_last_seen_ts";
+    let sessionBaselineTs = Number(localStorage.getItem(LAST_SEEN_KEY) || 0);
+    let unreadCount = 0;
+    let latestMsgTs = 0;
 
     document.getElementById("imgInput").addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -401,6 +460,49 @@
       return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
     }
 
+    function updateUnreadUi(count) {
+      unreadCount = count;
+      const badge = document.getElementById("unreadBadge");
+      const pill = document.getElementById("newMsgPill");
+      const pillCount = document.getElementById("newMsgCount");
+      if (count > 0) {
+        badge.textContent = count > 99 ? "99+" : String(count);
+        badge.classList.add("show");
+        pillCount.textContent = count > 99 ? "99+" : String(count);
+        pill.classList.add("show");
+        document.title = `(${count}) Wasabi AI Room`;
+      } else {
+        badge.classList.remove("show");
+        pill.classList.remove("show");
+        document.title = "Wasabi AI Room";
+      }
+    }
+
+    function markAllRead() {
+      if (latestMsgTs > 0) {
+        localStorage.setItem(LAST_SEEN_KEY, String(latestMsgTs));
+      }
+      updateUnreadUi(0);
+    }
+
+    function jumpToBottom() {
+      const list = document.getElementById("chatList");
+      list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+      sessionBaselineTs = latestMsgTs;
+      markAllRead();
+    }
+
+    function isNearBottom(el) {
+      return el.scrollHeight - el.scrollTop - el.clientHeight < 70;
+    }
+
+    document.getElementById("chatList").addEventListener("scroll", () => {
+      const list = document.getElementById("chatList");
+      if (unreadCount > 0 && isNearBottom(list)) {
+        markAllRead();
+      }
+    });
+
     async function loadMessages() {
       try {
         const res = await fetch(`${DB_URL}/messages.json`);
@@ -410,16 +512,41 @@
           if (lastCount !== 0) {
             list.innerHTML = `<div class="empty">아직 대화가 없어요.<br/>아래에서 안건을 입력해 보세요!</div>`;
             lastCount = 0;
+            latestMsgTs = 0;
+            updateUnreadUi(0);
           }
           return;
         }
         const entries = Object.entries(data).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
         if (entries.length === lastCount) return;
+
+        const wasInitial = lastCount === -1;
+        const wasAtBottom = wasInitial || isNearBottom(list);
         lastCount = entries.length;
+        latestMsgTs = entries[entries.length - 1]?.[1]?.ts || Date.now();
+
+        if (!sessionBaselineTs) {
+          sessionBaselineTs = latestMsgTs;
+          localStorage.setItem(LAST_SEEN_KEY, String(latestMsgTs));
+        }
+
+        const newUnread = entries.filter(([, m]) => (m.ts || 0) > sessionBaselineTs && m.role !== "ceo").length;
 
         list.innerHTML = "";
+        let dividerInserted = false;
+        let firstUnreadEl = null;
+
         for (const [, msg] of entries) {
           const role = msg.role || "ceo";
+          const isUnread = (msg.ts || 0) > sessionBaselineTs && role !== "ceo";
+          if (isUnread && !dividerInserted && newUnread > 0) {
+            dividerInserted = true;
+            const divLine = document.createElement("div");
+            divLine.className = "unread-divider";
+            divLine.textContent = `여기까지 읽으셨어요 · 새 글 ${newUnread}건`;
+            list.appendChild(divLine);
+          }
+
           const div = document.createElement("div");
           div.className = `msg ${role === "ceo" ? "ceo" : role === "summary" ? "summary" : "ai " + role}`;
           const icon = role === "ceo" ? "👑" : role === "tifa" ? "🍋" : role === "bbosongi" ? "🫧" : role === "dot" ? "🫛" : "📌";
@@ -430,8 +557,23 @@
             <div class="bubble">${imgHtml}${textHtml}</div>
           `;
           list.appendChild(div);
+          if (isUnread && !firstUnreadEl) firstUnreadEl = div;
         }
-        list.scrollTop = list.scrollHeight;
+
+        if (wasInitial && firstUnreadEl) {
+          firstUnreadEl.scrollIntoView({ block: "center" });
+          updateUnreadUi(newUnread);
+        } else if (wasAtBottom) {
+          list.scrollTop = list.scrollHeight;
+          if (!wasInitial) {
+            sessionBaselineTs = latestMsgTs;
+            markAllRead();
+          } else {
+            updateUnreadUi(0);
+          }
+        } else {
+          updateUnreadUi(newUnread);
+        }
       } catch (err) {
         console.error(err);
       }
