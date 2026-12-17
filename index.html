@@ -259,7 +259,7 @@
       border-radius: 999px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     }
-    .react-picker.open { display: inline-flex; }
+    .react-picker.open { display: inline-flex; flex-wrap: wrap; max-width: 280px; }
     .react-pick-btn {
       border: none;
       background: transparent;
@@ -648,7 +648,7 @@
           const pillsHtml = Object.entries(counts).map(([em, cnt]) =>
             `<button type="button" class="react-pill ${myReact === em ? "mine" : ""}" onclick="toggleReaction('${msgId}', '${em}')">${em} ${cnt}</button>`
           ).join("");
-          const pickerHtml = ["👍","❤️","😂","🔥","👏"].map(em =>
+          const pickerHtml = ["👍","❤️","😂","🔥","👏","🎉","😮","😭","🤔","👀","💪","🙌"].map(em =>
             `<button type="button" class="react-pick-btn" onclick="toggleReaction('${msgId}', '${em}')">${em}</button>`
           ).join("");
           const reactRowHtml = pillsHtml ? `<div class="react-row">${pillsHtml}</div>` : "";
