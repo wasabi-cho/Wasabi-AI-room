@@ -310,13 +310,6 @@
 
   <footer>
     <div class="composer-wrap">
-      <div class="sender-tabs" id="senderTabs">
-        <button class="sender-btn active" data-role="ceo" data-name="완섭님">👑 완섭님</button>
-        <button class="sender-btn" data-role="tifa" data-name="티파">🍋 티파</button>
-        <button class="sender-btn" data-role="bbosongi" data-name="뽀송이">🫧 뽀송이</button>
-        <button class="sender-btn" data-role="dot" data-name="완두콩">🫛 완두콩</button>
-        <button class="sender-btn" data-role="summary" data-name="최종 취합">📌 최종 취합</button>
-      </div>
       <div class="preview-bar" id="previewBar" style="display:none;">
         <div class="preview-thumb">
           <img id="previewImg" alt="첨부 미리보기" />
@@ -390,15 +383,6 @@
       document.getElementById("modalImg").src = src;
       document.getElementById("imgModal").showModal();
     }
-
-    document.getElementById("senderTabs").addEventListener("click", (e) => {
-      const btn = e.target.closest(".sender-btn");
-      if (!btn) return;
-      document.querySelectorAll(".sender-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      currentRole = btn.dataset.role;
-      currentName = btn.dataset.name;
-    });
 
     const input = document.getElementById("msgInput");
     input.addEventListener("input", () => {
