@@ -249,15 +249,6 @@
       border-color: #93c5fd;
       font-weight: 600;
     }
-    .react-add-btn {
-      border: 1px dashed #cbd5e1;
-      background: rgba(255,255,255,0.85);
-      color: var(--sub);
-      border-radius: 999px;
-      padding: 2px 7px;
-      font-size: 12px;
-      cursor: pointer;
-    }
     .react-picker {
       display: none;
       gap: 4px;
@@ -660,12 +651,23 @@
           const pickerHtml = ["👍","❤️","😂","🔥","👏"].map(em =>
             `<button type="button" class="react-pick-btn" onclick="toggleReaction('${msgId}', '${em}')">${em}</button>`
           ).join("");
+          const reactRowHtml = pillsHtml ? `<div class="react-row">${pillsHtml}</div>` : "";
           div.innerHTML = `
             <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span></div>
-            <div class="bubble" onclick="togglePicker('${msgId}')">${imgHtml}${textHtml}</div>
-            <div class="react-row">${pillsHtml}<button type="button" class="react-add-btn" onclick="togglePicker('${msgId}')">😊+</button></div>
+            <div class="bubble" data-msgid="${msgId}">${imgHtml}${textHtml}</div>
+            ${reactRowHtml}
             <div class="react-picker" id="picker-${msgId}">${pickerHtml}</div>
           `;
+          const bubbleEl = div.querySelector(".bubble");
+          let pressTimer = null;
+          const openPick = () => openPicker(msgId);
+          bubbleEl.addEventListener("touchstart", () => {
+            pressTimer = setTimeout(openPick, 450);
+          }, { passive: true });
+          bubbleEl.addEventListener("touchend", () => clearTimeout(pressTimer));
+          bubbleEl.addEventListener("touchmove", () => clearTimeout(pressTimer));
+          bubbleEl.addEventListener("dblclick", openPick);
+          bubbleEl.addEventListener("contextmenu", (e) => { e.preventDefault(); openPick(); });
           list.appendChild(div);
           if (isUnread && !firstUnreadEl) firstUnreadEl = div;
         }
@@ -693,20 +695,26 @@
       return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    function togglePicker(msgId) {
+    function openPicker(msgId) {
       const el = document.getElementById(`picker-${msgId}`);
       if (!el) return;
-      const wasOpen = el.classList.contains("open");
       document.querySelectorAll(".react-picker.open").forEach(p => p.classList.remove("open"));
-      if (!wasOpen) el.classList.add("open");
+      el.classList.add("open");
     }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".react-picker") && !e.target.closest(".bubble")) {
+        document.querySelectorAll(".react-picker.open").forEach(p => p.classList.remove("open"));
+      }
+    });
 
     async function toggleReaction(msgId, emoji) {
       document.querySelectorAll(".react-picker.open").forEach(p => p.classList.remove("open"));
-      const curRes = await fetch(`${DB_URL}/messages/${msgId}/reactions/${currentRole}.json`);
+      const who = currentRole || "ceo";
+      const curRes = await fetch(`${DB_URL}/messages/${msgId}/reactions/${who}.json`);
       const curVal = await curRes.json();
       const nextVal = curVal === emoji ? null : emoji;
-      await fetch(`${DB_URL}/messages/${msgId}/reactions/${currentRole}.json`, {
+      await fetch(`${DB_URL}/messages/${msgId}/reactions/${who}.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(nextVal)
