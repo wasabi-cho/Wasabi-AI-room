@@ -356,10 +356,15 @@
 
       if (baseUnit <= 0) {
         card.classList.add("danger");
-        main.innerHTML = `정가 상태에서도 개당 <strong>${fmt(baseUnit)}원</strong> 적자예요. 판매가나 원가·배송비를 먼저 점검하세요.`;
-      } else if (discUnit <= 0) {
+        main.innerHTML = baseUnit === 0
+          ? `정가 상태에서도 개당 이익이 <strong>0원(이익 없음)</strong>이에요. 판매가나 원가·배송비를 먼저 점검하세요.`
+          : `정가 상태에서도 개당 <strong>${fmt(baseUnit)}원</strong> 손해예요. 판매가나 원가·배송비를 먼저 점검하세요.`;
+      } else if (discUnit === 0) {
         card.classList.add("danger");
-        main.innerHTML = `${discRate}% 할인하면 개당 <strong>${fmt(discUnit)}원</strong> 손해! <strong>팔수록 적자</strong>가 나므로 할인율을 낮춰야 합니다.`;
+        main.innerHTML = `${discRate}% 할인하면 개당 순이익이 <strong>0원(이익이 남지 않아요)</strong>! 몇 개를 팔아도 목표 이익을 채울 수 없으니 할인율을 낮춰야 합니다.`;
+      } else if (discUnit < 0) {
+        card.classList.add("danger");
+        main.innerHTML = `${discRate}% 할인하면 개당 <strong>${fmt(discUnit)}원</strong> 손해! <strong>팔수록 손해</strong>가 나므로 할인율을 낮춰야 합니다.`;
       } else {
         card.classList.remove("danger");
         const needed = Math.ceil(targetTotal / discUnit);
@@ -377,7 +382,9 @@
         let qtyStr = "-";
         if (baseUnit <= 0) {
           qtyStr = "-";
-        } else if (up <= 0) {
+        } else if (up === 0) {
+          qtyStr = "이익 0원";
+        } else if (up < 0) {
           qtyStr = "적자 불가";
         } else {
           const q = Math.ceil(targetTotal / up);
