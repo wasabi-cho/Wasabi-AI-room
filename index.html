@@ -51,9 +51,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 8px 10px;
       flex-shrink: 0;
     }
+    .title-wrap { min-width: 0; flex: 1 1 150px; }
     .title-wrap h1 { font-size: 16px; margin: 0; font-weight: 700; letter-spacing: -0.3px; }
     .title-wrap p { font-size: 12px; color: var(--sub); margin: 2px 0 0; }
     .header-actions { display: flex; gap: 6px; }
@@ -415,32 +417,42 @@
       white-space: pre-wrap;
       line-height: 1.45;
     }
-    /* ===== [채팅] / [보드] 탭 ===== */
-    .room-tabs {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 8px 16px;
-      display: flex;
-      gap: 6px;
+    /* ===== [채팅] / [보드] 탭 (헤더 우측 세그먼트) ===== */
+    .header-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 999px;
       flex-shrink: 0;
+      margin-left: auto;
     }
     .room-tab {
-      border: 1px solid var(--border);
-      background: #f8fafc;
+      border: none;
+      background: transparent;
       color: var(--sub);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
-      padding: 7px 16px;
+      padding: 5px 11px;
       border-radius: 999px;
       cursor: pointer;
       font-family: inherit;
       white-space: nowrap;
+      line-height: 1.25;
+      transition: background 0.15s ease, color 0.15s ease;
     }
+    .room-tab:not(.active):active { background: #e2e8f0; }
     .room-tab.active {
       background: var(--ceo);
       color: #fff;
-      border-color: var(--ceo);
       font-weight: 700;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+    }
+    @media (max-width: 390px) {
+      header { padding: 10px 12px; gap: 8px; }
+      .room-tab { padding: 5px 9px; font-size: 12px; }
     }
     /* ===== 프로젝트 보드 ===== */
     #boardView {
@@ -586,12 +598,11 @@
       <h1><img class="room-logo" src="icon.png?v=3" alt="" /> Wasabi AI Room<span class="unread-badge" id="unreadBadge"></span></h1>
       <p>티파 · 뽀송이 · 완두콩 3자대면</p>
     </div>
+    <nav class="header-tabs" role="tablist" aria-label="화면 전환">
+      <button type="button" class="room-tab active" id="tabChat" role="tab" aria-selected="true" onclick="switchView('chat')">💬 채팅</button>
+      <button type="button" class="room-tab" id="tabBoard" role="tab" aria-selected="false" onclick="switchView('board')">🗂️ 보드</button>
+    </nav>
   </header>
-
-  <nav class="room-tabs" role="tablist" aria-label="화면 전환">
-    <button type="button" class="room-tab active" id="tabChat" role="tab" aria-selected="true" onclick="switchView('chat')">💬 채팅</button>
-    <button type="button" class="room-tab" id="tabBoard" role="tab" aria-selected="false" onclick="switchView('board')">🗂️ 보드</button>
-  </nav>
 
   <div class="members">
     <span class="badge">👑 완섭님</span>
