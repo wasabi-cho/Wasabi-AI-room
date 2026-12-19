@@ -418,6 +418,13 @@
       line-height: 1.45;
     }
     /* ===== [채팅] / [보드] 탭 (헤더 우측 세그먼트) ===== */
+    .header-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
     .header-tabs {
       display: inline-flex;
       align-items: center;
@@ -427,8 +434,108 @@
       border: 1px solid var(--border);
       border-radius: 999px;
       flex-shrink: 0;
-      margin-left: auto;
     }
+    /* ===== 대화 내용 검색 ===== */
+    .search-toggle {
+      width: 34px;
+      height: 31px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .search-toggle:active { background: #e2e8f0; }
+    .search-toggle.active { background: var(--ceo); border-color: var(--ceo); color: #fff; }
+    body.view-board .search-toggle,
+    body.view-board .search-bar { display: none !important; }
+    .search-bar {
+      display: none;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 12px;
+      flex-shrink: 0;
+    }
+    .search-bar.open { display: block; }
+    .search-bar-inner {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .search-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+      -webkit-appearance: none;
+      background: #fff;
+      color: var(--text);
+    }
+    .search-input:focus { border-color: #94a3b8; }
+    .search-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--sub);
+      min-width: 34px;
+      text-align: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .search-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 7px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+    .search-btn:active { background: #f1f3f5; }
+    .search-close {
+      border: none;
+      background: transparent;
+      color: var(--sub);
+      font-size: 14px;
+      font-weight: 700;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .search-close:active { background: #f1f3f5; }
+    .msg-text mark.search-hit {
+      background: #fde68a;
+      color: #191f28;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+    .msg-text mark.search-hit.current {
+      background: #f97316;
+      color: #fff;
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.3);
+    }
+    .msg.search-target .bubble { box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.55); }
     .room-tab {
       border: none;
       background: transparent;
@@ -546,8 +653,53 @@
       padding: 10px 11px;
       box-shadow: 0 1px 2px rgba(15,23,42,0.04);
       color: var(--text);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .card-title { font-size: 14.5px; font-weight: 700; line-height: 1.35; word-break: break-word; }
+    .board-card:active { border-color: #cbd5e1; }
+    .board-card.open { border-color: #cbd5e1; box-shadow: 0 2px 8px rgba(15,23,42,0.07); }
+    .card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .card-title { font-size: 14.5px; font-weight: 700; line-height: 1.35; word-break: break-word; flex: 1; min-width: 0; }
+    .card-caret {
+      color: var(--sub);
+      font-size: 12px;
+      line-height: 1.4;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: transform 0.22s ease;
+    }
+    .board-card.open .card-caret { transform: rotate(180deg); }
+    .card-detail {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.25s ease;
+    }
+    .card-detail-inner { overflow: hidden; min-height: 0; }
+    .card-detail-body {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .board-card.open .card-detail { grid-template-rows: 1fr; }
+    .board-card.open .card-next { display: none; }
+    .detail-row { display: flex; gap: 6px; font-size: 12px; line-height: 1.45; align-items: flex-start; }
+    .detail-label {
+      flex: 0 0 auto;
+      color: var(--sub);
+      font-weight: 700;
+      font-size: 11px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      padding: 1px 6px;
+      white-space: nowrap;
+      line-height: 1.5;
+      margin-top: 1px;
+    }
+    .detail-text { color: #334155; word-break: break-word; flex: 1 1 auto; min-width: 0; }
     .card-owner {
       display: inline-flex;
       align-items: center;
@@ -562,7 +714,7 @@
       color: var(--sub);
     }
     .card-owner.owner-tifa { background: var(--tifa); border-color: var(--tifa-border); color: #78350f; }
-    .card-owner.owner-bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); color: #581c87; }
+    .card-owner.owner-bbosongi { background: #DBEAFE; border-color: var(--bbosongi-border); color: #1D4ED8; }
     .card-owner.owner-dot { background: var(--dot); border-color: var(--dot-border); color: #14532d; }
     .card-next { margin-top: 7px; font-size: 12.5px; line-height: 1.45; color: #334155; word-break: break-word; }
     .card-next .next-label { color: var(--sub); font-weight: 600; margin-right: 3px; }
@@ -598,11 +750,24 @@
       <h1><img class="room-logo" src="icon.png?v=3" alt="" /> Wasabi AI Room<span class="unread-badge" id="unreadBadge"></span></h1>
       <p>티파 · 뽀송이 · 완두콩 3자대면</p>
     </div>
-    <nav class="header-tabs" role="tablist" aria-label="화면 전환">
-      <button type="button" class="room-tab active" id="tabChat" role="tab" aria-selected="true" onclick="switchView('chat')">💬 채팅</button>
-      <button type="button" class="room-tab" id="tabBoard" role="tab" aria-selected="false" onclick="switchView('board')">🗂️ 보드</button>
-    </nav>
+    <div class="header-tools">
+      <button type="button" class="search-toggle" id="searchToggle" aria-label="대화 내용 검색" aria-expanded="false" onclick="toggleSearch()">🔍</button>
+      <nav class="header-tabs" role="tablist" aria-label="화면 전환">
+        <button type="button" class="room-tab active" id="tabChat" role="tab" aria-selected="true" onclick="switchView('chat')">💬 채팅</button>
+        <button type="button" class="room-tab" id="tabBoard" role="tab" aria-selected="false" onclick="switchView('board')">🗂️ 보드</button>
+      </nav>
+    </div>
   </header>
+
+  <div class="search-bar" id="searchBar" role="search">
+    <div class="search-bar-inner">
+      <input type="text" id="searchInput" class="search-input" placeholder="대화 내용 검색..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="대화 내용 검색" oninput="onSearchInput()" />
+      <span class="search-count" id="searchCount" aria-live="polite">0/0</span>
+      <button type="button" class="search-btn" id="searchPrev" onclick="searchNav(-1)">이전</button>
+      <button type="button" class="search-btn" id="searchNext" onclick="searchNav(1)">다음</button>
+      <button type="button" class="search-close" id="searchClose" onclick="closeSearch()" aria-label="검색 닫기">✕</button>
+    </div>
+  </div>
 
   <div class="members">
     <span class="badge">👑 완섭님</span>
@@ -672,6 +837,13 @@
     let sessionBaselineTs = Number(localStorage.getItem(LAST_SEEN_KEY) || 0);
     let unreadCount = 0;
     let latestMsgTs = 0;
+    // 대화 내용 검색 상태
+    let searchOpen = false;
+    let searchQuery = "";
+    let searchMatches = [];
+    let searchIndex = -1;
+    let preSearchScrollTop = null;
+    let suppressReadUntil = 0;
 
     function renderPreviewBar() {
       const bar = document.getElementById("previewBar");
@@ -811,6 +983,8 @@
 
     document.getElementById("chatList").addEventListener("scroll", () => {
       const list = document.getElementById("chatList");
+      // 검색 중 스크롤·검색 닫기 직후 복귀 스크롤은 읽음 상태를 건드리지 않는다
+      if (searchOpen || Date.now() < suppressReadUntil) return;
       if (unreadCount > 0 && isNearBottom(list)) {
         markAllRead();
       }
@@ -874,7 +1048,7 @@
             ? `<img class="avatar-meta" src="avatar-dot.png" alt="" />`
             : "📌";
           const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />` : "";
-          const textHtml = msg.text ? escapeHtml(msg.text) : "";
+          const textHtml = msg.text ? `<span class="msg-text">${escapeHtml(msg.text)}</span>` : "";
           const reactions = msg.reactions || {};
           const counts = {};
           for (const [, em] of Object.entries(reactions)) {
@@ -914,13 +1088,24 @@
         } else if (wasAtBottom) {
           list.scrollTop = list.scrollHeight;
           if (!wasInitial) {
-            sessionBaselineTs = latestMsgTs;
-            markAllRead();
+            if (!searchOpen) {
+              sessionBaselineTs = latestMsgTs;
+              markAllRead();
+            }
           } else {
             updateUnreadUi(0);
           }
         } else {
           updateUnreadUi(newUnread);
+        }
+
+        // 검색 중 목록이 다시 그려지면(새 글·반응 반영) 하이라이트를 복원한다
+        if (searchOpen && searchQuery) {
+          const keepIdx = searchIndex;
+          buildSearchMatches(searchQuery);
+          searchIndex = searchMatches.length ? Math.min(Math.max(keepIdx, 0), searchMatches.length - 1) : -1;
+          if (searchIndex >= 0) focusSearchMatch(searchIndex, false);
+          updateSearchCount();
         }
       } catch (err) {
         console.error(err);
@@ -1029,7 +1214,8 @@
       const kbOpen = window.innerHeight - vv.height > 120;
       document.body.classList.toggle("kb-open", kbOpen);
       window.scrollTo(0, 0);
-      if (kbOpen) {
+      // 키보드가 입력창(composer) 때문에 열렸을 때만 바닥으로 내린다 (검색어 입력 중에는 유지)
+      if (kbOpen && document.activeElement === input && !searchOpen) {
         const list = document.getElementById("chatList");
         if (list) list.scrollTop = list.scrollHeight;
       }
@@ -1050,6 +1236,76 @@
     ];
     const OWNER_CLASS = { "티파": "owner-tifa", "뽀송이": "owner-bbosongi", "완두콩": "owner-dot" };
     const RESULT_LABEL = { completed: "완료", dropped: "미채택" };
+    // 보드 카드 아코디언 요약 (공방에서 실제 제안·합의된 내용만 기록)
+    // 카드에 summary 필드가 있으면 그것을 우선 사용하고, 없으면 아래 사전(id → 제목)으로 매칭한다.
+    const CARD_DETAILS = {
+      c_init_01: { what: "무료 셀러 마진 계산기 웹앱 + 유료 시트 v3(3,900원)", firstCheck: "원가 빈칸 처리 수정 후 12개·14개 예시 재검산" },
+      c_init_02: { what: "로컬 AI Company OS(본부·업무실·회의실)", firstCheck: "1차 복구 후 업무 1건 완주" },
+      c_init_03: { what: "1분 기록 + 병원 제출용 요약표 웹앱", firstCheck: "반려인 수요·무료 사용 테스트" },
+      c_init_04: { what: "사장님용 포스터·메뉴판·배너 템플릿", firstCheck: "실제 소상공인 1곳 시범 제작" },
+      c_init_05: { what: "진료 요약·복약·다음 예약 가족 공유 웹앱", firstCheck: "보호자 입력 편의성 확인" },
+      c_init_06: { what: "월급·마통 이자·상환 시뮬레이션 시트", firstCheck: "실제 마통 수치 대입·검산" },
+      c_init_07: { what: "상황별 1분 회화 퀴즈 웹앱 + 포켓 PDF", firstCheck: "초보 여행자 10문항 풀이" },
+      c_init_08: { what: "프리랜서·1인 사장님용 즉시 견적서 생성기", firstCheck: "표준 항목 5종 PDF 출력" },
+      c_init_09: { what: "모바일에서 짧게 즐기는 10분 추리 웹게임", firstCheck: "1편 프로토타입 플레이 완주" },
+      c_init_10: { what: "방별 하자·짐 사진 기록 및 체크리스트", firstCheck: "체크리스트 1세트 사용성 점검" },
+      c_init_11: { what: "클라이언트 수정 요청을 항목별 정리하는 도구", firstCheck: "실제 수정 메일 1건 변환 테스트" }
+    };
+    const CARD_TITLE_TO_ID = {
+      "마진 계산기": "c_init_01",
+      "완짜 OS": "c_init_02",
+      "반려동물 건강수첩": "c_init_03",
+      "작은 가게 홍보물 템플릿 팩": "c_init_04",
+      "부모님 병원 동행 기록장": "c_init_05",
+      "월급 3분 분배·대출/마통 상환 계산 시트": "c_init_06",
+      "월급 분배·대출 상환 시트": "c_init_06",
+      "일본 여행 3일 완성 퀴즈 + 포켓 PDF": "c_init_07",
+      "일본 여행 퀴즈": "c_init_07",
+      "1분 디자이너 견적서": "c_init_08",
+      "퇴근길 10분 추리게임": "c_init_09",
+      "퇴근길 추리게임": "c_init_09",
+      "이사 당일 방별 사진·체크리스트 팩": "c_init_10",
+      "이사 체크리스트 팩": "c_init_10",
+      "디자인 수정 요청 정리기": "c_init_11"
+    };
+    const openCardIds = new Set();
+
+    function getCardDetail(card) {
+      if (!card) return null;
+      if (card.summary && typeof card.summary === "object") return card.summary;
+      if (typeof card.summary === "string" && card.summary.trim()) return { what: card.summary };
+      if (CARD_DETAILS[card.id]) return CARD_DETAILS[card.id];
+      if (CARD_TITLE_TO_ID[card.title]) return CARD_DETAILS[CARD_TITLE_TO_ID[card.title]];
+      const title = String(card.title || "").trim();
+      if (!title) return null;
+      const hit = Object.keys(CARD_TITLE_TO_ID).find(k => title === k || title.includes(k) || k.includes(title));
+      return hit ? CARD_DETAILS[CARD_TITLE_TO_ID[hit]] : null;
+    }
+
+    function toggleCardOpen(cardId) {
+      if (!cardId) return;
+      if (openCardIds.has(cardId)) openCardIds.delete(cardId);
+      else openCardIds.add(cardId);
+      const isOpen = openCardIds.has(cardId);
+      document.querySelectorAll("#boardGrid .board-card").forEach(el => {
+        if (el.dataset.cardId !== cardId) return;
+        el.classList.toggle("open", isOpen);
+        el.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      });
+    }
+
+    document.getElementById("boardGrid").addEventListener("click", (e) => {
+      const cardEl = e.target.closest(".board-card");
+      if (!cardEl) return;
+      toggleCardOpen(cardEl.dataset.cardId);
+    });
+    document.getElementById("boardGrid").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const cardEl = e.target.closest(".board-card");
+      if (!cardEl) return;
+      e.preventDefault();
+      toggleCardOpen(cardEl.dataset.cardId);
+    });
 
     let currentView = "chat";
     let board = null;
@@ -1108,15 +1364,31 @@
           const title = escapeHtml(String(c.title || "(제목 없음)"));
           const owner = escapeHtml(String(c.owner || "미정"));
           const next = c.next ? escapeHtml(String(c.next)) : "미정";
+          const detail = getCardDetail(c) || {};
+          const what = escapeHtml(String(detail.what || "—"));
+          const firstCheck = escapeHtml(String(detail.firstCheck || "—"));
+          const isOpen = openCardIds.has(c.id);
           const resultHtml = col.key === "done"
             ? `<div class="card-result ${c.result === "dropped" ? "dropped" : "completed"}">${RESULT_LABEL[c.result === "dropped" ? "dropped" : "completed"]}</div>`
             : "";
           return `
-            <div class="board-card" data-card-id="${escapeAttr(c.id)}">
-              <div class="card-title">${title}</div>
+            <div class="board-card${isOpen ? " open" : ""}" data-card-id="${escapeAttr(c.id)}" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
+              <div class="card-title-row">
+                <div class="card-title">${title}</div>
+                <span class="card-caret" aria-hidden="true">▾</span>
+              </div>
               <div class="card-owner ${ownerCls}">담당 · ${owner}</div>
               <div class="card-next"><span class="next-label">다음 할 일</span>${next}</div>
               ${resultHtml}
+              <div class="card-detail">
+                <div class="card-detail-inner">
+                  <div class="card-detail-body">
+                    <div class="detail-row"><span class="detail-label">무엇을 만드는지</span><span class="detail-text">${what}</span></div>
+                    <div class="detail-row"><span class="detail-label">첫 검증</span><span class="detail-text">${firstCheck}</span></div>
+                    <div class="detail-row"><span class="detail-label">다음 할 일</span><span class="detail-text">${next}</span></div>
+                  </div>
+                </div>
+              </div>
             </div>`;
         }).join("") : `<div class="board-empty">${col.key === "done" ? "아직 종료된 카드가 없어요" : "카드 없음"}</div>`;
         return `
@@ -1131,6 +1403,7 @@
     }
 
     function switchView(view) {
+      if (view === "board" && searchOpen) closeSearch();
       currentView = view === "board" ? "board" : "chat";
       document.body.classList.toggle("view-board", currentView === "board");
       const tabChat = document.getElementById("tabChat");
@@ -1147,6 +1420,144 @@
         if (list) list.scrollTop = list.scrollHeight;
         markAllRead();
       }
+    }
+
+    // ===================== 대화 내용 검색 (🔍) =====================
+    const searchBarEl = document.getElementById("searchBar");
+    const searchToggleBtn = document.getElementById("searchToggle");
+    const searchInputEl = document.getElementById("searchInput");
+    const searchCountEl = document.getElementById("searchCount");
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    // 검색 하이라이트를 원래 텍스트로 원복한다
+    function clearSearchHighlights() {
+      document.querySelectorAll("#chatList mark.search-hit").forEach((mark) => {
+        const parent = mark.parentNode;
+        if (!parent) return;
+        parent.replaceChild(document.createTextNode(mark.textContent), mark);
+        parent.normalize();
+      });
+      document.querySelectorAll("#chatList .msg.search-target").forEach((el) => el.classList.remove("search-target"));
+      searchMatches = [];
+      searchIndex = -1;
+    }
+
+    // 현재 채팅 메시지 본문(.msg-text)에서 대소문자 구분 없이 일치 부분을 <mark>로 감싼다
+    function buildSearchMatches(query) {
+      clearSearchHighlights();
+      searchQuery = query;
+      if (!query || !query.trim()) return;
+      const re = new RegExp(escapeRegExp(query), "gi");
+      document.querySelectorAll("#chatList .msg-text").forEach((el) => {
+        const raw = el.textContent || "";
+        re.lastIndex = 0;
+        if (!re.test(raw)) return;
+        re.lastIndex = 0;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        let m;
+        while ((m = re.exec(raw)) !== null) {
+          if (m[0].length === 0) { re.lastIndex++; continue; }
+          if (m.index > last) frag.appendChild(document.createTextNode(raw.slice(last, m.index)));
+          const mark = document.createElement("mark");
+          mark.className = "search-hit";
+          mark.textContent = m[0];
+          frag.appendChild(mark);
+          searchMatches.push(mark);
+          last = m.index + m[0].length;
+        }
+        if (last < raw.length) frag.appendChild(document.createTextNode(raw.slice(last)));
+        el.textContent = "";
+        el.appendChild(frag);
+      });
+    }
+
+    function updateSearchCount() {
+      if (!searchCountEl) return;
+      if (!searchMatches.length || searchIndex < 0) {
+        searchCountEl.textContent = "0/0";
+      } else {
+        searchCountEl.textContent = `${searchIndex + 1}/${searchMatches.length}`;
+      }
+    }
+
+    function focusSearchMatch(index, scroll) {
+      document.querySelectorAll("#chatList .msg.search-target").forEach((el) => el.classList.remove("search-target"));
+      searchMatches.forEach((mark, i) => mark.classList.toggle("current", i === index));
+      const cur = searchMatches[index];
+      if (!cur) return;
+      const msgEl = cur.closest(".msg");
+      if (msgEl) msgEl.classList.add("search-target");
+      if (scroll) cur.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function onSearchInput() {
+      if (!searchOpen) return;
+      buildSearchMatches(searchInputEl.value);
+      if (searchMatches.length) {
+        searchIndex = 0;
+        focusSearchMatch(0, true);
+      } else {
+        searchIndex = -1;
+      }
+      updateSearchCount();
+    }
+
+    function searchNav(dir) {
+      if (!searchMatches.length) return;
+      searchIndex = (searchIndex + dir + searchMatches.length) % searchMatches.length;
+      focusSearchMatch(searchIndex, true);
+      updateSearchCount();
+    }
+
+    function openSearch() {
+      if (searchOpen) return;
+      searchOpen = true;
+      preSearchScrollTop = document.getElementById("chatList").scrollTop;
+      searchBarEl.classList.add("open");
+      searchToggleBtn.classList.add("active");
+      searchToggleBtn.setAttribute("aria-expanded", "true");
+      searchInputEl.value = "";
+      buildSearchMatches("");
+      updateSearchCount();
+      requestAnimationFrame(() => searchInputEl.focus());
+    }
+
+    function closeSearch() {
+      if (!searchOpen) return;
+      clearSearchHighlights();
+      searchQuery = "";
+      searchOpen = false;
+      searchInputEl.value = "";
+      searchBarEl.classList.remove("open");
+      searchToggleBtn.classList.remove("active");
+      searchToggleBtn.setAttribute("aria-expanded", "false");
+      updateSearchCount();
+      // 복귀 스크롤로 인한 읽음 처리(읽음 시각 갱신)를 막는다
+      suppressReadUntil = Date.now() + 500;
+      const list = document.getElementById("chatList");
+      if (list && preSearchScrollTop != null) list.scrollTop = preSearchScrollTop;
+    }
+
+    function toggleSearch() {
+      if (searchOpen) closeSearch();
+      else openSearch();
+    }
+
+    if (searchInputEl) {
+      searchInputEl.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.keyCode === 229) return; // 한글 IME 조합 확정 Enter는 무시
+        if (e.key === "Enter") {
+          e.preventDefault();
+          searchNav(e.shiftKey ? -1 : 1);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          closeSearch();
+        }
+      });
     }
 
     loadMessages();
