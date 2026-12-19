@@ -660,12 +660,7 @@
       } catch (err) {
         var code = err && err.code;
         if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-          // 팝업이 막히면 리다이렉트 로그인으로 전환
-          try {
-            await auth.signInWithRedirect(googleProvider);
-          } catch (e2) {
-            showLoginNotice("로그인에 실패했습니다: " + (e2 && e2.message ? e2.message : e2));
-          }
+          showLoginNotice("인앱 브라우저에서는 Google 로그인 팝업이 차단될 수 있어요. 오른쪽 아래 나침반(Safari로 열기)을 눌러 다시 시도해 주세요!");
         } else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
           // 사용자가 로그인 창을 닫음
         } else {
