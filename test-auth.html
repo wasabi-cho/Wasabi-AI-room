@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f7f9" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="공방 테스트방" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <title>🔐 공방 비공개 테스트방</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #e5e8eb;
+      --text: #191f28;
+      --sub: #6b7684;
+      --ceo: #1e293b;
+      --tifa: #fef3c7;
+      --tifa-border: #fcd34d;
+      --bbosongi: #eff6ff;
+      --bbosongi-border: #93c5fd;
+      --bbosongi-accent: #2563eb;
+      --dot: #dcfce7;
+      --dot-border: #86efac;
+      --summary: #f3e8ff;
+      --summary-border: #d8b4fe;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      background: linear-gradient(180deg, #f6f7f9 0%, #eef2f7 100%);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    [hidden] { display: none !important; }
+
+    /* ---------- 로그인 · 차단 화면 ---------- */
+    .screen {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 34px 26px 26px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    .lock-badge {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      line-height: 1;
+    }
+    .card h1 {
+      font-size: 20px;
+      margin: 0 0 6px;
+      letter-spacing: -0.4px;
+      font-weight: 800;
+    }
+    #loginView .card h1 { margin-top: 4px; }
+    .card-sub {
+      margin: 0 0 22px;
+      color: var(--sub);
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .card-sub strong { color: var(--text); }
+    .google-btn {
+      width: 100%;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 1px solid #d0d7de;
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .google-btn:hover { background: #f8fafc; }
+    .google-btn:active { background: #f1f5f9; }
+    .google-btn:disabled { opacity: 0.6; cursor: default; }
+    .google-btn .g-icon { width: 20px; height: 20px; flex-shrink: 0; }
+    .notice {
+      margin: 14px 0 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+      font-size: 12.5px;
+      line-height: 1.5;
+      text-align: left;
+    }
+    .hint {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border);
+      color: var(--sub);
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+    .hint p { margin: 0; }
+    .email-line {
+      margin: 0 0 18px;
+      color: var(--sub);
+      font-size: 13px;
+      word-break: break-all;
+    }
+    .outline-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .outline-btn:active { background: #f1f5f9; }
+    .outline-btn.small { padding: 7px 12px; font-size: 12.5px; flex-shrink: 0; }
+
+    /* ---------- 테스트방 화면 ---------- */
+    .room {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 720px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .room-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .room-title { min-width: 0; }
+    .room-title h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .login-who {
+      margin: 3px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--sub);
+      min-width: 0;
+    }
+    .login-who span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      flex-shrink: 0;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+    .empty {
+      margin: auto;
+      padding: 24px 12px;
+      text-align: center;
+      color: var(--sub);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .msg { display: flex; flex-direction: column; max-width: 88%; }
+    .msg.ceo { align-self: flex-end; align-items: flex-end; }
+    .msg.tifa, .msg.bbosongi, .msg.dot { align-self: flex-start; align-items: flex-start; }
+    .msg.summary { align-self: stretch; max-width: 100%; }
+    .meta {
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--sub);
+    }
+    .meta-sender {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+    .msg.tifa .meta-sender { color: #92400e; }
+    .msg.bbosongi .meta-sender { color: var(--bbosongi-accent); }
+    .msg.dot .meta-sender { color: #166534; }
+    .msg.summary .meta-sender { color: #6b21a8; }
+    .avatar-meta {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .bubble {
+      padding: 11px 15px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      font-size: 16px;
+      line-height: 1.62;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.ceo .bubble { background: var(--ceo); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.tifa .bubble { background: var(--tifa); border-color: var(--tifa-border); border-bottom-left-radius: 4px; }
+    .msg.bbosongi .bubble { background: var(--bbosongi); border-color: var(--bbosongi-border); border-bottom-left-radius: 4px; }
+    .msg.dot .bubble { background: var(--dot); border-color: var(--dot-border); border-bottom-left-radius: 4px; }
+    .msg.summary .bubble {
+      background: var(--summary);
+      border-color: var(--summary-border);
+      border-radius: 12px;
+      font-weight: 500;
+    }
+    .composer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+      flex-shrink: 0;
+    }
+    .composer-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .msg-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 16px;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .msg-input:focus { border-color: #94a3b8; }
+    .send-btn {
+      height: 44px;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 12px;
+      background: var(--ceo);
+      color: #fff;
+      padding: 0 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .send-btn:disabled { opacity: 0.4; cursor: default; }
+    .composer-error {
+      max-width: 720px;
+      margin: 8px auto 0;
+      padding: 0 2px;
+      color: #dc2626;
+      font-size: 12.5px;
+    }
+
+    /* ---------- 모바일 (390px 포함) ---------- */
+    @media (max-width: 430px) {
+      .screen { padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+      .card { padding: 28px 20px 22px; border-radius: 18px; }
+      .card h1 { font-size: 18.5px; }
+      .room-header { padding-left: 14px; padding-right: 14px; }
+      .room-title h1 { font-size: 15px; }
+      .messages { padding: 12px; gap: 10px; }
+      .msg { max-width: 92%; }
+      .bubble { padding: 10px 13px; font-size: 15.5px; }
+      .composer { padding-left: 10px; padding-right: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1) 비로그인: 로그인 카드 -->
+  <section id="loginView" class="screen">
+    <div class="card">
+      <h1>🔐 공방 비공개 테스트방</h1>
+      <p class="card-sub">Wasabi AI Room · 비공개 테스트 전용</p>
+      <button type="button" id="googleLoginBtn" class="google-btn">
+        <svg class="g-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+          <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+          <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+          <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+        </svg>
+        <span>Google로 로그인</span>
+      </button>
+      <p id="loginNotice" class="notice" role="alert" hidden></p>
+      <div class="hint">
+        <p>허용된 대표님·AI 계정만 접근 가능</p>
+        <p>로그인 기기 30일 유지</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2) 허용되지 않은 계정 -->
+  <section id="deniedView" class="screen" hidden>
+    <div class="card">
+      <div class="lock-badge" aria-hidden="true">🚫</div>
+      <h1>접근 권한이 없는 계정입니다</h1>
+      <p class="card-sub"><strong>chows74@gmail.com</strong>으로 로그인해 주세요</p>
+      <p class="email-line">현재 로그인: <span id="deniedEmail"></span></p>
+      <button type="button" id="deniedLogoutBtn" class="outline-btn">로그아웃</button>
+    </div>
+  </section>
+
+  <!-- 3) 인증 통과: 테스트방 -->
+  <section id="roomView" class="room" hidden>
+    <header class="room-header">
+      <div class="room-title">
+        <h1>🔐 공방 비공개 테스트방</h1>
+        <p class="login-who">
+          <span class="online-dot" aria-hidden="true"></span>
+          <span id="userEmail">-</span>
+        </p>
+      </div>
+      <button type="button" id="logoutBtn" class="outline-btn small">로그아웃</button>
+    </header>
+    <main id="messageList" class="messages" aria-live="polite">
+      <div class="empty">불러오는 중…</div>
+    </main>
+    <footer class="composer">
+      <div class="composer-inner">
+        <input id="messageInput" class="msg-input" type="text" placeholder="테스트 메시지 입력" autocomplete="off" enterkeyhint="send" aria-label="테스트 메시지 입력" />
+        <button type="button" id="sendBtn" class="send-btn" disabled>전송</button>
+      </div>
+      <p id="composerError" class="composer-error" role="alert" hidden></p>
+    </footer>
+  </section>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    // ===== wasabi-ai-room-test (비공개 테스트 전용 프로젝트) =====
+    var firebaseConfig = {
+      apiKey: "AIzaSyBgL2LaoJwLnVEapYOQO_Nf1V3xu7g6z6k",
+      authDomain: "wasabi-ai-room-test.firebaseapp.com",
+      databaseURL: "https://wasabi-ai-room-test-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "wasabi-ai-room-test",
+      storageBucket: "wasabi-ai-room-test.firebasestorage.app",
+      messagingSenderId: "311904338731",
+      appId: "1:311904338731:web:f826ec9d3c88ac47bc3b6e"
+    };
+    firebase.initializeApp(firebaseConfig);
+
+    var auth = firebase.auth();
+    var database = firebase.database();
+
+    var LOGIN_AT_KEY = "wasabi_test_login_at";
+    var LOGIN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30일
+
+    var elLoginView = document.getElementById("loginView");
+    var elDeniedView = document.getElementById("deniedView");
+    var elRoomView = document.getElementById("roomView");
+    var elLoginNotice = document.getElementById("loginNotice");
+    var elUserEmail = document.getElementById("userEmail");
+    var elDeniedEmail = document.getElementById("deniedEmail");
+    var elMessageList = document.getElementById("messageList");
+    var elMessageInput = document.getElementById("messageInput");
+    var elSendBtn = document.getElementById("sendBtn");
+    var elComposerError = document.getElementById("composerError");
+    var elGoogleBtn = document.getElementById("googleLoginBtn");
+
+    var currentUser = null;
+    var messageRef = null;
+    var authSeq = 0;
+
+    function showView(name) {
+      elLoginView.hidden = name !== "login";
+      elDeniedView.hidden = name !== "denied";
+      elRoomView.hidden = name !== "room";
+    }
+
+    function showLoginNotice(text) {
+      if (!text) {
+        elLoginNotice.hidden = true;
+        elLoginNotice.textContent = "";
+        return;
+      }
+      elLoginNotice.textContent = text;
+      elLoginNotice.hidden = false;
+    }
+
+    function showComposerError(text) {
+      if (!text) {
+        elComposerError.hidden = true;
+        elComposerError.textContent = "";
+        return;
+      }
+      elComposerError.textContent = text;
+      elComposerError.hidden = false;
+    }
+
+    function isPermissionDenied(err) {
+      if (!err) return false;
+      if (err.code === "PERMISSION_DENIED") return true;
+      return /permission[ _]denied/i.test(String(err.message || err));
+    }
+
+    // ===== 로그인 유지 30일 =====
+    function readLoginAt() {
+      var raw = null;
+      try { raw = window.localStorage.getItem(LOGIN_AT_KEY); } catch (e) { raw = null; }
+      var n = Number(raw);
+      return raw && isFinite(n) ? n : 0;
+    }
+    function writeLoginAt(ts) {
+      try { window.localStorage.setItem(LOGIN_AT_KEY, String(ts)); } catch (e) {}
+    }
+    function clearLoginAt() {
+      try { window.localStorage.removeItem(LOGIN_AT_KEY); } catch (e) {}
+    }
+
+    async function expireIfNeeded() {
+      var loginAt = readLoginAt();
+      if (loginAt && Date.now() - loginAt > LOGIN_TTL_MS) {
+        clearLoginAt();
+        detachMessageListener();
+        try { await auth.signOut(); } catch (e) { console.error(e); }
+        showLoginNotice("로그인 유지 기간(30일)이 만료되어 자동 로그아웃되었습니다. 다시 로그인해 주세요.");
+        return true;
+      }
+      return false;
+    }
+
+    // ===== /messages 실시간 목록 =====
+    var ROLE_META = {
+      ceo: { label: "완섭님", cls: "ceo", badge: "👑" },
+      tifa: { label: "티파", cls: "tifa", img: "avatar-tifa.png" },
+      bbosongi: { label: "뽀송이", cls: "bbosongi", img: "avatar-bbosongi.png" },
+      dot: { label: "완두콩", cls: "dot", img: "avatar-dot.png" },
+      summary: { label: "최종 취합", cls: "summary", badge: "📌" }
+    };
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      var d = new Date(ts);
+      var hh = String(d.getHours()).padStart(2, "0");
+      var mm = String(d.getMinutes()).padStart(2, "0");
+      return hh + ":" + mm;
+    }
+
+    function renderMessages(data) {
+      elMessageList.innerHTML = "";
+      var entries = data && typeof data === "object" ? Object.entries(data) : [];
+      entries = entries.filter(function (pair) { return pair[1] && typeof pair[1] === "object"; });
+      entries.sort(function (a, b) { return (a[1].ts || 0) - (b[1].ts || 0); });
+
+      if (!entries.length) {
+        var empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "아직 테스트 메시지가 없어요. 아래에서 첫 메시지를 보내 보세요!";
+        elMessageList.appendChild(empty);
+        return;
+      }
+
+      entries.forEach(function (pair) {
+        var msg = pair[1];
+        var roleKey = ROLE_META[msg.role] ? msg.role : "summary";
+        var meta = ROLE_META[roleKey];
+
+        var wrap = document.createElement("div");
+        wrap.className = "msg " + meta.cls;
+
+        var metaEl = document.createElement("div");
+        metaEl.className = "meta";
+
+        var senderEl = document.createElement("span");
+        senderEl.className = "meta-sender";
+        if (meta.img) {
+          var img = document.createElement("img");
+          img.className = "avatar-meta";
+          img.src = meta.img;
+          img.alt = "";
+          senderEl.appendChild(img);
+        } else {
+          var ico = document.createElement("span");
+          ico.textContent = meta.badge;
+          senderEl.appendChild(ico);
+        }
+        var nameEl = document.createElement("span");
+        nameEl.textContent = msg.sender || meta.label;
+        senderEl.appendChild(nameEl);
+        metaEl.appendChild(senderEl);
+
+        var timeEl = document.createElement("span");
+        timeEl.textContent = formatTime(msg.ts);
+        metaEl.appendChild(timeEl);
+
+        var bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = msg.text || "";
+
+        wrap.appendChild(metaEl);
+        wrap.appendChild(bubble);
+        elMessageList.appendChild(wrap);
+      });
+
+      elMessageList.scrollTop = elMessageList.scrollHeight;
+    }
+
+    function detachMessageListener() {
+      if (messageRef) {
+        try { messageRef.off(); } catch (e) {}
+        messageRef = null;
+      }
+    }
+
+    function attachMessageListener() {
+      detachMessageListener();
+      messageRef = database.ref("messages");
+      messageRef.on("value", function (snapshot) {
+        renderMessages(snapshot.val());
+        showView("room");
+      }, function (error) {
+        if (isPermissionDenied(error)) {
+          showDenied();
+        } else {
+          console.error("messages read error:", error);
+          elMessageList.innerHTML = '<div class="empty">메시지를 불러오지 못했습니다.<br/>잠시 후 다시 시도해 주세요.</div>';
+        }
+      });
+    }
+
+    function showDenied() {
+      detachMessageListener();
+      elDeniedEmail.textContent = currentUser && currentUser.email ? currentUser.email : "";
+      showView("denied");
+    }
+
+    // ===== 메시지 전송 (role: ceo, sender: 완섭님) =====
+    function syncSendBtn() {
+      elSendBtn.disabled = !elMessageInput.value.trim();
+    }
+
+    async function sendMessage() {
+      var text = elMessageInput.value.trim();
+      if (!text || !currentUser) return;
+      elSendBtn.disabled = true;
+      showComposerError("");
+      try {
+        await database.ref("messages").push({
+          role: "ceo",
+          sender: "완섭님",
+          text: text,
+          ts: Date.now()
+        });
+        elMessageInput.value = "";
+        syncSendBtn();
+        elMessageInput.focus();
+      } catch (err) {
+        console.error("send error:", err);
+        if (isPermissionDenied(err)) {
+          showDenied();
+        } else {
+          showComposerError("전송에 실패했습니다: " + (err && err.message ? err.message : err));
+        }
+        syncSendBtn();
+      }
+    }
+
+    elMessageInput.addEventListener("input", syncSendBtn);
+    elMessageInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    elSendBtn.addEventListener("click", sendMessage);
+
+    // ===== 로그아웃 =====
+    async function logout() {
+      detachMessageListener();
+      clearLoginAt();
+      showLoginNotice("");
+      showComposerError("");
+      try { await auth.signOut(); } catch (e) { console.error(e); }
+      showView("login");
+    }
+    document.getElementById("logoutBtn").addEventListener("click", logout);
+    document.getElementById("deniedLogoutBtn").addEventListener("click", logout);
+
+    // ===== Google 로그인 =====
+    var googleProvider = new firebase.auth.GoogleAuthProvider();
+
+    elGoogleBtn.addEventListener("click", async function () {
+      showLoginNotice("");
+      elGoogleBtn.disabled = true;
+      try {
+        var result = await auth.signInWithPopup(googleProvider);
+        if (result && result.user) {
+          writeLoginAt(Date.now());
+        }
+      } catch (err) {
+        var code = err && err.code;
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          // 팝업이 막히면 리다이렉트 로그인으로 전환
+          try {
+            await auth.signInWithRedirect(googleProvider);
+          } catch (e2) {
+            showLoginNotice("로그인에 실패했습니다: " + (e2 && e2.message ? e2.message : e2));
+          }
+        } else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+          // 사용자가 로그인 창을 닫음
+        } else {
+          console.error("login error:", err);
+          showLoginNotice("로그인에 실패했습니다: " + (err && err.message ? err.message : err));
+        }
+      } finally {
+        elGoogleBtn.disabled = false;
+      }
+    });
+
+    auth.getRedirectResult().catch(function (err) {
+      console.warn("redirect result error:", err);
+    });
+
+    // ===== 인증 상태 =====
+    auth.onAuthStateChanged(async function (user) {
+      var seq = ++authSeq;
+      detachMessageListener();
+
+      if (!user) {
+        currentUser = null;
+        showView("login");
+        return;
+      }
+
+      currentUser = user;
+      elUserEmail.textContent = user.email || "(이메일 없음)";
+      showComposerError("");
+      syncSendBtn();
+
+      var expired = await expireIfNeeded();
+      if (seq !== authSeq) return;
+      if (expired) return;
+
+      // 첫 로그인(또는 저장값 없음)이면 지금 시각을 기준으로 저장
+      if (!readLoginAt()) {
+        writeLoginAt(Date.now());
+      }
+
+      elMessageList.innerHTML = '<div class="empty">불러오는 중…</div>';
+      showView("room");
+      attachMessageListener();
+    });
+
+    // 페이지를 열어 둔 동안에도 30일 만료를 주기적으로 확인
+    setInterval(function () {
+      if (auth.currentUser) expireIfNeeded();
+    }, 60 * 1000);
+
+    showView("login");
+  </script>
+</body>
+</html>
