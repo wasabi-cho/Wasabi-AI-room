@@ -332,7 +332,33 @@
       .bubble { padding: 10px 13px; font-size: 15.5px; }
       .composer { padding-left: 10px; padding-right: 10px; }
     }
+    /* ---------- 채팅/보드 탭 & 보드 패널 배치 ---------- */
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .header-tabs {
+      display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 999px; flex-shrink: 0;
+    }
+    .room-tab {
+      border: none; background: transparent; color: var(--sub); font-size: 12.5px; font-weight: 600;
+      padding: 5px 10px; border-radius: 999px; cursor: pointer; font-family: inherit;
+      white-space: nowrap; line-height: 1.25;
+    }
+    .room-tab.active { background: var(--ceo); color: #fff; font-weight: 700; }
+    #boardPanel {
+      display: none; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 14px 14px calc(24px + env(safe-area-inset-bottom)); width: 100%;
+    }
+    body.view-board #boardPanel { display: block; }
+    body.view-board .messages,
+    body.view-board .composer { display: none !important; }
+    body.view-board .room { max-width: 1200px; }
+    .msg.ceo .meta-sender { color: #334155; }
+    @media (max-width: 430px) {
+      .room-tab { padding: 5px 8px; font-size: 11.5px; }
+      .room-header { flex-wrap: wrap; row-gap: 6px; }
+    }
   </style>
+  <link rel="stylesheet" href="board-private.css" />
 </head>
 <body>
 
@@ -361,7 +387,7 @@
       </details>
       <div class="hint">
         <p>허용된 대표님·AI 계정만 접근 가능</p>
-        <p>로그인 기기 30일 유지</p>
+        <p>로그아웃 전까지 로그인 유지</p>
       </div>
     </div>
   </section>
@@ -387,11 +413,43 @@
           <span id="userEmail">-</span>
         </p>
       </div>
-      <button type="button" id="logoutBtn" class="outline-btn small">로그아웃</button>
+      <div class="header-right">
+        <nav class="header-tabs" role="tablist" aria-label="화면 전환">
+          <button type="button" class="room-tab active" id="tabChat" role="tab" aria-selected="true" onclick="switchTestView('chat')">💬 채팅</button>
+          <button type="button" class="room-tab" id="tabBoard" role="tab" aria-selected="false" onclick="switchTestView('board')">🗂️ 보드</button>
+        </nav>
+        <button type="button" id="logoutBtn" class="outline-btn small">로그아웃</button>
+      </div>
     </header>
     <main id="messageList" class="messages" aria-live="polite">
       <div class="empty">불러오는 중…</div>
     </main>
+    <section id="boardPanel" aria-label="프로젝트 보드">
+      <div class="board-wrap" id="boardContent">
+        <div class="board-head">
+          <h2>🗂️ 프로젝트 보드</h2>
+          <div class="board-head-right">
+            <span class="board-role-tag" id="boardRoleTag"></span>
+            <span class="board-user" id="boardUserEmail"></span>
+            <button type="button" class="outline-btn small" id="boardLogoutBtn">로그아웃</button>
+          </div>
+        </div>
+        <div class="revenue-bar" id="revenueBar" hidden>
+          <span class="rev-item"><span class="rev-label">이번 주</span><span class="rev-val" id="revWeek">0원</span></span>
+          <span class="rev-item"><span class="rev-label">이번 달</span><span class="rev-val" id="revMonth">0원</span></span>
+          <span class="rev-item"><span class="rev-label">분기</span><span class="rev-val" id="revQuarter">0원</span></span>
+          <span class="rev-item"><span class="rev-label">올해</span><span class="rev-val" id="revYear">0원</span></span>
+          <span class="rev-item"><span class="rev-label">누적 실수령</span><span class="rev-val" id="revTotal">0원</span></span>
+          <button type="button" class="rev-toggle" id="revFilterBtn" aria-pressed="false">수익 중만 보기</button>
+          <button type="button" class="rev-add" id="revAddBtn" hidden>+ 수익 기록(수동 보정)</button>
+        </div>
+        <div class="board-grid" id="boardGrid">
+          <div class="board-empty">보드를 불러오는 중…</div>
+        </div>
+        <p class="board-hint" id="boardHint"></p>
+      </div>
+    </section>
+
     <footer class="composer">
       <div class="composer-inner">
         <input id="messageInput" class="msg-input" type="text" placeholder="테스트 메시지 입력" autocomplete="off" enterkeyhint="send" aria-label="테스트 메시지 입력" />
@@ -401,9 +459,39 @@
     </footer>
   </section>
 
+  <dialog id="revenueModal">
+    <h3 class="rev-modal-title">+ 수익 기록 (수동 보정)</h3>
+    <form id="revenueForm">
+      <div class="rev-field-row">
+        <label class="rev-field">구분
+          <select id="revType">
+            <option value="net">실수령</option>
+            <option value="gross">매출</option>
+          </select>
+        </label>
+        <label class="rev-field">날짜
+          <input type="date" id="revDate" required />
+        </label>
+      </div>
+      <label class="rev-field">금액 (원)
+        <input type="number" id="revAmount" step="1" inputmode="numeric" placeholder="예: 3900 · 환불은 -3900" required />
+      </label>
+      <label class="rev-field">메모 (선택)
+        <input type="text" id="revNote" placeholder="예: 마진 계산기 유료 시트 1건" />
+      </label>
+      <p class="rev-help">요약 바는 <b>실수령(net)</b> 기록만 합산해요. 환불·취소는 마이너스(-) 금액으로 넣어 주세요.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" id="revCancelBtn">취소</button>
+        <button type="submit" class="btn-primary" id="revSaveBtn">저장</button>
+      </div>
+    </form>
+    <div class="rev-recent" id="revRecent"></div>
+  </dialog>
+
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="board-private.js"></script>
   <script>
     // ===== wasabi-ai-room-test (비공개 테스트 전용 프로젝트) =====
     var firebaseConfig = {
@@ -419,9 +507,6 @@
 
     var auth = firebase.auth();
     var database = firebase.database();
-
-    var LOGIN_AT_KEY = "wasabi_test_login_at";
-    var LOGIN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30일
 
     var elLoginView = document.getElementById("loginView");
     var elDeniedView = document.getElementById("deniedView");
@@ -469,32 +554,6 @@
       if (!err) return false;
       if (err.code === "PERMISSION_DENIED") return true;
       return /permission[ _]denied/i.test(String(err.message || err));
-    }
-
-    // ===== 로그인 유지 30일 =====
-    function readLoginAt() {
-      var raw = null;
-      try { raw = window.localStorage.getItem(LOGIN_AT_KEY); } catch (e) { raw = null; }
-      var n = Number(raw);
-      return raw && isFinite(n) ? n : 0;
-    }
-    function writeLoginAt(ts) {
-      try { window.localStorage.setItem(LOGIN_AT_KEY, String(ts)); } catch (e) {}
-    }
-    function clearLoginAt() {
-      try { window.localStorage.removeItem(LOGIN_AT_KEY); } catch (e) {}
-    }
-
-    async function expireIfNeeded() {
-      var loginAt = readLoginAt();
-      if (loginAt && Date.now() - loginAt > LOGIN_TTL_MS) {
-        clearLoginAt();
-        detachMessageListener();
-        try { await auth.signOut(); } catch (e) { console.error(e); }
-        showLoginNotice("로그인 유지 기간(30일)이 만료되어 자동 로그아웃되었습니다. 다시 로그인해 주세요.");
-        return true;
-      }
-      return false;
     }
 
     // ===== /messages 실시간 목록 =====
@@ -654,10 +713,10 @@
     // ===== 로그아웃 =====
     async function logout() {
       detachMessageListener();
-      clearLoginAt();
       showLoginNotice("");
       showComposerError("");
       try { await auth.signOut(); } catch (e) { console.error(e); }
+      switchTestView("chat");
       showView("login");
     }
     document.getElementById("logoutBtn").addEventListener("click", logout);
@@ -670,10 +729,7 @@
       showLoginNotice("");
       elGoogleBtn.disabled = true;
       try {
-        var result = await auth.signInWithPopup(googleProvider);
-        if (result && result.user) {
-          writeLoginAt(Date.now());
-        }
+        await auth.signInWithPopup(googleProvider);
       } catch (err) {
         var code = err && err.code;
         if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
@@ -704,10 +760,7 @@
         showLoginNotice("");
         elEmailLoginBtn.disabled = true;
         try {
-          var res = await auth.signInWithEmailAndPassword(elEmailInput.value.trim(), elPasswordInput.value);
-          if (res && res.user) {
-            writeLoginAt(Date.now());
-          }
+          await auth.signInWithEmailAndPassword(elEmailInput.value.trim(), elPasswordInput.value);
         } catch (err) {
           console.error("email login error:", err);
           showLoginNotice("이메일 로그인 실패: " + (err && err.message ? err.message : err));
@@ -718,12 +771,13 @@
     }
 
     // ===== 인증 상태 =====
-    auth.onAuthStateChanged(async function (user) {
-      var seq = ++authSeq;
+    auth.onAuthStateChanged(function (user) {
+      authSeq++;
       detachMessageListener();
 
       if (!user) {
         currentUser = null;
+        switchTestView("chat");
         showView("login");
         return;
       }
@@ -733,24 +787,30 @@
       showComposerError("");
       syncSendBtn();
 
-      var expired = await expireIfNeeded();
-      if (seq !== authSeq) return;
-      if (expired) return;
-
-      // 첫 로그인(또는 저장값 없음)이면 지금 시각을 기준으로 저장
-      if (!readLoginAt()) {
-        writeLoginAt(Date.now());
-      }
-
       elMessageList.innerHTML = '<div class="empty">불러오는 중…</div>';
       showView("room");
       attachMessageListener();
     });
 
-    // 페이지를 열어 둔 동안에도 30일 만료를 주기적으로 확인
-    setInterval(function () {
-      if (auth.currentUser) expireIfNeeded();
-    }, 60 * 1000);
+    // ===== 채팅 / 보드 화면 전환 =====
+    var currentTestView = "chat";
+    function switchTestView(view) {
+      currentTestView = view === "board" ? "board" : "chat";
+      document.body.classList.toggle("view-board", currentTestView === "board");
+      var tc = document.getElementById("tabChat");
+      var tb = document.getElementById("tabBoard");
+      tc.classList.toggle("active", currentTestView === "chat");
+      tb.classList.toggle("active", currentTestView === "board");
+      tc.setAttribute("aria-selected", currentTestView === "chat" ? "true" : "false");
+      tb.setAttribute("aria-selected", currentTestView === "board" ? "true" : "false");
+      if (currentTestView === "board" && window.WasabiBoard) WasabiBoard.refresh();
+    }
+
+    // ===== 비공개 보드(wasabi-ai-room-test) 공용 모듈 초기화 =====
+    auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
+    if (window.WasabiBoard) {
+      WasabiBoard.init({ auth: auth, db: database, onLogout: logout });
+    }
 
     showView("login");
   </script>

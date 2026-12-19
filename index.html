@@ -561,7 +561,7 @@
       header { padding: 10px 12px; gap: 8px; }
       .room-tab { padding: 5px 9px; font-size: 12px; }
     }
-    /* ===== 프로젝트 보드 ===== */
+    /* ===== 비공개 보드 화면 배치 (공용 컴포넌트 스타일은 board-private.css) ===== */
     #boardView {
       display: none;
       flex: 1;
@@ -575,174 +575,15 @@
     body.view-board #chatList,
     body.view-board footer,
     body.view-board .new-msg-pill { display: none !important; }
-    .board-wrap { max-width: 1180px; margin: 0 auto; }
-    .board-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .board-head h2 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: -0.2px; }
-    .board-readonly-tag {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--sub);
-      background: #eef1f4;
-      border: 1px solid var(--border);
-      padding: 4px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .board-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-      align-items: start;
-    }
-    @media (min-width: 900px) {
-      .board-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-    }
-    .board-col {
-      background: #eceff3;
-      border-radius: 14px;
-      padding: 9px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .board-col-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 2px 4px 4px;
-    }
-    .board-col-title {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .col-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .board-col.col-planned .col-dot { background: #64748b; }
-    .board-col.col-doing .col-dot { background: #3b82f6; }
-    .board-col.col-hold .col-dot { background: #f59e0b; }
-    .board-col.col-done .col-dot { background: #10b981; }
-    .board-count {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--sub);
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 1px 8px;
-    }
-    .board-empty {
-      font-size: 12px;
-      color: var(--sub);
-      text-align: center;
-      padding: 12px 4px;
-      border: 1px dashed #cbd5e1;
-      border-radius: 10px;
-    }
-    .board-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 11px;
-      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
-      color: var(--text);
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .board-card:active { border-color: #cbd5e1; }
-    .board-card.open { border-color: #cbd5e1; box-shadow: 0 2px 8px rgba(15,23,42,0.07); }
-    .card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
-    .card-title { font-size: 14.5px; font-weight: 700; line-height: 1.35; word-break: break-word; flex: 1; min-width: 0; }
-    .card-caret {
-      color: var(--sub);
-      font-size: 12px;
-      line-height: 1.4;
-      flex-shrink: 0;
-      margin-top: 2px;
-      transition: transform 0.22s ease;
-    }
-    .board-card.open .card-caret { transform: rotate(180deg); }
-    .card-detail {
-      display: grid;
-      grid-template-rows: 0fr;
-      transition: grid-template-rows 0.25s ease;
-    }
-    .card-detail-inner { overflow: hidden; min-height: 0; }
-    .card-detail-body {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .board-card.open .card-detail { grid-template-rows: 1fr; }
-    .board-card.open .card-next { display: none; }
-    .detail-row { display: flex; gap: 6px; font-size: 12px; line-height: 1.45; align-items: flex-start; }
-    .detail-label {
-      flex: 0 0 auto;
-      color: var(--sub);
-      font-weight: 700;
-      font-size: 11px;
-      background: #f1f5f9;
-      border-radius: 6px;
-      padding: 1px 6px;
-      white-space: nowrap;
-      line-height: 1.5;
-      margin-top: 1px;
-    }
-    .detail-text { color: #334155; word-break: break-word; flex: 1 1 auto; min-width: 0; }
-    .card-owner {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      margin-top: 6px;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      color: var(--sub);
-    }
-    .card-owner.owner-tifa { background: var(--tifa); border-color: var(--tifa-border); color: #78350f; }
-    .card-owner.owner-bbosongi { background: #DBEAFE; border-color: var(--bbosongi-border); color: #1D4ED8; }
-    .card-owner.owner-dot { background: var(--dot); border-color: var(--dot-border); color: #14532d; }
-    .card-next { margin-top: 7px; font-size: 12.5px; line-height: 1.45; color: #334155; word-break: break-word; }
-    .card-next .next-label { color: var(--sub); font-weight: 600; margin-right: 3px; }
-    .card-result {
-      display: inline-block;
-      margin-top: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .card-result.completed { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .card-result.dropped { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-    .board-hint { font-size: 11.5px; color: var(--sub); text-align: center; margin: 12px 0 0; }
-    .board-guide-wrap { text-align: center; margin-top: 6px; }
-    .board-guide-link {
-      border: none;
-      background: none;
-      padding: 4px 6px;
-      font-family: inherit;
-      font-size: 11.5px;
-      color: var(--sub);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      cursor: pointer;
-    }
-    .board-guide-link:active { color: var(--bbosongi-accent); }
+    /* 채팅 발신자 이름 컬러 */
+    .meta-sender { font-weight: 600; }
+    .msg.tifa .meta-sender { color: #92400e; }
+    .msg.bbosongi .meta-sender { color: var(--bbosongi-accent); }
+    .msg.dot .meta-sender { color: #166534; }
+    .msg.summary .meta-sender { color: #6b21a8; }
+    .msg.ceo .meta-sender { color: #334155; }
   </style>
+  <link rel="stylesheet" href="board-private.css" />
 </head>
 <body>
   <header>
@@ -778,14 +619,66 @@
 
   <section id="boardView" aria-label="프로젝트 보드">
     <div class="board-wrap">
-      <div class="board-head">
-        <h2>🗂️ 프로젝트 보드</h2>
-        <span class="board-readonly-tag">읽기 전용</span>
+      <div id="boardGate" class="board-gate">
+        <div class="gate-card">
+          <div class="gate-lock" aria-hidden="true">🔒</div>
+          <h2 class="gate-title">대표님 전용 보드</h2>
+          <p class="gate-sub">사업 아이템·진행도·수익은 로그인한 허용 계정에만 보여요.</p>
+          <button type="button" id="boardGoogleBtn" class="google-btn">
+            <svg class="g-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+              <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+              <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+              <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+            </svg>
+            <span>Google로 로그인 (대표님)</span>
+          </button>
+          <p id="boardLoginNotice" class="notice" role="alert" hidden></p>
+          <details class="email-login-details">
+            <summary>이메일 / 비밀번호 로그인 (AI 뷰어용)</summary>
+            <form id="boardEmailForm" class="email-login-form">
+              <input id="boardEmailInput" type="email" placeholder="이메일 (예: bbosongi@wasabi-room.local)" autocomplete="username" required />
+              <input id="boardPasswordInput" type="password" placeholder="비밀번호" autocomplete="current-password" required />
+              <button type="submit" id="boardEmailBtn">이메일로 로그인</button>
+            </form>
+          </details>
+        </div>
       </div>
-      <div class="board-grid" id="boardGrid">
-        <div class="board-empty">보드를 불러오는 중…</div>
+
+      <div id="boardDenied" class="board-gate" hidden>
+        <div class="gate-card">
+          <div class="gate-lock" aria-hidden="true">🚫</div>
+          <h2 class="gate-title">접근 권한이 없는 계정입니다</h2>
+          <p class="gate-sub">허용된 대표님·AI 계정으로 다시 로그인해 주세요.</p>
+          <p class="board-user" id="boardDeniedEmail"></p>
+          <button type="button" class="outline-btn" id="boardDeniedLogoutBtn">로그아웃</button>
+        </div>
       </div>
-      <p class="board-hint">상태 변경은 공방에서 진행해요 · 읽기 전용 보드</p>
+
+      <div id="boardContent" hidden>
+        <div class="board-head">
+          <h2>🗂️ 프로젝트 보드</h2>
+          <div class="board-head-right">
+            <span class="board-role-tag" id="boardRoleTag"></span>
+            <span class="board-user" id="boardUserEmail"></span>
+            <button type="button" class="btn-sm" id="boardLogoutBtn">로그아웃</button>
+          </div>
+        </div>
+        <div class="revenue-bar" id="revenueBar" hidden>
+          <span class="rev-item"><span class="rev-label">이번 주</span><span class="rev-val" id="revWeek">0원</span></span>
+          <span class="rev-item"><span class="rev-label">이번 달</span><span class="rev-val" id="revMonth">0원</span></span>
+          <span class="rev-item"><span class="rev-label">분기</span><span class="rev-val" id="revQuarter">0원</span></span>
+          <span class="rev-item"><span class="rev-label">올해</span><span class="rev-val" id="revYear">0원</span></span>
+          <span class="rev-item"><span class="rev-label">누적 실수령</span><span class="rev-val" id="revTotal">0원</span></span>
+          <button type="button" class="rev-toggle" id="revFilterBtn" aria-pressed="false">수익 중만 보기</button>
+          <button type="button" class="rev-add" id="revAddBtn" hidden>+ 수익 기록(수동 보정)</button>
+        </div>
+        <div class="board-grid" id="boardGrid">
+          <div class="board-empty">보드를 불러오는 중…</div>
+        </div>
+        <p class="board-hint" id="boardHint"></p>
+      </div>
+
       <div class="board-guide-wrap">
         <button type="button" class="board-guide-link" onclick="openGuide()">🔗 연동안내</button>
       </div>
@@ -826,6 +719,39 @@
     <img id="modalImg" alt="확대 이미지" />
   </dialog>
 
+  <dialog id="revenueModal">
+    <h3 class="rev-modal-title">+ 수익 기록 (수동 보정)</h3>
+    <form id="revenueForm">
+      <div class="rev-field-row">
+        <label class="rev-field">구분
+          <select id="revType">
+            <option value="net">실수령</option>
+            <option value="gross">매출</option>
+          </select>
+        </label>
+        <label class="rev-field">날짜
+          <input type="date" id="revDate" required />
+        </label>
+      </div>
+      <label class="rev-field">금액 (원)
+        <input type="number" id="revAmount" step="1" inputmode="numeric" placeholder="예: 3900 · 환불은 -3900" required />
+      </label>
+      <label class="rev-field">메모 (선택)
+        <input type="text" id="revNote" placeholder="예: 마진 계산기 유료 시트 1건" />
+      </label>
+      <p class="rev-help">요약 바는 <b>실수령(net)</b> 기록만 합산해요. 환불·취소는 마이너스(-) 금액으로 넣어 주세요.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" id="revCancelBtn">취소</button>
+        <button type="submit" class="btn-primary" id="revSaveBtn">저장</button>
+      </div>
+    </form>
+    <div class="rev-recent" id="revRecent"></div>
+  </dialog>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="board-private.js"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
     let currentRole = "ceo";
@@ -1226,181 +1152,10 @@
       syncViewport();
     }
 
-    // ===================== [채팅]/[보드] 탭 & 프로젝트 보드 (읽기 전용) =====================
-    const BOARD_PATH = `${DB_URL}/board.json`;
-    const COLUMNS = [
-      { key: "planned", label: "계획 중" },
-      { key: "doing", label: "진행 중" },
-      { key: "hold", label: "보류" },
-      { key: "done", label: "종료" }
-    ];
-    const OWNER_CLASS = { "티파": "owner-tifa", "뽀송이": "owner-bbosongi", "완두콩": "owner-dot" };
-    const RESULT_LABEL = { completed: "완료", dropped: "미채택" };
-    // 보드 카드 아코디언 요약 (공방에서 실제 제안·합의된 내용만 기록)
-    // 카드에 summary 필드가 있으면 그것을 우선 사용하고, 없으면 아래 사전(id → 제목)으로 매칭한다.
-    const CARD_DETAILS = {
-      c_init_01: { what: "무료 셀러 마진 계산기 웹앱 + 유료 시트 v3(3,900원)", firstCheck: "원가 빈칸 처리 수정 후 12개·14개 예시 재검산" },
-      c_init_02: { what: "로컬 AI Company OS(본부·업무실·회의실)", firstCheck: "1차 복구 후 업무 1건 완주" },
-      c_init_03: { what: "1분 기록 + 병원 제출용 요약표 웹앱", firstCheck: "반려인 수요·무료 사용 테스트" },
-      c_init_04: { what: "사장님용 포스터·메뉴판·배너 템플릿", firstCheck: "실제 소상공인 1곳 시범 제작" },
-      c_init_05: { what: "진료 요약·복약·다음 예약 가족 공유 웹앱", firstCheck: "보호자 입력 편의성 확인" },
-      c_init_06: { what: "월급·마통 이자·상환 시뮬레이션 시트", firstCheck: "실제 마통 수치 대입·검산" },
-      c_init_07: { what: "상황별 1분 회화 퀴즈 웹앱 + 포켓 PDF", firstCheck: "초보 여행자 10문항 풀이" },
-      c_init_08: { what: "프리랜서·1인 사장님용 즉시 견적서 생성기", firstCheck: "표준 항목 5종 PDF 출력" },
-      c_init_09: { what: "모바일에서 짧게 즐기는 10분 추리 웹게임", firstCheck: "1편 프로토타입 플레이 완주" },
-      c_init_10: { what: "방별 하자·짐 사진 기록 및 체크리스트", firstCheck: "체크리스트 1세트 사용성 점검" },
-      c_init_11: { what: "클라이언트 수정 요청을 항목별 정리하는 도구", firstCheck: "실제 수정 메일 1건 변환 테스트" }
-    };
-    const CARD_TITLE_TO_ID = {
-      "마진 계산기": "c_init_01",
-      "완짜 OS": "c_init_02",
-      "반려동물 건강수첩": "c_init_03",
-      "작은 가게 홍보물 템플릿 팩": "c_init_04",
-      "부모님 병원 동행 기록장": "c_init_05",
-      "월급 3분 분배·대출/마통 상환 계산 시트": "c_init_06",
-      "월급 분배·대출 상환 시트": "c_init_06",
-      "일본 여행 3일 완성 퀴즈 + 포켓 PDF": "c_init_07",
-      "일본 여행 퀴즈": "c_init_07",
-      "1분 디자이너 견적서": "c_init_08",
-      "퇴근길 10분 추리게임": "c_init_09",
-      "퇴근길 추리게임": "c_init_09",
-      "이사 당일 방별 사진·체크리스트 팩": "c_init_10",
-      "이사 체크리스트 팩": "c_init_10",
-      "디자인 수정 요청 정리기": "c_init_11"
-    };
-    const openCardIds = new Set();
-
-    function getCardDetail(card) {
-      if (!card) return null;
-      if (card.summary && typeof card.summary === "object") return card.summary;
-      if (typeof card.summary === "string" && card.summary.trim()) return { what: card.summary };
-      if (CARD_DETAILS[card.id]) return CARD_DETAILS[card.id];
-      if (CARD_TITLE_TO_ID[card.title]) return CARD_DETAILS[CARD_TITLE_TO_ID[card.title]];
-      const title = String(card.title || "").trim();
-      if (!title) return null;
-      const hit = Object.keys(CARD_TITLE_TO_ID).find(k => title === k || title.includes(k) || k.includes(title));
-      return hit ? CARD_DETAILS[CARD_TITLE_TO_ID[hit]] : null;
-    }
-
-    function toggleCardOpen(cardId) {
-      if (!cardId) return;
-      if (openCardIds.has(cardId)) openCardIds.delete(cardId);
-      else openCardIds.add(cardId);
-      const isOpen = openCardIds.has(cardId);
-      document.querySelectorAll("#boardGrid .board-card").forEach(el => {
-        if (el.dataset.cardId !== cardId) return;
-        el.classList.toggle("open", isOpen);
-        el.setAttribute("aria-expanded", isOpen ? "true" : "false");
-      });
-    }
-
-    document.getElementById("boardGrid").addEventListener("click", (e) => {
-      const cardEl = e.target.closest(".board-card");
-      if (!cardEl) return;
-      toggleCardOpen(cardEl.dataset.cardId);
-    });
-    document.getElementById("boardGrid").addEventListener("keydown", (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      const cardEl = e.target.closest(".board-card");
-      if (!cardEl) return;
-      e.preventDefault();
-      toggleCardOpen(cardEl.dataset.cardId);
-    });
-
+    // ===================== [채팅]/[보드] 탭 & 비공개 프로젝트 보드 =====================
+    // 보드 데이터는 wasabi-ai-room-test 비공개 DB(/board, /revenue)에서만 불러온다.
+    // (공용 렌더링·권한 UI는 board-private.js)
     let currentView = "chat";
-    let board = null;
-    let boardSnapshot = "";
-
-    function escapeAttr(str) {
-      return String(str == null ? "" : str)
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    }
-
-    async function fetchBoardRaw() {
-      const res = await fetch(BOARD_PATH, { cache: "no-store" });
-      if (!res.ok) throw new Error("board fetch " + res.status);
-      return await res.json();
-    }
-
-    // 보드는 순수 읽기 전용: GET으로 읽어와 렌더링만 한다 (PUT/DELETE 없음)
-    async function loadBoard() {
-      try {
-        const data = await fetchBoardRaw();
-        board = (data && typeof data.cards === "object" && data.cards) ? data : { cards: {} };
-        const snap = JSON.stringify(board);
-        if (snap !== boardSnapshot) {
-          boardSnapshot = snap;
-          if (currentView === "board") renderBoard();
-        }
-      } catch (err) {
-        console.error(err);
-        if (currentView === "board" && !board) {
-          document.getElementById("boardGrid").innerHTML = `<div class="board-empty">보드를 불러오지 못했어요. 잠시 후 다시 시도합니다.</div>`;
-        }
-      }
-    }
-
-    function cardsInColumn(status) {
-      const cards = (board && board.cards) || {};
-      return Object.entries(cards)
-        .map(([id, c]) => Object.assign({ id }, c))
-        .filter(c => c.status === status)
-        .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0));
-    }
-
-    function renderBoard() {
-      const grid = document.getElementById("boardGrid");
-      if (!board) {
-        grid.innerHTML = `<div class="board-empty">보드를 불러오는 중…</div>`;
-        return;
-      }
-      grid.innerHTML = COLUMNS.map(col => {
-        const list = cardsInColumn(col.key);
-        const cardsHtml = list.length ? list.map(c => {
-          const ownerCls = OWNER_CLASS[c.owner] || "";
-          const title = escapeHtml(String(c.title || "(제목 없음)"));
-          const owner = escapeHtml(String(c.owner || "미정"));
-          const next = c.next ? escapeHtml(String(c.next)) : "미정";
-          const detail = getCardDetail(c) || {};
-          const what = escapeHtml(String(detail.what || "—"));
-          const firstCheck = escapeHtml(String(detail.firstCheck || "—"));
-          const isOpen = openCardIds.has(c.id);
-          const resultHtml = col.key === "done"
-            ? `<div class="card-result ${c.result === "dropped" ? "dropped" : "completed"}">${RESULT_LABEL[c.result === "dropped" ? "dropped" : "completed"]}</div>`
-            : "";
-          return `
-            <div class="board-card${isOpen ? " open" : ""}" data-card-id="${escapeAttr(c.id)}" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
-              <div class="card-title-row">
-                <div class="card-title">${title}</div>
-                <span class="card-caret" aria-hidden="true">▾</span>
-              </div>
-              <div class="card-owner ${ownerCls}">담당 · ${owner}</div>
-              <div class="card-next"><span class="next-label">다음 할 일</span>${next}</div>
-              ${resultHtml}
-              <div class="card-detail">
-                <div class="card-detail-inner">
-                  <div class="card-detail-body">
-                    <div class="detail-row"><span class="detail-label">무엇을 만드는지</span><span class="detail-text">${what}</span></div>
-                    <div class="detail-row"><span class="detail-label">첫 검증</span><span class="detail-text">${firstCheck}</span></div>
-                    <div class="detail-row"><span class="detail-label">다음 할 일</span><span class="detail-text">${next}</span></div>
-                  </div>
-                </div>
-              </div>
-            </div>`;
-        }).join("") : `<div class="board-empty">${col.key === "done" ? "아직 종료된 카드가 없어요" : "카드 없음"}</div>`;
-        return `
-          <section class="board-col col-${col.key}" data-status="${col.key}" data-label="${col.label}">
-            <div class="board-col-head">
-              <span class="board-col-title"><span class="col-dot"></span>${col.label}</span>
-              <span class="board-count">${list.length}</span>
-            </div>
-            ${cardsHtml}
-          </section>`;
-      }).join("");
-    }
 
     function switchView(view) {
       if (view === "board" && searchOpen) closeSearch();
@@ -1413,12 +1168,48 @@
       tabChat.setAttribute("aria-selected", currentView === "chat" ? "true" : "false");
       tabBoard.setAttribute("aria-selected", currentView === "board" ? "true" : "false");
       if (currentView === "board") {
-        renderBoard();
-        loadBoard();
+        if (window.WasabiBoard) WasabiBoard.refresh();
       } else {
         const list = document.getElementById("chatList");
         if (list) list.scrollTop = list.scrollHeight;
         markAllRead();
+      }
+    }
+
+    // ===================== 비공개 보드 Firebase (wasabi-ai-room-test) =====================
+    const BOARD_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBgL2LaoJwLnVEapYOQO_Nf1V3xu7g6z6k",
+      authDomain: "wasabi-ai-room-test.firebaseapp.com",
+      databaseURL: "https://wasabi-ai-room-test-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "wasabi-ai-room-test",
+      storageBucket: "wasabi-ai-room-test.firebasestorage.app",
+      messagingSenderId: "311904338731",
+      appId: "1:311904338731:web:f826ec9d3c88ac47bc3b6e"
+    };
+
+    function initBoardSdk() {
+      const notice = document.getElementById("boardLoginNotice");
+      if (typeof firebase === "undefined" || !window.WasabiBoard) {
+        if (notice) {
+          notice.textContent = "보드를 불러오지 못했어요. 잠시 후 새로고침해 주세요.";
+          notice.hidden = false;
+        }
+        return;
+      }
+      try {
+        const app = firebase.apps.some(a => a.name === "wasabi-board")
+          ? firebase.app("wasabi-board")
+          : firebase.initializeApp(BOARD_FIREBASE_CONFIG, "wasabi-board");
+        const boardAuth = app.auth();
+        const boardDb = app.database();
+        boardAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
+        WasabiBoard.init({ auth: boardAuth, db: boardDb });
+      } catch (err) {
+        console.error("board init error:", err);
+        if (notice) {
+          notice.textContent = "보드를 불러오지 못했어요: " + (err && err.message ? err.message : err);
+          notice.hidden = false;
+        }
       }
     }
 
@@ -1561,10 +1352,9 @@
     }
 
     loadMessages();
-    loadBoard();
+    initBoardSdk();
     setInterval(() => {
       loadMessages();
-      if (currentView === "board") loadBoard();
     }, 3000);
 
   </script>
