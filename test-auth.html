@@ -715,6 +715,8 @@
       detachMessageListener();
       showLoginNotice("");
       showComposerError("");
+      if (elEmailInput) elEmailInput.value = "";
+      if (elPasswordInput) elPasswordInput.value = "";
       try { await auth.signOut(); } catch (e) { console.error(e); }
       switchTestView("chat");
       showView("login");
