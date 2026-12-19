@@ -667,6 +667,7 @@
     let currentName = "완섭님";
     let lastCount = -1;
     let pendingImages = [];
+    let isSending = false;
     const LAST_SEEN_KEY = "wasabi_ai_room_last_seen_ts";
     let sessionBaselineTs = Number(localStorage.getItem(LAST_SEEN_KEY) || 0);
     let unreadCount = 0;
@@ -677,15 +678,16 @@
       if (!pendingImages.length) {
         bar.innerHTML = "";
         bar.style.display = "none";
-        return;
+      } else {
+        bar.innerHTML = pendingImages.map((src, idx) => `
+          <div class="preview-thumb">
+            <img src="${src}" alt="첨부 미리보기 ${idx + 1}" />
+            <button type="button" class="preview-remove" onclick="removeImage(${idx})">✕</button>
+          </div>
+        `).join("");
+        bar.style.display = "flex";
       }
-      bar.innerHTML = pendingImages.map((src, idx) => `
-        <div class="preview-thumb">
-          <img src="${src}" alt="첨부 미리보기 ${idx + 1}" />
-          <button type="button" class="preview-remove" onclick="removeImage(${idx})">✕</button>
-        </div>
-      `).join("");
-      bar.style.display = "flex";
+      syncSendButton();
     }
 
     function removeImage(idx) {
@@ -732,18 +734,39 @@
     }
 
     const input = document.getElementById("msgInput");
+    const MOBILE_UA_RE = /iPhone|iPad|iPod|Android/i;
+    const isMobileInput = () =>
+      window.matchMedia("(pointer: coarse)").matches || MOBILE_UA_RE.test(navigator.userAgent);
+
+    function getCleanText() {
+      // 공백·줄바꿈·제로폭 문자만 남은 경우는 빈 메시지로 취급
+      return input.value.replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+    }
+
+    function syncSendButton() {
+      const btn = document.getElementById("sendBtn");
+      if (!btn) return;
+      btn.disabled = isSending || (!getCleanText() && !pendingImages.length);
+    }
+
     input.addEventListener("input", () => {
       input.style.height = "auto";
       input.style.height = Math.min(input.scrollHeight, 110) + "px";
+      syncSendButton();
     });
-    let isSending = false;
+
     input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      // 모바일/터치 기기: Enter는 기본 줄바꿈 (전송은 오직 전송 버튼 클릭으로만)
+      if (isMobileInput()) return;
+      // 한글 IME 조합 확정 Enter는 전송하지 않음
       if (e.isComposing || e.keyCode === 229) return;
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
+      // PC: Shift+Enter는 기본 줄바꿈
+      if (e.shiftKey) return;
+      e.preventDefault();
+      sendMessage();
     });
+    syncSendButton();
 
     function formatTime(ts) {
       const d = new Date(ts);
@@ -937,11 +960,13 @@
 
     async function sendMessage() {
       if (isSending) return;
-      const text = input.value.trim();
-      if (!text && !pendingImages.length) return;
+      const text = getCleanText();
+      if (!text && !pendingImages.length) {
+        syncSendButton();
+        return;
+      }
       isSending = true;
-      const btn = document.getElementById("sendBtn");
-      btn.disabled = true;
+      syncSendButton();
       try {
         if (!pendingImages.length) {
           await fetch(`${DB_URL}/messages.json`, {
@@ -975,7 +1000,7 @@
         await loadMessages();
       } finally {
         isSending = false;
-        btn.disabled = false;
+        syncSendButton();
       }
     }
 
