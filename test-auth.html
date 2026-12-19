@@ -351,6 +351,14 @@
         <span>Google로 로그인</span>
       </button>
       <p id="loginNotice" class="notice" role="alert" hidden></p>
+      <details style="margin-top:16px;text-align:left;border-top:1px solid #eceff3;padding-top:12px;">
+        <summary style="cursor:pointer;font-size:13px;color:#5b6472;font-weight:600;">이메일 / 비밀번호 로그인 (AI 전용)</summary>
+        <form id="emailLoginForm" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+          <input id="emailInput" type="email" placeholder="이메일 (예: dot@wasabi-room.local)" autocomplete="username" required style="padding:10px 12px;border:1px solid #d7dde6;border-radius:10px;font-size:14px;" />
+          <input id="passwordInput" type="password" placeholder="비밀번호" autocomplete="current-password" required style="padding:10px 12px;border:1px solid #d7dde6;border-radius:10px;font-size:14px;" />
+          <button type="submit" id="emailLoginBtn" style="padding:10px 12px;border:0;border-radius:10px;background:#1f2937;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">이메일로 로그인</button>
+        </form>
+      </details>
       <div class="hint">
         <p>허용된 대표님·AI 계정만 접근 가능</p>
         <p>로그인 기기 30일 유지</p>
@@ -594,7 +602,15 @@
       showView("denied");
     }
 
-    // ===== 메시지 전송 (role: ceo, sender: 완섭님) =====
+    // ===== 메시지 전송 (이메일별 발신자 자동 매핑) =====
+    function senderInfoForUser(user) {
+      var em = ((user && user.email) || "").toLowerCase();
+      if (em === "tifa@wasabi-room.local") return { role: "tifa", sender: "티파" };
+      if (em === "bbosongi@wasabi-room.local") return { role: "bbosongi", sender: "뽀송이" };
+      if (em === "dot@wasabi-room.local") return { role: "dot", sender: "완두콩" };
+      return { role: "ceo", sender: "완섭님" };
+    }
+
     function syncSendBtn() {
       elSendBtn.disabled = !elMessageInput.value.trim();
     }
@@ -604,10 +620,11 @@
       if (!text || !currentUser) return;
       elSendBtn.disabled = true;
       showComposerError("");
+      var who = senderInfoForUser(currentUser);
       try {
         await database.ref("messages").push({
-          role: "ceo",
-          sender: "완섭님",
+          role: who.role,
+          sender: who.sender,
           text: text,
           ts: Date.now()
         });
@@ -675,6 +692,30 @@
     auth.getRedirectResult().catch(function (err) {
       console.warn("redirect result error:", err);
     });
+
+    // ===== 이메일 / 비밀번호 로그인 (AI 전용) =====
+    var elEmailLoginForm = document.getElementById("emailLoginForm");
+    var elEmailInput = document.getElementById("emailInput");
+    var elPasswordInput = document.getElementById("passwordInput");
+    var elEmailLoginBtn = document.getElementById("emailLoginBtn");
+    if (elEmailLoginForm) {
+      elEmailLoginForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        showLoginNotice("");
+        elEmailLoginBtn.disabled = true;
+        try {
+          var res = await auth.signInWithEmailAndPassword(elEmailInput.value.trim(), elPasswordInput.value);
+          if (res && res.user) {
+            writeLoginAt(Date.now());
+          }
+        } catch (err) {
+          console.error("email login error:", err);
+          showLoginNotice("이메일 로그인 실패: " + (err && err.message ? err.message : err));
+        } finally {
+          elEmailLoginBtn.disabled = false;
+        }
+      });
+    }
 
     // ===== 인증 상태 =====
     auth.onAuthStateChanged(async function (user) {
