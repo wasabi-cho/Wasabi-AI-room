@@ -618,6 +618,66 @@
       line-height: 1.3;
     }
     .search-scope[hidden] { display: none; }
+    /* ===== PC 이미지 드래그 앤 드롭 오버레이 & 첨부 안내 토스트 ===== */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(15, 23, 42, 0.5);
+      pointer-events: none;
+    }
+    .drop-overlay.show { display: flex; }
+    body.view-board .drop-overlay { display: none; }
+    .drop-overlay-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      max-width: 420px;
+      padding: 26px 30px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.97);
+      border: 2px dashed var(--bbosongi-accent);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
+      text-align: center;
+    }
+    .drop-overlay-icon { font-size: 38px; line-height: 1; }
+    .drop-overlay-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.3px;
+      word-break: keep-all;
+    }
+    .drop-overlay-sub { font-size: 13px; font-weight: 600; color: #475569; }
+    .attach-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 96px;
+      transform: translateX(-50%) translateY(6px);
+      z-index: 95;
+      max-width: calc(100vw - 32px);
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(25, 31, 40, 0.92);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .attach-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    body.kb-open .attach-toast { bottom: 76px; }
+    body.view-board .attach-toast { display: none; }
   </style>
   <link rel="stylesheet" href="board-private.css?v=2" />
 </head>
@@ -740,6 +800,15 @@
     </div>
   </footer>
 
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-overlay-icon" aria-hidden="true">🖼️</div>
+      <div class="drop-overlay-title">여기에 사진을 놓으면 첨부됩니다</div>
+      <div class="drop-overlay-sub">전송 버튼을 눌러 올려주세요</div>
+    </div>
+  </div>
+  <div class="attach-toast" id="attachToast" role="status" aria-live="polite"></div>
+
   <dialog id="guideModal">
     <h3 style="margin:0 0 8px;font-size:16px;">🔗 AI 비서 연동 방법</h3>
     <p style="margin:0 0 10px;font-size:13px;color:#475569;line-height:1.5;">
@@ -838,10 +907,30 @@
       renderPreviewBar();
     }
 
-    document.getElementById("imgInput").addEventListener("change", (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      files.forEach((file) => {
+    function isImageFile(file) {
+      if (!file) return false;
+      if (file.type) return file.type.startsWith("image/");
+      return /\.(png|jpe?g|gif|webp|bmp|heic|heif|avif|svg)$/i.test(file.name || "");
+    }
+
+    let attachToastTimer = null;
+    function showAttachToast(message) {
+      const toast = document.getElementById("attachToast");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(attachToastTimer);
+      attachToastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    // 파일 선택(input) · 드래그 앤 드롭 · 붙여넣기가 모두 쓰는 공통 이미지 첨부 파이프라인.
+    // 미리보기(pendingImages)에만 넣고, 실제 Firebase 전송은 [전송] 버튼/PC Enter 때만 sendMessage()가 한다.
+    function addImageFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return 0;
+      const images = files.filter(isImageFile);
+      const ignored = files.length - images.length;
+      images.forEach((file) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = new Image();
@@ -862,7 +951,101 @@
         };
         reader.readAsDataURL(file);
       });
+      if (ignored > 0 && images.length === 0) {
+        showAttachToast("🖼️ 이미지 파일만 첨부할 수 있어요");
+      } else if (ignored > 0) {
+        showAttachToast(`🖼️ 이미지 ${images.length}개 첨부 · 이미지가 아닌 ${ignored}개는 무시했어요`);
+      }
+      return images.length;
+    }
+
+    document.getElementById("imgInput").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length) addImageFiles(files);
       e.target.value = "";
+    });
+
+    // ===================== PC 이미지 드래그 앤 드롭 첨부 =====================
+    let fileDragDepth = 0;
+
+    function isFileDrag(e) {
+      const dt = e.dataTransfer;
+      if (!dt || !dt.types) return false;
+      const types = dt.types;
+      if (typeof types.includes === "function") return types.includes("Files");
+      for (let i = 0; i < types.length; i++) {
+        if (types[i] === "Files") return true;
+      }
+      return false;
+    }
+
+    function setDropOverlay(show) {
+      const overlay = document.getElementById("dropOverlay");
+      if (!overlay) return;
+      overlay.classList.toggle("show", !!show);
+      overlay.setAttribute("aria-hidden", show ? "false" : "true");
+    }
+
+    window.addEventListener("dragenter", (e) => {
+      if (!isFileDrag(e)) return; // 텍스트 선택 드래그 등 파일이 아닌 드래그는 무시
+      e.preventDefault();
+      if (currentView !== "chat") return;
+      fileDragDepth++;
+      setDropOverlay(true);
+    });
+
+    window.addEventListener("dragover", (e) => {
+      if (!isFileDrag(e)) return;
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = "copy"; } catch (err) {}
+    });
+
+    window.addEventListener("dragleave", (e) => {
+      if (fileDragDepth === 0) return;
+      // 창 밖으로 벗어난 경우(relatedTarget 없음)는 즉시 숨긴다
+      if (!e.relatedTarget) {
+        fileDragDepth = 0;
+        setDropOverlay(false);
+        return;
+      }
+      fileDragDepth = Math.max(0, fileDragDepth - 1);
+      if (fileDragDepth === 0) setDropOverlay(false);
+    });
+
+    window.addEventListener("drop", (e) => {
+      if (!isFileDrag(e)) return;
+      e.preventDefault(); // 브라우저가 파일을 열어 버리지 않도록 차단
+      fileDragDepth = 0;
+      setDropOverlay(false);
+      if (currentView !== "chat") return;
+      const dt = e.dataTransfer;
+      let files = Array.from(dt.files || []);
+      if (!files.length && dt.items) {
+        files = Array.from(dt.items)
+          .filter((item) => item.kind === "file")
+          .map((item) => item.getAsFile())
+          .filter(Boolean);
+      }
+      if (files.length) addImageFiles(files);
+    });
+
+    // 스크린샷 등을 Ctrl+V / Cmd+V로 붙여넣으면 같은 미리보기 파이프라인으로 첨부
+    document.addEventListener("paste", (e) => {
+      if (currentView !== "chat") return;
+      const target = e.target;
+      if (target && typeof target.closest === "function" && target.closest(".search-bar")) return;
+      const cd = e.clipboardData || window.clipboardData;
+      if (!cd) return;
+      const items = Array.from(cd.items || []);
+      const imageFiles = items
+        .filter((item) => item.kind === "file")
+        .map((item) => item.getAsFile())
+        .filter(isImageFile);
+      if (!imageFiles.length) return;
+      const isTextTarget = target && (target.tagName === "TEXTAREA" || target.tagName === "INPUT");
+      const plainText = typeof cd.getData === "function" ? (cd.getData("text/plain") || "") : "";
+      if (!(isTextTarget && plainText)) e.preventDefault();
+      addImageFiles(imageFiles);
     });
 
     function clearImage() {
