@@ -582,6 +582,42 @@
     .msg.dot .meta-sender { color: #166534; }
     .msg.summary .meta-sender { color: #6b21a8; }
     .msg.ceo .meta-sender { color: #334155; }
+    /* 이전 대화 더 보기 (최근 100개 우선 로드) */
+    .load-more-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 0 0 4px;
+      flex-shrink: 0;
+    }
+    .load-more-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .load-more-btn:active { background: #f1f5f9; }
+    .load-more-btn:disabled { opacity: 0.6; cursor: default; }
+    .load-more-done {
+      font-size: 11.5px;
+      color: var(--sub);
+      padding: 4px 10px;
+      letter-spacing: -0.2px;
+    }
+    .search-scope {
+      max-width: 720px;
+      margin: 5px auto 0;
+      padding: 0 2px;
+      font-size: 11px;
+      color: var(--sub);
+      line-height: 1.3;
+    }
+    .search-scope[hidden] { display: none; }
   </style>
   <link rel="stylesheet" href="board-private.css?v=2" />
 </head>
@@ -608,6 +644,7 @@
       <button type="button" class="search-btn" id="searchNext" onclick="searchNav(1)">다음</button>
       <button type="button" class="search-close" id="searchClose" onclick="closeSearch()" aria-label="검색 닫기">✕</button>
     </div>
+    <div class="search-scope" id="searchScope" hidden></div>
   </div>
 
   <div class="members">
@@ -686,7 +723,7 @@
   </section>
 
   <main id="chatList">
-    <div class="empty">아직 대화가 없어요.<br/>아래에서 안건을 입력해 보세요!</div>
+    <div class="empty">대화를 불러오는 중…</div>
   </main>
 
   <button type="button" class="new-msg-pill" id="newMsgPill" onclick="jumpToBottom()">↓ 새 글 <span id="newMsgCount">0</span></button>
@@ -756,8 +793,16 @@
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
     let currentRole = "ceo";
     let currentName = "완섭님";
-    let lastCount = -1;
     let pendingImages = [];
+    // 채팅 로딩 상태 (최근 100개 우선 로드 · 이전 대화는 더 보기로 추가 로드)
+    const loadedMessages = new Map();
+    let oldestLoadedKey = null;
+    let newestLoadedKey = null;
+    let hasMoreOlder = false;
+    let loadingOlder = false;
+    let initialLoadStarted = false;
+    let hasRenderedOnce = false;
+    let renderGen = 0;
     let isSending = false;
     const LAST_SEEN_KEY = "wasabi_ai_room_last_seen_ts";
     let sessionBaselineTs = Number(localStorage.getItem(LAST_SEEN_KEY) || 0);
@@ -916,125 +961,301 @@
       }
     });
 
-    async function loadMessages() {
-      try {
-        const res = await fetch(`${DB_URL}/messages.json`);
-        const data = await res.json();
-        const list = document.getElementById("chatList");
-        if (!data) {
-          if (lastCount !== 0) {
-            list.innerHTML = `<div class="empty">아직 대화가 없어요.<br/>아래에서 안건을 입력해 보세요!</div>`;
-            lastCount = 0;
-            latestMsgTs = 0;
-            updateUnreadUi(0);
-          }
-          return;
+    // ===================== 메시지 로딩 (최근 100개 우선 · 이전 대화 더 보기) =====================
+    const INITIAL_LOAD_LIMIT = 100;
+    const POLL_LIMIT = 30;
+    const OLDER_PAGE_LIMIT = 100;
+
+    function msgSignature(id, m) {
+      if (!m || typeof m !== "object") return String(m);
+      return [
+        id,
+        m.ts || 0,
+        m.role || "",
+        m.sender || "",
+        m.text || "",
+        m.image ? m.image.length : 0,
+        JSON.stringify(m.reactions || {})
+      ].join("|");
+    }
+
+    // 받아온 메시지를 loadedMessages에 키 기준으로 병합. 새로 생기거나 내용이 바뀐 게 있으면 true.
+    function mergeLoadedMessages(data) {
+      let changed = false;
+      for (const [id, msg] of Object.entries(data || {})) {
+        if (!msg || typeof msg !== "object") continue;
+        const prev = loadedMessages.get(id);
+        if (prev && msgSignature(id, prev) === msgSignature(id, msg)) continue;
+        loadedMessages.set(id, msg);
+        changed = true;
+        if (!oldestLoadedKey || id < oldestLoadedKey) oldestLoadedKey = id;
+        if (!newestLoadedKey || id > newestLoadedKey) newestLoadedKey = id;
+      }
+      return changed;
+    }
+
+    // 화면에는 기존처럼 ts 오름차순으로 보여준다 (같은 ts면 키 순서).
+    function sortedLoadedEntries() {
+      return Array.from(loadedMessages.entries()).sort((a, b) => {
+        const ta = a[1].ts || 0, tb = b[1].ts || 0;
+        if (ta !== tb) return ta - tb;
+        return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+      });
+    }
+
+    function buildLoadMoreControl() {
+      const wrap = document.createElement("div");
+      wrap.className = "load-more-wrap";
+      if (!hasMoreOlder) {
+        const done = document.createElement("span");
+        done.className = "load-more-done";
+        done.textContent = "처음 대화입니다";
+        wrap.appendChild(done);
+        return wrap;
+      }
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "load-more-btn";
+      btn.id = "loadMoreBtn";
+      btn.disabled = loadingOlder;
+      btn.textContent = loadingOlder ? "불러오는 중…" : "⬆️ 이전 대화 더 보기";
+      btn.addEventListener("click", loadOlderMessages);
+      wrap.appendChild(btn);
+      return wrap;
+    }
+
+    function renderMessages(opts = {}) {
+      const list = document.getElementById("chatList");
+      const preserveScroll = opts.mode === "preserve";
+      const wasInitial = !hasRenderedOnce;
+      const prevScrollHeight = opts.prevScrollHeight != null ? opts.prevScrollHeight : list.scrollHeight;
+      const prevScrollTop = opts.prevScrollTop != null ? opts.prevScrollTop : list.scrollTop;
+      const wasAtBottom = !preserveScroll && (wasInitial || isNearBottom(list));
+
+      const entries = sortedLoadedEntries();
+      hasRenderedOnce = true;
+      renderGen++;
+      const gen = renderGen;
+
+      if (!entries.length) {
+        list.innerHTML = `<div class="empty">아직 대화가 없어요.<br/>아래에서 안건을 입력해 보세요!</div>`;
+        latestMsgTs = 0;
+        updateUnreadUi(0);
+        return;
+      }
+
+      latestMsgTs = entries[entries.length - 1][1].ts || Date.now();
+
+      if (!sessionBaselineTs) {
+        sessionBaselineTs = latestMsgTs;
+        localStorage.setItem(LAST_SEEN_KEY, String(latestMsgTs));
+      }
+
+      const newUnread = entries.filter(([, m]) => (m.ts || 0) > sessionBaselineTs && m.role !== "ceo").length;
+
+      list.innerHTML = "";
+      list.appendChild(buildLoadMoreControl());
+      let dividerInserted = false;
+      let firstUnreadEl = null;
+
+      for (const [msgId, msg] of entries) {
+        const role = msg.role || "ceo";
+        const isUnread = (msg.ts || 0) > sessionBaselineTs && role !== "ceo";
+        if (isUnread && !dividerInserted && newUnread > 0) {
+          dividerInserted = true;
+          const divLine = document.createElement("div");
+          divLine.className = "unread-divider";
+          divLine.textContent = `여기까지 읽으셨어요 · 새 글 ${newUnread}건`;
+          list.appendChild(divLine);
         }
-        const entries = Object.entries(data).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
-        const snapshot = JSON.stringify(entries);
-        if (snapshot === window._lastRoomSnapshot) return;
 
-        const wasInitial = lastCount === -1;
-        const wasAtBottom = wasInitial || isNearBottom(list);
-        window._lastRoomSnapshot = snapshot;
-        lastCount = entries.length;
-        latestMsgTs = entries[entries.length - 1]?.[1]?.ts || Date.now();
-
-        if (!sessionBaselineTs) {
-          sessionBaselineTs = latestMsgTs;
-          localStorage.setItem(LAST_SEEN_KEY, String(latestMsgTs));
+        const div = document.createElement("div");
+        div.className = `msg ${role === "ceo" ? "ceo" : role === "summary" ? "summary" : "ai " + role}`;
+        const icon = role === "ceo"
+          ? "👑"
+          : role === "tifa"
+          ? `<img class="avatar-meta" src="avatar-tifa.png" alt="" />`
+          : role === "bbosongi"
+          ? `<img class="avatar-meta" src="avatar-bbosongi.png" alt="" />`
+          : role === "dot"
+          ? `<img class="avatar-meta" src="avatar-dot.png" alt="" />`
+          : "📌";
+        const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />` : "";
+        const textHtml = msg.text ? `<span class="msg-text">${escapeHtml(msg.text)}</span>` : "";
+        const reactions = msg.reactions || {};
+        const counts = {};
+        for (const [, em] of Object.entries(reactions)) {
+          if (em) counts[em] = (counts[em] || 0) + 1;
         }
+        const myReact = reactions[currentRole] || "";
+        const pillsHtml = Object.entries(counts).map(([em, cnt]) =>
+          `<button type="button" class="react-pill ${myReact === em ? "mine" : ""}" onclick="toggleReaction('${msgId}', '${em}')">${em} ${cnt}</button>`
+        ).join("");
+        const pickerHtml = ["👍","❤️","😂","🔥","👏","🎉","😮","😭","🤔","👀","💪","🙌"].map(em =>
+          `<button type="button" class="react-pick-btn" onclick="toggleReaction('${msgId}', '${em}')">${em}</button>`
+        ).join("");
+        const reactRowHtml = pillsHtml ? `<div class="react-row">${pillsHtml}</div>` : "";
+        div.innerHTML = `
+          <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span></div>
+          <div class="bubble" data-msgid="${msgId}">${imgHtml}${textHtml}</div>
+          ${reactRowHtml}
+          <div class="react-picker" id="picker-${msgId}">${pickerHtml}</div>
+        `;
+        const bubbleEl = div.querySelector(".bubble");
+        let pressTimer = null;
+        const openPick = () => openPicker(msgId);
+        bubbleEl.addEventListener("touchstart", () => {
+          pressTimer = setTimeout(openPick, 450);
+        }, { passive: true });
+        bubbleEl.addEventListener("touchend", () => clearTimeout(pressTimer));
+        bubbleEl.addEventListener("touchmove", () => clearTimeout(pressTimer));
+        bubbleEl.addEventListener("dblclick", openPick);
+        bubbleEl.addEventListener("contextmenu", (e) => { e.preventDefault(); openPick(); });
+        list.appendChild(div);
+        if (isUnread && !firstUnreadEl) firstUnreadEl = div;
+      }
 
-        const newUnread = entries.filter(([, m]) => (m.ts || 0) > sessionBaselineTs && m.role !== "ceo").length;
-
-        list.innerHTML = "";
-        let dividerInserted = false;
-        let firstUnreadEl = null;
-
-        for (const [msgId, msg] of entries) {
-          const role = msg.role || "ceo";
-          const isUnread = (msg.ts || 0) > sessionBaselineTs && role !== "ceo";
-          if (isUnread && !dividerInserted && newUnread > 0) {
-            dividerInserted = true;
-            const divLine = document.createElement("div");
-            divLine.className = "unread-divider";
-            divLine.textContent = `여기까지 읽으셨어요 · 새 글 ${newUnread}건`;
-            list.appendChild(divLine);
-          }
-
-          const div = document.createElement("div");
-          div.className = `msg ${role === "ceo" ? "ceo" : role === "summary" ? "summary" : "ai " + role}`;
-          const icon = role === "ceo"
-            ? "👑"
-            : role === "tifa"
-            ? `<img class="avatar-meta" src="avatar-tifa.png" alt="" />`
-            : role === "bbosongi"
-            ? `<img class="avatar-meta" src="avatar-bbosongi.png" alt="" />`
-            : role === "dot"
-            ? `<img class="avatar-meta" src="avatar-dot.png" alt="" />`
-            : "📌";
-          const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />` : "";
-          const textHtml = msg.text ? `<span class="msg-text">${escapeHtml(msg.text)}</span>` : "";
-          const reactions = msg.reactions || {};
-          const counts = {};
-          for (const [, em] of Object.entries(reactions)) {
-            if (em) counts[em] = (counts[em] || 0) + 1;
-          }
-          const myReact = reactions[currentRole] || "";
-          const pillsHtml = Object.entries(counts).map(([em, cnt]) =>
-            `<button type="button" class="react-pill ${myReact === em ? "mine" : ""}" onclick="toggleReaction('${msgId}', '${em}')">${em} ${cnt}</button>`
-          ).join("");
-          const pickerHtml = ["👍","❤️","😂","🔥","👏","🎉","😮","😭","🤔","👀","💪","🙌"].map(em =>
-            `<button type="button" class="react-pick-btn" onclick="toggleReaction('${msgId}', '${em}')">${em}</button>`
-          ).join("");
-          const reactRowHtml = pillsHtml ? `<div class="react-row">${pillsHtml}</div>` : "";
-          div.innerHTML = `
-            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span></div>
-            <div class="bubble" data-msgid="${msgId}">${imgHtml}${textHtml}</div>
-            ${reactRowHtml}
-            <div class="react-picker" id="picker-${msgId}">${pickerHtml}</div>
-          `;
-          const bubbleEl = div.querySelector(".bubble");
-          let pressTimer = null;
-          const openPick = () => openPicker(msgId);
-          bubbleEl.addEventListener("touchstart", () => {
-            pressTimer = setTimeout(openPick, 450);
-          }, { passive: true });
-          bubbleEl.addEventListener("touchend", () => clearTimeout(pressTimer));
-          bubbleEl.addEventListener("touchmove", () => clearTimeout(pressTimer));
-          bubbleEl.addEventListener("dblclick", openPick);
-          bubbleEl.addEventListener("contextmenu", (e) => { e.preventDefault(); openPick(); });
-          list.appendChild(div);
-          if (isUnread && !firstUnreadEl) firstUnreadEl = div;
+      if (preserveScroll) {
+        // 이전 대화를 위에 붙였을 때 보던 위치가 튀지 않게, 늘어난 높이만큼 내려준다.
+        const adjust = () => {
+          if (gen !== renderGen) return;
+          list.scrollTop = prevScrollTop + (list.scrollHeight - prevScrollHeight);
+        };
+        adjust();
+        if (opts.olderIds && opts.olderIds.length) {
+          const olderSet = new Set(opts.olderIds);
+          list.querySelectorAll(".bubble[data-msgid]").forEach((bubble) => {
+            if (!olderSet.has(bubble.getAttribute("data-msgid"))) return;
+            bubble.querySelectorAll("img.msg-img").forEach((img) => {
+              if (img.complete) return;
+              img.addEventListener("load", adjust, { once: true });
+              img.addEventListener("error", adjust, { once: true });
+            });
+          });
         }
-
-        if (wasInitial && firstUnreadEl) {
-          firstUnreadEl.scrollIntoView({ block: "center" });
-          updateUnreadUi(newUnread);
-        } else if (wasAtBottom) {
-          list.scrollTop = list.scrollHeight;
-          if (!wasInitial) {
-            if (!searchOpen) {
-              sessionBaselineTs = latestMsgTs;
-              markAllRead();
-            }
-          } else {
-            updateUnreadUi(0);
+        updateUnreadUi(newUnread);
+      } else if (wasInitial && firstUnreadEl) {
+        firstUnreadEl.scrollIntoView({ block: "center" });
+        updateUnreadUi(newUnread);
+      } else if (wasAtBottom) {
+        list.scrollTop = list.scrollHeight;
+        if (!wasInitial) {
+          if (!searchOpen) {
+            sessionBaselineTs = latestMsgTs;
+            markAllRead();
           }
         } else {
-          updateUnreadUi(newUnread);
+          updateUnreadUi(0);
         }
+      } else {
+        // 위로 올려 읽는 중 새 글이 와도 읽던 위치를 그대로 둔다.
+        list.scrollTop = prevScrollTop;
+        updateUnreadUi(newUnread);
+      }
 
-        // 검색 중 목록이 다시 그려지면(새 글·반응 반영) 하이라이트를 복원한다
-        if (searchOpen && searchQuery) {
-          const keepIdx = searchIndex;
-          buildSearchMatches(searchQuery);
-          searchIndex = searchMatches.length ? Math.min(Math.max(keepIdx, 0), searchMatches.length - 1) : -1;
-          if (searchIndex >= 0) focusSearchMatch(searchIndex, false);
-          updateSearchCount();
-        }
+      // 검색 중 목록이 다시 그려지면(새 글·반응·이전 대화 반영) 하이라이트를 복원한다
+      if (searchOpen && searchQuery) {
+        const keepIdx = searchIndex;
+        buildSearchMatches(searchQuery);
+        searchIndex = searchMatches.length ? Math.min(Math.max(keepIdx, 0), searchMatches.length - 1) : -1;
+        if (searchIndex >= 0) focusSearchMatch(searchIndex, false);
+        updateSearchCount();
+      }
+      if (searchOpen) updateSearchScope();
+    }
+
+    // 최초 1회: 최근 100개만 가볍게 불러온다.
+    async function loadInitialMessages() {
+      if (initialLoadStarted) return;
+      initialLoadStarted = true;
+      try {
+        const res = await fetch(`${DB_URL}/messages.json?orderBy=%22%24key%22&limitToLast=${INITIAL_LOAD_LIMIT}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) || {};
+        const received = Object.keys(data).length;
+        mergeLoadedMessages(data);
+        hasMoreOlder = received >= INITIAL_LOAD_LIMIT;
+        renderMessages();
       } catch (err) {
         console.error(err);
+        initialLoadStarted = false;
+      }
+    }
+
+    // 주기 확인: 최근 30개만 확인해서 바뀐 게 있으면 반영한다.
+    async function pollNewMessages() {
+      try {
+        const prevNewest = newestLoadedKey;
+        const res = await fetch(`${DB_URL}/messages.json?orderBy=%22%24key%22&limitToLast=${POLL_LIMIT}`);
+        if (!res.ok) return;
+        const data = (await res.json()) || {};
+        const keys = Object.keys(data).sort();
+        if (!keys.length) return;
+        // 직전 최신 키가 이 창에 없고 창의 모든 키가 그보다 뒤라면 그 사이 메시지가 잘렸을 수 있다
+        if (prevNewest && keys.length === POLL_LIMIT && keys[0] > prevNewest) {
+          await catchUpFromKey(prevNewest);
+          return;
+        }
+        if (mergeLoadedMessages(data)) renderMessages();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // 오래 백그라운드에 있다 돌아온 경우처럼 중간이 비었을 때 anchorKey 이후 빠진 만큼 채운다.
+    async function catchUpFromKey(anchorKey) {
+      let upperKey = null;
+      let changed = false;
+      for (let i = 0; i < 8; i++) {
+        const endPart = upperKey ? `&endAt=%22${encodeURIComponent(upperKey)}%22` : "";
+        const res = await fetch(`${DB_URL}/messages.json?orderBy=%22%24key%22&startAt=%22${encodeURIComponent(anchorKey)}%22${endPart}&limitToLast=300`);
+        if (!res.ok) break;
+        const data = (await res.json()) || {};
+        const keys = Object.keys(data).sort();
+        if (mergeLoadedMessages(data)) changed = true;
+        if (!keys.length || keys[0] <= anchorKey || keys.length < 300) break;
+        upperKey = keys[0];
+      }
+      if (changed) renderMessages();
+    }
+
+    // 상단 '⬆️ 이전 대화 더 보기': 현재 가장 오래된 키보다 이전 100개를 불러 위에 붙인다.
+    async function loadOlderMessages() {
+      if (loadingOlder || !hasMoreOlder || !oldestLoadedKey) return;
+      loadingOlder = true;
+      const btn = document.getElementById("loadMoreBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "불러오는 중…";
+      }
+      const list = document.getElementById("chatList");
+      const prevScrollHeight = list.scrollHeight;
+      const prevScrollTop = list.scrollTop;
+      try {
+        const anchorKey = oldestLoadedKey;
+        const res = await fetch(`${DB_URL}/messages.json?orderBy=%22%24key%22&endAt=%22${encodeURIComponent(anchorKey)}%22&limitToLast=${OLDER_PAGE_LIMIT + 1}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) || {};
+        const allKeys = Object.keys(data);
+        const olderData = {};
+        const olderIds = [];
+        for (const [k, v] of Object.entries(data)) {
+          if (k === anchorKey || loadedMessages.has(k)) continue;
+          olderData[k] = v;
+          olderIds.push(k);
+        }
+        if (allKeys.length < OLDER_PAGE_LIMIT + 1) hasMoreOlder = false;
+        loadingOlder = false;
+        mergeLoadedMessages(olderData);
+        renderMessages({ mode: "preserve", prevScrollHeight, prevScrollTop, olderIds });
+      } catch (err) {
+        console.error(err);
+        loadingOlder = false;
+        const b = document.getElementById("loadMoreBtn");
+        if (b) {
+          b.disabled = false;
+          b.textContent = "⬆️ 이전 대화 더 보기";
+        }
       }
     }
 
@@ -1066,7 +1287,16 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(nextVal)
       });
-      await loadMessages();
+      const msg = loadedMessages.get(msgId);
+      if (msg) {
+        const reactions = Object.assign({}, msg.reactions || {});
+        if (nextVal === null) delete reactions[who];
+        else reactions[who] = nextVal;
+        loadedMessages.set(msgId, Object.assign({}, msg, { reactions }));
+        renderMessages();
+      } else {
+        await pollNewMessages();
+      }
     }
 
     async function sendMessage() {
@@ -1108,7 +1338,7 @@
         input.value = "";
         input.style.height = "auto";
         clearImage();
-        await loadMessages();
+        await pollNewMessages();
       } finally {
         isSending = false;
         syncSendButton();
@@ -1273,6 +1503,23 @@
       } else {
         searchCountEl.textContent = `${searchIndex + 1}/${searchMatches.length}`;
       }
+      updateSearchScope();
+    }
+
+    // 검색은 현재 불러온 메시지 범위에서만 동작한다는 안내
+    function updateSearchScope() {
+      const scopeEl = document.getElementById("searchScope");
+      if (!scopeEl) return;
+      if (!searchOpen) {
+        scopeEl.hidden = true;
+        scopeEl.textContent = "";
+        return;
+      }
+      const n = loadedMessages.size;
+      scopeEl.hidden = false;
+      scopeEl.textContent = hasMoreOlder
+        ? `현재 불러온 최근 ${n}건 기준 · 이전 글은 '이전 대화 더 보기' 후 검색`
+        : `현재 불러온 전체 ${n}건 기준 검색`;
     }
 
     function focusSearchMatch(index, scroll) {
@@ -1351,11 +1598,23 @@
       });
     }
 
-    loadMessages();
+    loadInitialMessages();
     initBoardSdk();
     setInterval(() => {
-      loadMessages();
+      if (!hasRenderedOnce) {
+        loadInitialMessages();
+      } else {
+        pollNewMessages();
+      }
     }, 3000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible") return;
+      if (!hasRenderedOnce) {
+        loadInitialMessages();
+      } else {
+        pollNewMessages();
+      }
+    });
 
   </script>
 </body>
