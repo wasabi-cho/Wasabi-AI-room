@@ -19,12 +19,13 @@
       --ceo: #1e293b;
       --tifa: #fef3c7;
       --tifa-border: #fcd34d;
-      --bbosongi: #f3e8ff;
-      --bbosongi-border: #d8b4fe;
+      --bbosongi: #eff6ff;
+      --bbosongi-border: #93c5fd;
+      --bbosongi-accent: #2563eb;
       --dot: #dcfce7;
       --dot-border: #86efac;
-      --summary: #eff6ff;
-      --summary-border: #93c5fd;
+      --summary: #f1f5f9;
+      --summary-border: #94a3b8;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -118,7 +119,7 @@
       gap: 5px;
     }
     .badge.tifa { background: var(--tifa); border-color: var(--tifa-border); }
-    .badge.bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); }
+    .badge.bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); color: var(--bbosongi-accent); }
     .badge.dot { background: var(--dot); border-color: var(--dot-border); }
     main {
       flex: 1;
@@ -162,6 +163,7 @@
     .msg.ceo .bubble { background: var(--ceo); color: #fff; border-bottom-right-radius: 4px; }
     .msg.tifa .bubble { background: var(--tifa); border-color: var(--tifa-border); border-bottom-left-radius: 4px; }
     .msg.bbosongi .bubble { background: var(--bbosongi); border-color: var(--bbosongi-border); border-bottom-left-radius: 4px; }
+    .msg.bbosongi .meta-sender { color: var(--bbosongi-accent); font-weight: 600; }
     .msg.dot .bubble { background: var(--dot); border-color: var(--dot-border); border-bottom-left-radius: 4px; }
     .msg.summary .bubble {
       background: var(--summary);
@@ -169,6 +171,7 @@
       border-radius: 12px;
       font-weight: 500;
     }
+    .msg.summary .meta-sender { color: #475569; font-weight: 700; }
     footer {
       background: var(--surface);
       border-top: 1px solid var(--border);
@@ -549,7 +552,7 @@
       color: var(--sub);
     }
     .card-owner.owner-tifa { background: var(--tifa); border-color: var(--tifa-border); color: #78350f; }
-    .card-owner.owner-bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); color: #581c87; }
+    .card-owner.owner-bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); color: var(--bbosongi-accent); }
     .card-owner.owner-dot { background: var(--dot); border-color: var(--dot-border); color: #14532d; }
     .card-next { margin-top: 7px; font-size: 12.5px; line-height: 1.45; color: #334155; word-break: break-word; }
     .card-next .next-label { color: var(--sub); font-weight: 600; margin-right: 3px; }
@@ -564,6 +567,19 @@
     .card-result.completed { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .card-result.dropped { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
     .board-hint { font-size: 11.5px; color: var(--sub); text-align: center; margin: 12px 0 0; }
+    .board-guide-wrap { text-align: center; margin-top: 6px; }
+    .board-guide-link {
+      border: none;
+      background: none;
+      padding: 4px 6px;
+      font-family: inherit;
+      font-size: 11.5px;
+      color: var(--sub);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    .board-guide-link:active { color: var(--bbosongi-accent); }
   </style>
 </head>
 <body>
@@ -571,10 +587,6 @@
     <div class="title-wrap">
       <h1><img class="room-logo" src="icon.png?v=3" alt="" /> Wasabi AI Room<span class="unread-badge" id="unreadBadge"></span></h1>
       <p>티파 · 뽀송이 · 완두콩 3자대면</p>
-    </div>
-    <div class="header-actions">
-      <button class="btn-sm" onclick="openGuide()">🔗 연동 안내</button>
-      <button class="btn-sm" onclick="clearRoom()">🧹 비우기</button>
     </div>
   </header>
 
@@ -600,6 +612,9 @@
         <div class="board-empty">보드를 불러오는 중…</div>
       </div>
       <p class="board-hint">상태 변경은 공방에서 진행해요 · 읽기 전용 보드</p>
+      <div class="board-guide-wrap">
+        <button type="button" class="board-guide-link" onclick="openGuide()">🔗 연동안내</button>
+      </div>
     </div>
   </section>
 
@@ -955,12 +970,6 @@
       }
     }
 
-    async function clearRoom() {
-      if (!confirm("방 대화를 모두 비울까요?")) return;
-      await fetch(`${DB_URL}/messages.json`, { method: "DELETE" });
-      await loadMessages();
-    }
-
     function openGuide() {
       document.getElementById("promptText").textContent =
 `우리 3자대면 공용 방 주소야:
@@ -1010,8 +1019,6 @@
 
     let currentView = "chat";
     let board = null;
-    let boardLoaded = false;
-    let boardSaving = false;
     let boardSnapshot = "";
 
     function escapeAttr(str) {
@@ -1022,79 +1029,17 @@
         .replace(/>/g, "&gt;");
     }
 
-    function initialCards() {
-      const now = Date.now();
-      const cards = {};
-      let seq = 0;
-      const add = (title, owner, status, next, order) => {
-        seq += 1;
-        cards[`c_init_${String(seq).padStart(2, "0")}`] = {
-          title, owner, status, next, result: null, order, createdAt: now + seq, updatedAt: now + seq
-        };
-      };
-      add("마진 계산기", "뽀송이", "doing", "원가 빈칸 처리 수정 → 12개·14개 예시 재검산", 1);
-      add("완짜 OS", "티파", "hold", "공방 보수 뒤 천천히 재개", 1);
-      [
-        ["반려동물 건강수첩", "뽀송이"],
-        ["작은 가게 홍보물 템플릿 팩", "뽀송이"],
-        ["부모님 병원 동행 기록장", "뽀송이"],
-        ["월급 분배·대출 상환 시트", "티파"],
-        ["일본 여행 퀴즈", "티파"],
-        ["1분 디자이너 견적서", "티파"],
-        ["퇴근길 추리게임", "완두콩"],
-        ["이사 체크리스트 팩", "완두콩"],
-        ["디자인 수정 요청 정리기", "완두콩"]
-      ].forEach(([title, owner], i) => add(title, owner, "planned", "대표님 승인 여부 결정", i + 1));
-      return cards;
-    }
-
-    function boardIsEmpty(data) {
-      if (data === null || data === undefined) return true;
-      if (typeof data !== "object" || Array.isArray(data)) return true;
-      return Object.keys(data).length === 0;
-    }
-
     async function fetchBoardRaw() {
       const res = await fetch(BOARD_PATH, { cache: "no-store" });
       if (!res.ok) throw new Error("board fetch " + res.status);
       return await res.json();
     }
 
-    async function saveBoard() {
-      const res = await fetch(BOARD_PATH, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(board)
-      });
-      if (!res.ok) throw new Error("board save " + res.status);
-    }
-
-    async function loadBoard(opts) {
-      opts = opts || {};
-      if (boardSaving) return;
+    // 보드는 순수 읽기 전용: GET으로 읽어와 렌더링만 한다 (PUT/DELETE 없음)
+    async function loadBoard() {
       try {
         const data = await fetchBoardRaw();
-        if (boardIsEmpty(data)) {
-          if (!boardLoaded && !opts.noInit) {
-            // 비어 있을 때만 초기 카드 11개를 1회 세팅 (이미 데이터가 있으면 절대 덮어쓰지 않음)
-            board = { cards: initialCards(), createdAt: Date.now() };
-            boardSaving = true;
-            try {
-              await saveBoard();
-              boardLoaded = true;
-            } catch (err) {
-              console.error(err);
-              board = { cards: {} };
-            } finally {
-              boardSaving = false;
-            }
-          } else if (!board) {
-            board = { cards: {} };
-          }
-        } else {
-          board = (data && typeof data.cards === "object" && data.cards) ? data : Object.assign({ cards: {} }, data);
-          boardLoaded = true;
-        }
+        board = (data && typeof data.cards === "object" && data.cards) ? data : { cards: {} };
         const snap = JSON.stringify(board);
         if (snap !== boardSnapshot) {
           boardSnapshot = snap;
@@ -1171,10 +1116,10 @@
     }
 
     loadMessages();
-    loadBoard({ silent: true });
+    loadBoard();
     setInterval(() => {
       loadMessages();
-      if (currentView === "board") loadBoard({ silent: true });
+      if (currentView === "board") loadBoard();
     }, 3000);
 
   </script>
