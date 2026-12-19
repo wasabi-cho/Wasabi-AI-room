@@ -30,6 +30,7 @@
   var passCount = 0, failCount = 0;
 
   function log(msg) { lines.push(msg); logEl.textContent = lines.join('\n'); logEl.scrollTop = logEl.scrollHeight; }
+  window.addEventListener('unhandledrejection', function (ev) { log('ERROR: ' + (ev.reason && ev.reason.stack ? ev.reason.stack : ev.reason)); });
   function assert(name, cond, extra) {
     if (cond) passCount++; else failCount++;
     log((cond ? 'PASS ' : 'FAIL ') + name + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : ''));
@@ -167,7 +168,8 @@
     assert('drop: pendingImages=1', pendingCount() === 1, pendingCount());
     assert('drop: preview bar visible', w.getComputedStyle(bar).display === 'flex', w.getComputedStyle(bar).display);
     assert('drop: 1 thumb + X button', thumbs.length === 1 && !!bar.querySelector('.preview-remove'));
-    assert('drop: compressed to jpeg dataURL', String(w.pendingImages[0]).indexOf('data:image/jpeg') === 0, String(w.pendingImages[0]).slice(0, 24));
+    var firstImgData = appEval('pendingImages[0]');
+    assert('drop: compressed to jpeg dataURL', String(firstImgData).indexOf('data:image/jpeg') === 0, String(firstImgData).slice(0, 24));
     assert('drop: send button enabled (not sent)', !sendBtn.disabled && pendingCount() === 1);
 
     // (e) 이미지가 아닌 파일 드롭 → 짧은 안내, 미리보기 유지
