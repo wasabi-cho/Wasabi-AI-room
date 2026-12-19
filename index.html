@@ -414,6 +414,156 @@
       white-space: pre-wrap;
       line-height: 1.45;
     }
+    /* ===== [채팅] / [보드] 탭 ===== */
+    .room-tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .room-tab {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--sub);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .room-tab.active {
+      background: var(--ceo);
+      color: #fff;
+      border-color: var(--ceo);
+      font-weight: 700;
+    }
+    /* ===== 프로젝트 보드 ===== */
+    #boardView {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
+      width: 100%;
+    }
+    body.view-board #boardView { display: block; }
+    body.view-board .members,
+    body.view-board #chatList,
+    body.view-board footer,
+    body.view-board .new-msg-pill { display: none !important; }
+    .board-wrap { max-width: 1180px; margin: 0 auto; }
+    .board-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .board-head h2 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: -0.2px; }
+    .board-readonly-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--sub);
+      background: #eef1f4;
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .board-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+    @media (min-width: 900px) {
+      .board-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    }
+    .board-col {
+      background: #eceff3;
+      border-radius: 14px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .board-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 4px;
+    }
+    .board-col-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .col-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .board-col.col-planned .col-dot { background: #64748b; }
+    .board-col.col-doing .col-dot { background: #3b82f6; }
+    .board-col.col-hold .col-dot { background: #f59e0b; }
+    .board-col.col-done .col-dot { background: #10b981; }
+    .board-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sub);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 8px;
+    }
+    .board-empty {
+      font-size: 12px;
+      color: var(--sub);
+      text-align: center;
+      padding: 12px 4px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+    }
+    .board-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 11px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+      color: var(--text);
+    }
+    .card-title { font-size: 14.5px; font-weight: 700; line-height: 1.35; word-break: break-word; }
+    .card-owner {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--sub);
+    }
+    .card-owner.owner-tifa { background: var(--tifa); border-color: var(--tifa-border); color: #78350f; }
+    .card-owner.owner-bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); color: #581c87; }
+    .card-owner.owner-dot { background: var(--dot); border-color: var(--dot-border); color: #14532d; }
+    .card-next { margin-top: 7px; font-size: 12.5px; line-height: 1.45; color: #334155; word-break: break-word; }
+    .card-next .next-label { color: var(--sub); font-weight: 600; margin-right: 3px; }
+    .card-result {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .card-result.completed { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .card-result.dropped { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .board-hint { font-size: 11.5px; color: var(--sub); text-align: center; margin: 12px 0 0; }
   </style>
 </head>
 <body>
@@ -428,12 +578,30 @@
     </div>
   </header>
 
+  <nav class="room-tabs" role="tablist" aria-label="화면 전환">
+    <button type="button" class="room-tab active" id="tabChat" role="tab" aria-selected="true" onclick="switchView('chat')">💬 채팅</button>
+    <button type="button" class="room-tab" id="tabBoard" role="tab" aria-selected="false" onclick="switchView('board')">🗂️ 보드</button>
+  </nav>
+
   <div class="members">
     <span class="badge">👑 완섭님</span>
     <span class="badge tifa"><img class="avatar-chip" src="avatar-tifa.png" alt="" /> 티파 (피클)</span>
     <span class="badge bbosongi"><img class="avatar-chip" src="avatar-bbosongi.png" alt="" /> 뽀송이 (뮤즈)</span>
     <span class="badge dot"><img class="avatar-chip" src="avatar-dot.png" alt="" /> 완두콩 (GPT)</span>
   </div>
+
+  <section id="boardView" aria-label="프로젝트 보드">
+    <div class="board-wrap">
+      <div class="board-head">
+        <h2>🗂️ 프로젝트 보드</h2>
+        <span class="board-readonly-tag">읽기 전용</span>
+      </div>
+      <div class="board-grid" id="boardGrid">
+        <div class="board-empty">보드를 불러오는 중…</div>
+      </div>
+      <p class="board-hint">상태 변경은 공방에서 진행해요 · 읽기 전용 보드</p>
+    </div>
+  </section>
 
   <main id="chatList">
     <div class="empty">아직 대화가 없어요.<br/>아래에서 안건을 입력해 보세요!</div>
@@ -829,8 +997,186 @@
       syncViewport();
     }
 
+    // ===================== [채팅]/[보드] 탭 & 프로젝트 보드 (읽기 전용) =====================
+    const BOARD_PATH = `${DB_URL}/board.json`;
+    const COLUMNS = [
+      { key: "planned", label: "계획 중" },
+      { key: "doing", label: "진행 중" },
+      { key: "hold", label: "보류" },
+      { key: "done", label: "종료" }
+    ];
+    const OWNER_CLASS = { "티파": "owner-tifa", "뽀송이": "owner-bbosongi", "완두콩": "owner-dot" };
+    const RESULT_LABEL = { completed: "완료", dropped: "미채택" };
+
+    let currentView = "chat";
+    let board = null;
+    let boardLoaded = false;
+    let boardSaving = false;
+    let boardSnapshot = "";
+
+    function escapeAttr(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function initialCards() {
+      const now = Date.now();
+      const cards = {};
+      let seq = 0;
+      const add = (title, owner, status, next, order) => {
+        seq += 1;
+        cards[`c_init_${String(seq).padStart(2, "0")}`] = {
+          title, owner, status, next, result: null, order, createdAt: now + seq, updatedAt: now + seq
+        };
+      };
+      add("마진 계산기", "뽀송이", "doing", "원가 빈칸 처리 수정 → 12개·14개 예시 재검산", 1);
+      add("완짜 OS", "티파", "hold", "공방 보수 뒤 천천히 재개", 1);
+      [
+        ["반려동물 건강수첩", "뽀송이"],
+        ["작은 가게 홍보물 템플릿 팩", "뽀송이"],
+        ["부모님 병원 동행 기록장", "뽀송이"],
+        ["월급 분배·대출 상환 시트", "티파"],
+        ["일본 여행 퀴즈", "티파"],
+        ["1분 디자이너 견적서", "티파"],
+        ["퇴근길 추리게임", "완두콩"],
+        ["이사 체크리스트 팩", "완두콩"],
+        ["디자인 수정 요청 정리기", "완두콩"]
+      ].forEach(([title, owner], i) => add(title, owner, "planned", "대표님 승인 여부 결정", i + 1));
+      return cards;
+    }
+
+    function boardIsEmpty(data) {
+      if (data === null || data === undefined) return true;
+      if (typeof data !== "object" || Array.isArray(data)) return true;
+      return Object.keys(data).length === 0;
+    }
+
+    async function fetchBoardRaw() {
+      const res = await fetch(BOARD_PATH, { cache: "no-store" });
+      if (!res.ok) throw new Error("board fetch " + res.status);
+      return await res.json();
+    }
+
+    async function saveBoard() {
+      const res = await fetch(BOARD_PATH, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(board)
+      });
+      if (!res.ok) throw new Error("board save " + res.status);
+    }
+
+    async function loadBoard(opts) {
+      opts = opts || {};
+      if (boardSaving) return;
+      try {
+        const data = await fetchBoardRaw();
+        if (boardIsEmpty(data)) {
+          if (!boardLoaded && !opts.noInit) {
+            // 비어 있을 때만 초기 카드 11개를 1회 세팅 (이미 데이터가 있으면 절대 덮어쓰지 않음)
+            board = { cards: initialCards(), createdAt: Date.now() };
+            boardSaving = true;
+            try {
+              await saveBoard();
+              boardLoaded = true;
+            } catch (err) {
+              console.error(err);
+              board = { cards: {} };
+            } finally {
+              boardSaving = false;
+            }
+          } else if (!board) {
+            board = { cards: {} };
+          }
+        } else {
+          board = (data && typeof data.cards === "object" && data.cards) ? data : Object.assign({ cards: {} }, data);
+          boardLoaded = true;
+        }
+        const snap = JSON.stringify(board);
+        if (snap !== boardSnapshot) {
+          boardSnapshot = snap;
+          if (currentView === "board") renderBoard();
+        }
+      } catch (err) {
+        console.error(err);
+        if (currentView === "board" && !board) {
+          document.getElementById("boardGrid").innerHTML = `<div class="board-empty">보드를 불러오지 못했어요. 잠시 후 다시 시도합니다.</div>`;
+        }
+      }
+    }
+
+    function cardsInColumn(status) {
+      const cards = (board && board.cards) || {};
+      return Object.entries(cards)
+        .map(([id, c]) => Object.assign({ id }, c))
+        .filter(c => c.status === status)
+        .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById("boardGrid");
+      if (!board) {
+        grid.innerHTML = `<div class="board-empty">보드를 불러오는 중…</div>`;
+        return;
+      }
+      grid.innerHTML = COLUMNS.map(col => {
+        const list = cardsInColumn(col.key);
+        const cardsHtml = list.length ? list.map(c => {
+          const ownerCls = OWNER_CLASS[c.owner] || "";
+          const title = escapeHtml(String(c.title || "(제목 없음)"));
+          const owner = escapeHtml(String(c.owner || "미정"));
+          const next = c.next ? escapeHtml(String(c.next)) : "미정";
+          const resultHtml = col.key === "done"
+            ? `<div class="card-result ${c.result === "dropped" ? "dropped" : "completed"}">${RESULT_LABEL[c.result === "dropped" ? "dropped" : "completed"]}</div>`
+            : "";
+          return `
+            <div class="board-card" data-card-id="${escapeAttr(c.id)}">
+              <div class="card-title">${title}</div>
+              <div class="card-owner ${ownerCls}">담당 · ${owner}</div>
+              <div class="card-next"><span class="next-label">다음 할 일</span>${next}</div>
+              ${resultHtml}
+            </div>`;
+        }).join("") : `<div class="board-empty">${col.key === "done" ? "아직 종료된 카드가 없어요" : "카드 없음"}</div>`;
+        return `
+          <section class="board-col col-${col.key}" data-status="${col.key}" data-label="${col.label}">
+            <div class="board-col-head">
+              <span class="board-col-title"><span class="col-dot"></span>${col.label}</span>
+              <span class="board-count">${list.length}</span>
+            </div>
+            ${cardsHtml}
+          </section>`;
+      }).join("");
+    }
+
+    function switchView(view) {
+      currentView = view === "board" ? "board" : "chat";
+      document.body.classList.toggle("view-board", currentView === "board");
+      const tabChat = document.getElementById("tabChat");
+      const tabBoard = document.getElementById("tabBoard");
+      tabChat.classList.toggle("active", currentView === "chat");
+      tabBoard.classList.toggle("active", currentView === "board");
+      tabChat.setAttribute("aria-selected", currentView === "chat" ? "true" : "false");
+      tabBoard.setAttribute("aria-selected", currentView === "board" ? "true" : "false");
+      if (currentView === "board") {
+        renderBoard();
+        loadBoard();
+      } else {
+        const list = document.getElementById("chatList");
+        if (list) list.scrollTop = list.scrollHeight;
+        markAllRead();
+      }
+    }
+
     loadMessages();
-    setInterval(loadMessages, 3000);
+    loadBoard({ silent: true });
+    setInterval(() => {
+      loadMessages();
+      if (currentView === "board") loadBoard({ silent: true });
+    }, 3000);
+
   </script>
 </body>
 </html>
