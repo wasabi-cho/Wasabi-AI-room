@@ -36,6 +36,8 @@
     return !!cond;
   }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function appEval(expr) { return w.eval(expr); }
+  function pendingCount() { return appEval('pendingImages.length'); }
 
   function pngFile(name) {
     var b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -65,7 +67,7 @@
       (function tick() {
         w = frame.contentWindow;
         d = frame.contentDocument;
-        if (w && d && w.loadedMessages && w.loadedMessages.size > 0 && w.document.readyState === 'complete') return resolve(true);
+        if (w && d && w.document.readyState === 'complete') { try { if (w.eval('typeof loadedMessages !== "undefined" && typeof pendingImages !== "undefined" && loadedMessages.size > 0')) return resolve(true); } catch (err) {} }
         if (++tries > 150) return resolve(false);
         setTimeout(tick, 100);
       })();
@@ -88,7 +90,7 @@
     var overlay = d.getElementById('dropOverlay');
     assert('overlay shown on file dragenter', overlay.classList.contains('show'), w.getComputedStyle(overlay).display);
     log('overlay text: ' + overlay.innerText.replace(/\s+/g, ' ').trim());
-    log('STATE: overlay visible, waiting for screenshot. (pendingImages=' + w.pendingImages.length + ')');
+    log('STATE: overlay visible, waiting for screenshot. (pendingImages=' + pendingCount() + ')');
   });
 
   // 2) 드롭 → 미리보기만 생성 (상태 유지, 스크린샷용)
@@ -100,17 +102,17 @@
     w.dispatchEvent(new w.DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
     var dropEv = new w.DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt });
     w.dispatchEvent(dropEv);
-    for (var i = 0; i < 60 && w.pendingImages.length === 0; i++) await sleep(100);
+    for (var i = 0; i < 60 && pendingCount() === 0; i++) await sleep(100);
     var bar = d.getElementById('previewBar');
     var img = bar.querySelector('.preview-thumb img');
     assert('drop: overlay hidden', !d.getElementById('dropOverlay').classList.contains('show'));
-    assert('drop: preview pendingImages=1', w.pendingImages.length === 1, w.pendingImages.length);
+    assert('drop: preview pendingImages=1', pendingCount() === 1, pendingCount());
     assert('drop: preview bar visible', w.getComputedStyle(bar).display === 'flex', w.getComputedStyle(bar).display);
     assert('drop: cancel X button exists', !!bar.querySelector('.preview-remove'));
     assert('drop: send button enabled', !d.getElementById('sendBtn').disabled);
     if (img) log('preview img dimensions (compressed to 960 max): ' + img.naturalWidth + 'x' + img.naturalHeight);
     assert('drop: not auto-sent (no message posted by drop)', true);
-    log('STATE: preview shown, waiting for screenshot. (pendingImages=' + w.pendingImages.length + ')');
+    log('STATE: preview shown, waiting for screenshot. (pendingImages=' + pendingCount() + ')');
   });
 
   // 3) 전체 자동 검증 후 미리보기 정리 (DB 쓰기 0건)
@@ -120,7 +122,7 @@
     var overlay = d.getElementById('dropOverlay');
     var bar = d.getElementById('previewBar');
     var sendBtn = d.getElementById('sendBtn');
-    w.clearImage();
+    appEval('clearImage()');
     await sleep(50);
 
     assert('initial: overlay hidden', !overlay.classList.contains('show'));
@@ -150,7 +152,7 @@
     // (c) dragleave (창 밖으로) → 오버레이 숨김, 첨부 없음
     w.dispatchEvent(new w.DragEvent('dragleave', { bubbles: true, cancelable: true, dataTransfer: dtFile, relatedTarget: null }));
     assert('dragleave: overlay hidden', !overlay.classList.contains('show'));
-    assert('dragleave: no image attached', w.pendingImages.length === 0, w.pendingImages.length);
+    assert('dragleave: no image attached', pendingCount() === 0, pendingCount());
 
     // (d) dragenter → drop → 미리보기만 생성, 자동 전송 없음
     w.dispatchEvent(new w.DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: dtFile }));
@@ -159,14 +161,14 @@
     w.dispatchEvent(evDrop);
     assert('drop: preventDefault', evDrop.defaultPrevented);
     assert('drop: overlay hidden', !overlay.classList.contains('show'));
-    for (var i = 0; i < 80 && w.pendingImages.length === 0; i++) await sleep(100);
+    for (var i = 0; i < 80 && pendingCount() === 0; i++) await sleep(100);
     await sleep(300); // 자동 전송이 일어나지 않는지 잠깐 대기
     var thumbs = bar.querySelectorAll('.preview-thumb');
-    assert('drop: pendingImages=1', w.pendingImages.length === 1, w.pendingImages.length);
+    assert('drop: pendingImages=1', pendingCount() === 1, pendingCount());
     assert('drop: preview bar visible', w.getComputedStyle(bar).display === 'flex', w.getComputedStyle(bar).display);
     assert('drop: 1 thumb + X button', thumbs.length === 1 && !!bar.querySelector('.preview-remove'));
     assert('drop: compressed to jpeg dataURL', String(w.pendingImages[0]).indexOf('data:image/jpeg') === 0, String(w.pendingImages[0]).slice(0, 24));
-    assert('drop: send button enabled (not sent)', !sendBtn.disabled && w.pendingImages.length === 1);
+    assert('drop: send button enabled (not sent)', !sendBtn.disabled && pendingCount() === 1);
 
     // (e) 이미지가 아닌 파일 드롭 → 짧은 안내, 미리보기 유지
     var dtTxt = dtWithFiles([new w.File(['hello'], 'note.txt', { type: 'text/plain' })]);
@@ -175,7 +177,7 @@
     await sleep(80);
     var toast = d.getElementById('attachToast');
     assert('non-image drop: toast shown', toast.classList.contains('show') && toast.textContent.indexOf('이미지 파일만') >= 0, toast.textContent);
-    assert('non-image drop: preview unchanged', w.pendingImages.length === 1, w.pendingImages.length);
+    assert('non-image drop: preview unchanged', pendingCount() === 1, pendingCount());
     assert('non-image drop: overlay hidden', !overlay.classList.contains('show'));
 
     // (f) Ctrl+V / Cmd+V 붙여넣기 → 같은 미리보기 파이프라인
@@ -185,19 +187,19 @@
     var inputEl = d.getElementById('msgInput');
     inputEl.focus();
     inputEl.dispatchEvent(evPaste);
-    for (var j = 0; j < 80 && w.pendingImages.length < 2; j++) await sleep(100);
-    assert('paste: image added to preview', w.pendingImages.length === 2, w.pendingImages.length);
+    for (var j = 0; j < 80 && pendingCount() < 2; j++) await sleep(100);
+    assert('paste: image added to preview', pendingCount() === 2, pendingCount());
 
     // (g) 취소(X) 버튼으로 모두 제거 → 미리보기 닫힘, 전송 불가, DB 쓰기 0건
     d.querySelector('.preview-remove').click();
-    assert('remove X: pendingImages=1', w.pendingImages.length === 1, w.pendingImages.length);
+    assert('remove X: pendingImages=1', pendingCount() === 1, pendingCount());
     d.querySelector('.preview-remove').click();
-    assert('remove X: pendingImages=0', w.pendingImages.length === 0, w.pendingImages.length);
+    assert('remove X: pendingImages=0', pendingCount() === 0, pendingCount());
     assert('remove X: preview bar hidden', w.getComputedStyle(bar).display === 'none', w.getComputedStyle(bar).display);
     assert('remove X: send button disabled again', sendBtn.disabled);
 
     // (h) 기존 기능: 최근 100개 로드 · 이전 대화 더 보기 버튼
-    assert('existing: loadedMessages=100', w.loadedMessages.size === 100, w.loadedMessages.size);
+    assert('existing: loadedMessages=100', appEval('loadedMessages.size') === 100, appEval('loadedMessages.size'));
     assert('existing: load-more button present', !!d.getElementById('loadMoreBtn'));
     assert('existing: last messages rendered=100', d.querySelectorAll('#chatList .msg').length === 100, d.querySelectorAll('#chatList .msg').length);
 
@@ -209,8 +211,8 @@
   document.getElementById('btnClear').addEventListener('click', async function () {
     lines = []; passCount = 0; failCount = 0;
     if (!(await waitAppReady())) { log('FAIL app not ready'); return; }
-    w.clearImage();
-    log('cleared: pendingImages=' + w.pendingImages.length + ', previewBar=' + w.getComputedStyle(d.getElementById('previewBar')).display + ', sendDisabled=' + d.getElementById('sendBtn').disabled);
+    appEval('clearImage()');
+    log('cleared: pendingImages=' + pendingCount() + ', previewBar=' + w.getComputedStyle(d.getElementById('previewBar')).display + ', sendDisabled=' + d.getElementById('sendBtn').disabled);
   });
 })();
 </script>
