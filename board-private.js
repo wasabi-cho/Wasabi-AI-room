@@ -180,6 +180,7 @@
       return '<button type="button" class="card-action-btn ' + (cls || "") + '" data-card-action="' + action + '" data-card-id="' + id + '">' + label + '</button>';
     }
     var btns = [];
+    if (c.status !== "planned" && c.status !== "done") btns.push(b("planned", "계획 중", "act-done"));
     if (c.status !== "in_progress") btns.push(b("in_progress", "승인→진행", "act-approve"));
     if (c.status !== "launched") btns.push(b("launched", "출시·운영", "act-launched"));
     if (c.status !== "hold") btns.push(b("hold", "보류", "act-hold"));
