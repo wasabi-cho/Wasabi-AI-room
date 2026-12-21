@@ -196,6 +196,34 @@
     return '<div class="card-actions">' + btns.join("") + '</div>';
   }
 
+  function safeHttpUrl(u) {
+    var s = String(u || "").trim();
+    return /^https?:\/\//i.test(s) ? s : "";
+  }
+
+  // 카드에 저장된 링크 목록([{label, url}] · 문자열 · {키: url} 모두 허용)을 클릭 가능한 링크로 렌더
+  function cardLinksHtml(c) {
+    var raw = c && c.links;
+    var list = [];
+    if (Array.isArray(raw)) list = raw;
+    else if (typeof raw === "string") list = [raw];
+    else if (raw && typeof raw === "object") {
+      list = Object.keys(raw).map(function (k) {
+        var v = raw[k];
+        return (v && typeof v === "object") ? Object.assign({ label: k }, v) : { label: k, url: v };
+      });
+    }
+    var items = [];
+    list.forEach(function (l) {
+      var url = safeHttpUrl(typeof l === "string" ? l : (l && l.url));
+      if (!url) return;
+      var label = (l && typeof l === "object" && l.label) ? String(l.label) : url;
+      items.push('<a class="board-link" href="' + escAttr(url) + '" target="_blank" rel="noopener noreferrer">' + escHtml(label) + ' ↗</a>');
+    });
+    if (!items.length) return "";
+    return '<div class="detail-row"><span class="detail-label">링크</span><span class="detail-text board-links">' + items.join("") + '</span></div>';
+  }
+
   function cardHtml(c, colKey) {
     var id = c.id;
     var ownerCls = OWNER_CLASS[c.owner] || "";
@@ -210,6 +238,7 @@
       : (typeof c.summary === "string" ? { what: c.summary } : {});
     var what = escHtml(String(sum.what || "—"));
     var firstCheck = escHtml(String(sum.firstCheck || "—"));
+    var linksHtml = cardLinksHtml(c);
     var isOpen = openCardIds.has(id);
     var resultHtml = colKey === "done"
       ? '<div class="card-result ' + (c.result === "dropped" ? "dropped" : "completed") + '">' +
@@ -229,6 +258,7 @@
         '<div class="card-detail-inner">' +
           '<div class="card-detail-body">' +
             '<div class="detail-row"><span class="detail-label">무엇을 만드는지</span><span class="detail-text">' + what + '</span></div>' +
+            linksHtml +
             '<div class="detail-row"><span class="detail-label">첫 검증</span><span class="detail-text">' + firstCheck + '</span></div>' +
             '<div class="detail-row"><span class="detail-label">다음 할 일</span><span class="detail-text">' + next + '</span></div>' +
             '<div class="detail-row"><span class="detail-label">예상 기간</span><span class="detail-text">' + duration + '</span></div>' +
@@ -589,6 +619,7 @@
           handleCardAction(actionBtn.getAttribute("data-card-id"), actionBtn.getAttribute("data-card-action"));
           return;
         }
+        if (e.target.closest("a.board-link")) return; // 링크는 카드 접힘 없이 바로 열기
         var cardEl = e.target.closest(".board-card");
         if (!cardEl) return;
         toggleCardOpen(cardEl.getAttribute("data-card-id"));
@@ -596,6 +627,7 @@
       grid.addEventListener("keydown", function (e) {
         if (e.key !== "Enter" && e.key !== " ") return;
         if (e.target.closest("[data-card-action]")) return;
+        if (e.target.closest("a.board-link")) return;
         var cardEl = e.target.closest(".board-card");
         if (!cardEl) return;
         e.preventDefault();
