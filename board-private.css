@@ -226,3 +226,29 @@
   border: 0; background: transparent; color: #b91c1c; cursor: pointer;
   font-size: 11px; font-weight: 700; padding: 2px 4px; flex-shrink: 0;
 }
+
+/* ---------- 새 카드 추가 버튼 · 모달 ---------- */
+.card-add-btn {
+  border: 0; background: var(--ceo); color: #fff; font-size: 12px; font-weight: 700;
+  padding: 7px 11px; border-radius: 9px; cursor: pointer; font-family: inherit;
+  -webkit-tap-highlight-color: transparent; white-space: nowrap;
+}
+.card-add-btn:active { opacity: 0.85; }
+#cardAddModal { max-width: 460px; max-height: min(90dvh, 760px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#cardAddModal .rev-field select {
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b7684' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 6px;
+}
+.rev-field textarea {
+  padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px;
+  font-size: 15px; font-family: inherit; background: #fff; color: var(--text);
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 58px; line-height: 1.45;
+}
+.rev-modal-error {
+  margin: 0 0 10px; padding: 8px 10px; border-radius: 9px;
+  background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c;
+  font-size: 12px; line-height: 1.45; text-align: left;
+}

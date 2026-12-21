@@ -17,6 +17,12 @@
   var RESULT_LABEL = { completed: "완료", dropped: "미채택" };
   var ZERO_SUMMARY = { week: 0, month: 0, quarter: 0, year: 0, net_total: 0 };
   var STATUS_KEYS = ["planned", "in_progress", "launched", "hold", "done"];
+  var OWNERS = ["티파", "뽀송이", "완두콩"];
+  var DURATIONS = ["단기 (1~3일)", "중기 (4~14일)", "장기 (15일+)"];
+  var DIFFICULTIES = ["상", "중", "하"];
+
+  // 편집 권한: 대표님(Google 로그인) + 티파(관리자)만. 뽀송이·완두콩 뷰어는 읽기 전용.
+  function isEditor() { return role === "ceo" || role === "tifa"; }
 
   var auth = null, db = null, opts = {};
   var user = null, role = "none";
@@ -209,7 +215,7 @@
       ? '<div class="card-result ' + (c.result === "dropped" ? "dropped" : "completed") + '">' +
         RESULT_LABEL[c.result === "dropped" ? "dropped" : "completed"] + '</div>'
       : "";
-    var actionsHtml = role === "ceo" ? ceoActionsHtml(c) : "";
+    var actionsHtml = isEditor() ? ceoActionsHtml(c) : "";
     return '<div class="board-card' + (isOpen ? " open" : "") + '" data-card-id="' + escAttr(id) + '" role="button" tabindex="0" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
       '<div class="card-title-row">' +
         '<div class="card-title">' + title + '</div>' +
@@ -316,19 +322,23 @@
       if ($("boardPasswordInput")) $("boardPasswordInput").value = "";
     }
     showLoginNotice("");
+    if (!isEditor()) closeCardAddModal();
     if (!user) return;
     if (role === "none") return;
 
     var canSeeRevenue = (role === "ceo" || role === "tifa");
     if ($("revenueBar")) $("revenueBar").hidden = !canSeeRevenue;
     if ($("revAddBtn")) $("revAddBtn").hidden = role !== "ceo";
+    if ($("cardAddBtn")) $("cardAddBtn").hidden = !isEditor();
     if ($("boardRoleTag")) {
       $("boardRoleTag").textContent = role === "ceo" ? "대표님" : (role === "tifa" ? "관리자 (티파)" : "뷰어 · 읽기 전용");
     }
     if ($("boardHint")) {
       $("boardHint").textContent = role === "ceo"
-        ? "카드를 펼치면 상태 이동·삭제를 할 수 있어요 (대표님 전용)"
-        : "읽기 전용 보드예요";
+        ? "카드를 펼치면 상태 이동·삭제를 할 수 있고, ‘+ 새 카드 추가’로 새 안건을 등록해요"
+        : (role === "tifa"
+          ? "관리자 편집 모드 · ‘+ 새 카드 추가’와 상태 이동·삭제를 쓸 수 있어요"
+          : "읽기 전용 보드예요");
     }
     renderRevenue();
     renderBoard();
@@ -359,9 +369,9 @@
     attachListeners();
   }
 
-  // ===================== 카드 액션 (대표님 전용) =====================
+  // ===================== 카드 액션 (편집 권한: 대표님·티파) =====================
   async function handleCardAction(id, action) {
-    if (role !== "ceo" || !id || !db) return;
+    if (!isEditor() || !id || !db) return;
     if (action === "delete") {
       var c = (cards && cards[id]) || {};
       var name = c.title ? "'" + c.title + "' " : "";
@@ -381,6 +391,123 @@
       await db.ref("board/cards/" + id).update(patch);
     } catch (err) {
       alert("상태를 바꾸지 못했어요: " + (err && err.message ? err.message : err));
+    }
+  }
+
+  // ===================== 새 카드 추가 모달 (편집 권한: 대표님·티파) =====================
+  function fillCardStatusOptions() {
+    var sel = $("cardAddStatus");
+    if (!sel || sel.options.length) return;
+    sel.innerHTML = COLUMNS.map(function (col) {
+      return '<option value="' + escAttr(col.key) + '">' + escHtml(col.label) + '</option>';
+    }).join("");
+  }
+
+  function syncCardResultField() {
+    var st = $("cardAddStatus");
+    var f = $("cardAddResultField");
+    if (st && f) f.hidden = st.value !== "done";
+  }
+
+  function showCardError(text) {
+    var el = $("cardAddError");
+    if (!el) return;
+    if (!text) { el.hidden = true; el.textContent = ""; return; }
+    el.textContent = text;
+    el.hidden = false;
+  }
+
+  function nextOrderInColumn(status) {
+    var map = cards || {};
+    var max = 0;
+    Object.keys(map).forEach(function (id) {
+      var c = map[id];
+      if (c && c.status === status && typeof c.order === "number" && c.order > max) max = c.order;
+    });
+    return max + 1;
+  }
+
+  function openCardAddModal() {
+    if (!isEditor()) return;
+    var m = $("cardAddModal");
+    if (!m) return;
+    var form = $("cardAddForm");
+    if (form) form.reset();
+    showCardError("");
+    fillCardStatusOptions();
+    if ($("cardAddStatus")) $("cardAddStatus").value = "planned";
+    if ($("cardAddOwner")) $("cardAddOwner").value = "티파";
+    if ($("cardAddDifficulty")) $("cardAddDifficulty").value = "중";
+    syncCardResultField();
+    if (m.showModal) m.showModal(); else m.setAttribute("open", "");
+    var titleEl = $("cardAddTitle");
+    if (titleEl) setTimeout(function () { try { titleEl.focus(); } catch (e) {} }, 30);
+  }
+
+  function closeCardAddModal() {
+    var m = $("cardAddModal");
+    if (m && m.open && m.close) m.close();
+  }
+
+  function cardAddVal(id) {
+    var el = $(id);
+    return el ? String(el.value || "").trim() : "";
+  }
+
+  async function submitNewCard(e) {
+    e.preventDefault();
+    if (!isEditor() || !db) return;
+    var title = cardAddVal("cardAddTitle");
+    if (!title) {
+      showCardError("카드 제목을 입력해 주세요.");
+      if ($("cardAddTitle")) $("cardAddTitle").focus();
+      return;
+    }
+    if (title.length > 80) {
+      showCardError("카드 제목은 80자 이내로 입력해 주세요.");
+      return;
+    }
+    var status = cardAddVal("cardAddStatus") || "planned";
+    if (STATUS_KEYS.indexOf(status) === -1) {
+      showCardError("컬럼/상태를 선택해 주세요.");
+      return;
+    }
+    var owner = cardAddVal("cardAddOwner");
+    if (OWNERS.indexOf(owner) === -1) owner = "티파";
+    var difficulty = cardAddVal("cardAddDifficulty");
+    if (DIFFICULTIES.indexOf(difficulty) === -1) difficulty = "중";
+    var duration = cardAddVal("cardAddDuration");
+    if (DURATIONS.indexOf(duration) === -1) duration = DURATIONS[0];
+    var now = Date.now();
+    var card = {
+      title: title,
+      owner: owner,
+      status: status,
+      order: nextOrderInColumn(status),
+      next: cardAddVal("cardAddNext"),
+      duration: duration,
+      price: cardAddVal("cardAddPrice"),
+      difficulty: difficulty,
+      ceo_todo: cardAddVal("cardAddCeoTodo"),
+      summary: { what: cardAddVal("cardAddWhat"), firstCheck: cardAddVal("cardAddFirstCheck") },
+      createdAt: now,
+      updatedAt: now
+    };
+    if (status === "done") {
+      card.result = cardAddVal("cardAddResult") === "dropped" ? "dropped" : "completed";
+    }
+    var saveBtn = $("cardAddSaveBtn");
+    if (saveBtn) saveBtn.disabled = true;
+    showCardError("");
+    try {
+      await db.ref("board/cards").push(card);
+      var form = $("cardAddForm");
+      if (form) form.reset();
+      closeCardAddModal();
+    } catch (err) {
+      showCardError("카드를 저장하지 못했어요: " + (err && err.message ? err.message : err));
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
     }
   }
 
@@ -444,6 +571,13 @@
   function bindUi() {
     if (bound) return;
     bound = true;
+
+    fillCardStatusOptions();
+    if ($("cardAddBtn")) $("cardAddBtn").addEventListener("click", openCardAddModal);
+    if ($("cardAddForm")) $("cardAddForm").addEventListener("submit", submitNewCard);
+    if ($("cardAddCancelBtn")) $("cardAddCancelBtn").addEventListener("click", closeCardAddModal);
+    if ($("cardAddStatus")) $("cardAddStatus").addEventListener("change", syncCardResultField);
+    if ($("cardAddTitle")) $("cardAddTitle").addEventListener("input", function () { showCardError(""); });
 
     var grid = $("boardGrid");
     if (grid) {

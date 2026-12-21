@@ -358,7 +358,7 @@
       .room-header { flex-wrap: wrap; row-gap: 6px; }
     }
   </style>
-  <link rel="stylesheet" href="board-private.css?v=2" />
+  <link rel="stylesheet" href="board-private.css?v=3" />
 </head>
 <body>
 
@@ -429,6 +429,7 @@
         <div class="board-head">
           <h2>🗂️ 프로젝트 보드</h2>
           <div class="board-head-right">
+            <button type="button" class="card-add-btn" id="cardAddBtn" hidden>+ 새 카드 추가</button>
             <span class="board-role-tag" id="boardRoleTag"></span>
             <span class="board-user" id="boardUserEmail"></span>
             <button type="button" class="outline-btn small" id="boardLogoutBtn">로그아웃</button>
@@ -488,10 +489,74 @@
     <div class="rev-recent" id="revRecent"></div>
   </dialog>
 
+  <dialog id="cardAddModal" aria-labelledby="cardAddHeading">
+    <h3 class="rev-modal-title" id="cardAddHeading">+ 새 카드 추가</h3>
+    <form id="cardAddForm" novalidate>
+      <label class="rev-field">카드 제목 (필수)
+        <input type="text" id="cardAddTitle" maxlength="80" placeholder="예: 여행 환전 계산기" autocomplete="off" required />
+      </label>
+      <div class="rev-field-row">
+        <label class="rev-field">컬럼/상태
+          <select id="cardAddStatus"></select>
+        </label>
+        <label class="rev-field">담당
+          <select id="cardAddOwner">
+            <option value="티파">티파</option>
+            <option value="뽀송이">뽀송이</option>
+            <option value="완두콩">완두콩</option>
+          </select>
+        </label>
+      </div>
+      <div class="rev-field-row">
+        <label class="rev-field">예상 기간
+          <select id="cardAddDuration">
+            <option value="단기 (1~3일)">단기 (1~3일)</option>
+            <option value="중기 (4~14일)">중기 (4~14일)</option>
+            <option value="장기 (15일+)">장기 (15일+)</option>
+          </select>
+        </label>
+        <label class="rev-field">난이도
+          <select id="cardAddDifficulty">
+            <option value="상">상</option>
+            <option value="중">중</option>
+            <option value="하">하</option>
+          </select>
+        </label>
+      </div>
+      <label class="rev-field">예상 판매가 (선택)
+        <input type="text" id="cardAddPrice" placeholder="예: 무료 + 유료 시트 3,900원" autocomplete="off" />
+      </label>
+      <label class="rev-field">다음 할 일 (선택)
+        <input type="text" id="cardAddNext" placeholder="예: 대표님 승인 후 첫 화면 설계" autocomplete="off" />
+      </label>
+      <label class="rev-field">무엇을 만드는지 · 설명/메모 (선택)
+        <textarea id="cardAddWhat" rows="2" placeholder="예: 여행 경비를 원화로 바로 계산해 주는 웹앱"></textarea>
+      </label>
+      <label class="rev-field">첫 검증 (선택)
+        <input type="text" id="cardAddFirstCheck" placeholder="예: 지인 3명에게 링크 공유" autocomplete="off" />
+      </label>
+      <label class="rev-field">대표님이 직접 할 일 (선택)
+        <input type="text" id="cardAddCeoTodo" placeholder="예: 최종 화면·가격 승인" autocomplete="off" />
+      </label>
+      <label class="rev-field" id="cardAddResultField" hidden>종료 결과
+        <select id="cardAddResult">
+          <option value="completed">완료</option>
+          <option value="dropped">미채택</option>
+        </select>
+      </label>
+      <p class="rev-help">저장하면 보드에 바로 반영돼요. 비워 둔 항목은 카드에 ‘미정’으로 표시돼요.</p>
+      <p class="rev-modal-error" id="cardAddError" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" id="cardAddCancelBtn">취소</button>
+        <button type="submit" class="btn-primary" id="cardAddSaveBtn">저장</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="board-private.js?v=2"></script>
+  <script src="board-private.js?v=3"></script>
   <script>
     // ===== wasabi-ai-room-test (비공개 테스트 전용 프로젝트) =====
     var firebaseConfig = {
