@@ -7,9 +7,9 @@
   var VIEWER_EMAILS = ["bbosongi@wasabi-room.local", "dot@wasabi-room.local"];
 
   var COLUMNS = [
-    { key: "planned", label: "계획 중" },
     { key: "in_progress", label: "진행 중" },
     { key: "launched", label: "출시·운영" },
+    { key: "planned", label: "계획 중" },
     { key: "hold", label: "보류" },
     { key: "done", label: "종료·미채택" }
   ];
