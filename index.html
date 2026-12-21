@@ -678,6 +678,172 @@
     .attach-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     body.kb-open .attach-toast { bottom: 76px; }
     body.view-board .attach-toast { display: none; }
+    /* ===== 내 글(대표님) 수정 · 삭제 ===== */
+    .msg-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      max-width: 100%;
+    }
+    .msg-action-btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.94);
+      color: #475569;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      font-family: inherit;
+      min-height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .msg-action-btn:active { background: #f1f5f9; }
+    .msg-action-btn.danger { color: #b91c1c; }
+    .msg-action-btn.danger:active { background: #fef2f2; border-color: #fca5a5; }
+    .edited-tag {
+      font-size: 11px;
+      color: var(--sub);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .msg.editing {
+      width: 88%;
+      max-width: 520px;
+    }
+    .edit-box {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      background: #fff;
+      border: 2px solid #334155;
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+    }
+    .edit-textarea {
+      width: 100%;
+      min-height: 64px;
+      max-height: 160px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 16px;
+      line-height: 1.5;
+      font-family: inherit;
+      resize: vertical;
+      background: #fff;
+      color: var(--text);
+      box-sizing: border-box;
+      flex: none;
+    }
+    .edit-textarea:focus { border-color: #64748b; outline: none; }
+    .edit-image-wrap {
+      position: relative;
+      display: inline-block;
+      align-self: flex-start;
+      max-width: 100%;
+    }
+    .edit-image {
+      display: block;
+      max-width: 100%;
+      max-height: 150px;
+      border-radius: 10px;
+      object-fit: contain;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .edit-image-remove {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 0;
+      background: rgba(25, 31, 40, 0.82);
+      color: #fff;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .edit-image-remove:active { background: #191f28; }
+    .edit-error {
+      margin: 0;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #b91c1c;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .edit-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .edit-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 700;
+      min-height: 36px;
+      padding: 0 15px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .edit-btn:active { background: #f1f5f9; }
+    .edit-btn.save { background: var(--ceo); border-color: var(--ceo); color: #fff; }
+    .edit-btn.save:disabled { opacity: 0.5; cursor: default; }
+    #deleteConfirmModal { max-width: 400px; }
+    .delete-confirm-title { margin: 0 0 8px; font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
+    .delete-confirm-preview {
+      margin: 0 0 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.5;
+      color: #334155;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 96px;
+      overflow-y: auto;
+    }
+    .delete-confirm-preview .preview-img-tag { color: var(--sub); font-weight: 600; }
+    .delete-confirm-help { margin: 0 0 12px; font-size: 12px; color: var(--sub); line-height: 1.45; }
+    .btn-danger {
+      border: 0;
+      background: #dc2626;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-danger:disabled { opacity: 0.5; cursor: default; }
+    .btn-sm:disabled { opacity: 0.5; cursor: default; }
   </style>
   <link rel="stylesheet" href="board-private.css?v=3" />
 </head>
@@ -826,6 +992,17 @@
     <img id="modalImg" alt="확대 이미지" />
   </dialog>
 
+  <dialog id="deleteConfirmModal" aria-labelledby="deleteConfirmTitle">
+    <h3 class="delete-confirm-title" id="deleteConfirmTitle">메시지를 삭제할까요?</h3>
+    <p class="delete-confirm-preview" id="deleteConfirmPreview"></p>
+    <p class="delete-confirm-help">삭제한 메시지는 되돌릴 수 없어요.</p>
+    <p class="rev-modal-error" id="deleteConfirmError" role="alert" hidden></p>
+    <div class="modal-actions">
+      <button type="button" class="btn-sm" id="deleteCancelBtn">취소</button>
+      <button type="button" class="btn-danger" id="deleteConfirmBtn">삭제</button>
+    </div>
+  </dialog>
+
   <dialog id="revenueModal">
     <h3 class="rev-modal-title">+ 수익 기록 (수동 보정)</h3>
     <form id="revenueForm">
@@ -949,6 +1126,10 @@
     let searchIndex = -1;
     let preSearchScrollTop = null;
     let suppressReadUntil = 0;
+    // 대표님(내 글) 수정·삭제 상태
+    let editState = null; // { id, text, image, saving, error, focus }
+    let pendingDeleteId = null;
+    let deleting = false;
 
     function renderPreviewBar() {
       const bar = document.getElementById("previewBar");
@@ -1222,6 +1403,7 @@
         m.role || "",
         m.sender || "",
         m.text || "",
+        m.editedAt || 0,
         m.image ? m.image.length : 0,
         JSON.stringify(m.reactions || {})
       ].join("|");
@@ -1249,6 +1431,12 @@
         if (ta !== tb) return ta - tb;
         return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
       });
+    }
+
+    function refreshLoadedKeyBounds() {
+      const keys = Array.from(loadedMessages.keys()).sort();
+      oldestLoadedKey = keys.length ? keys[0] : null;
+      newestLoadedKey = keys.length ? keys[keys.length - 1] : null;
     }
 
     function buildLoadMoreControl() {
@@ -1279,8 +1467,14 @@
       const prevScrollHeight = opts.prevScrollHeight != null ? opts.prevScrollHeight : list.scrollHeight;
       const prevScrollTop = opts.prevScrollTop != null ? opts.prevScrollTop : list.scrollTop;
       const wasAtBottom = !preserveScroll && (wasInitial || isNearBottom(list));
+      // 수정 중 포커스·커서 위치 보존용
+      const activeBeforeRender = document.activeElement;
+      const wasEditingTextarea = !!(activeBeforeRender && activeBeforeRender.classList && activeBeforeRender.classList.contains("edit-textarea"));
+      const prevSelStart = wasEditingTextarea ? activeBeforeRender.selectionStart : 0;
+      const prevSelEnd = wasEditingTextarea ? activeBeforeRender.selectionEnd : 0;
 
       const entries = sortedLoadedEntries();
+      if (editState && !loadedMessages.has(editState.id)) editState = null;
       hasRenderedOnce = true;
       renderGen++;
       const gen = renderGen;
@@ -1328,8 +1522,12 @@
           : role === "dot"
           ? `<img class="avatar-meta" src="avatar-dot.png" alt="" />`
           : "📌";
-        const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />` : "";
-        const textHtml = msg.text ? `<span class="msg-text">${escapeHtml(msg.text)}</span>` : "";
+        const isCeo = role === "ceo";
+        const isEditing = isCeo && !!editState && editState.id === msgId;
+        if (isEditing) div.classList.add("editing");
+        const editedTag = msg.editedAt
+          ? `<span class="edited-tag" title="${formatTime(msg.editedAt)} 수정">(수정됨)</span>`
+          : "";
         const reactions = msg.reactions || {};
         const counts = {};
         for (const [, em] of Object.entries(reactions)) {
@@ -1343,22 +1541,84 @@
           `<button type="button" class="react-pick-btn" onclick="toggleReaction('${msgId}', '${em}')">${em}</button>`
         ).join("");
         const reactRowHtml = pillsHtml ? `<div class="react-row">${pillsHtml}</div>` : "";
-        div.innerHTML = `
-          <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span></div>
-          <div class="bubble" data-msgid="${msgId}">${imgHtml}${textHtml}</div>
-          ${reactRowHtml}
-          <div class="react-picker" id="picker-${msgId}">${pickerHtml}</div>
-        `;
-        const bubbleEl = div.querySelector(".bubble");
-        let pressTimer = null;
-        const openPick = () => openPicker(msgId);
-        bubbleEl.addEventListener("touchstart", () => {
-          pressTimer = setTimeout(openPick, 450);
-        }, { passive: true });
-        bubbleEl.addEventListener("touchend", () => clearTimeout(pressTimer));
-        bubbleEl.addEventListener("touchmove", () => clearTimeout(pressTimer));
-        bubbleEl.addEventListener("dblclick", openPick);
-        bubbleEl.addEventListener("contextmenu", (e) => { e.preventDefault(); openPick(); });
+        if (isEditing) {
+          div.innerHTML = `
+            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
+            <div class="edit-box" data-msgid="${msgId}">
+              <textarea class="edit-textarea" rows="2" placeholder="메시지를 수정하세요..." aria-label="메시지 수정">${escapeHtml(editState.text)}</textarea>
+              ${editState.image ? `
+              <div class="edit-image-wrap">
+                <img class="edit-image" src="${editState.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />
+                <button type="button" class="edit-image-remove" data-action="remove-edit-image" aria-label="첨부 이미지 빼기" title="첨부 이미지 빼기">✕</button>
+              </div>` : ""}
+              <p class="edit-error" role="alert"${editState.error ? "" : " hidden"}>${escapeHtml(editState.error || "")}</p>
+              <div class="edit-actions">
+                <button type="button" class="edit-btn" data-action="cancel-edit">취소</button>
+                <button type="button" class="edit-btn save" data-action="save-edit"${editState.saving ? " disabled" : ""}>${editState.saving ? "저장 중…" : "저장"}</button>
+              </div>
+            </div>
+          `;
+          const ta = div.querySelector(".edit-textarea");
+          if (ta) {
+            ta.addEventListener("input", () => {
+              if (!editState || editState.id !== msgId) return;
+              editState.text = ta.value;
+              if (editState.error) {
+                editState.error = "";
+                const errEl = div.querySelector(".edit-error");
+                if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+              }
+              autoGrowEditTextarea(ta);
+            });
+            ta.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                saveEdit();
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                cancelEdit();
+              }
+            });
+          }
+          const removeImgBtn = div.querySelector('[data-action="remove-edit-image"]');
+          if (removeImgBtn) removeImgBtn.addEventListener("click", (e) => { e.stopPropagation(); removeEditImage(); });
+          const cancelBtn = div.querySelector('[data-action="cancel-edit"]');
+          if (cancelBtn) cancelBtn.addEventListener("click", (e) => { e.stopPropagation(); cancelEdit(); });
+          const saveBtn = div.querySelector('[data-action="save-edit"]');
+          if (saveBtn) saveBtn.addEventListener("click", (e) => { e.stopPropagation(); saveEdit(); });
+        } else {
+          const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />` : "";
+          const textHtml = msg.text ? `<span class="msg-text">${escapeHtml(msg.text)}</span>` : "";
+          const actionsHtml = isCeo
+            ? `<div class="msg-actions" data-msgid="${msgId}">
+                 <button type="button" class="msg-action-btn" data-action="edit" aria-label="메시지 수정">수정</button>
+                 <button type="button" class="msg-action-btn danger" data-action="delete" aria-label="메시지 삭제">삭제</button>
+               </div>`
+            : "";
+          div.innerHTML = `
+            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
+            <div class="bubble" data-msgid="${msgId}">${imgHtml}${textHtml}</div>
+            ${actionsHtml}
+            ${reactRowHtml}
+            <div class="react-picker" id="picker-${msgId}">${pickerHtml}</div>
+          `;
+          const bubbleEl = div.querySelector(".bubble");
+          let pressTimer = null;
+          const openPick = () => openPicker(msgId);
+          bubbleEl.addEventListener("touchstart", () => {
+            pressTimer = setTimeout(openPick, 450);
+          }, { passive: true });
+          bubbleEl.addEventListener("touchend", () => clearTimeout(pressTimer));
+          bubbleEl.addEventListener("touchmove", () => clearTimeout(pressTimer));
+          bubbleEl.addEventListener("dblclick", openPick);
+          bubbleEl.addEventListener("contextmenu", (e) => { e.preventDefault(); openPick(); });
+          if (isCeo) {
+            const editBtn = div.querySelector('[data-action="edit"]');
+            const delBtn = div.querySelector('[data-action="delete"]');
+            if (editBtn) editBtn.addEventListener("click", (e) => { e.stopPropagation(); startEdit(msgId); });
+            if (delBtn) delBtn.addEventListener("click", (e) => { e.stopPropagation(); requestDelete(msgId); });
+          }
+        }
         list.appendChild(div);
         if (isUnread && !firstUnreadEl) firstUnreadEl = div;
       }
@@ -1401,6 +1661,23 @@
         updateUnreadUi(newUnread);
       }
 
+      // 수정 중이던 입력 내용·포커스·커서 위치를 다시 그린 뒤에도 유지한다
+      if (editState) {
+        const editTa = list.querySelector(".edit-textarea");
+        if (editTa) {
+          autoGrowEditTextarea(editTa);
+          if (editState.focus) {
+            editState.focus = false;
+            editTa.focus();
+            const end = editTa.value.length;
+            try { editTa.setSelectionRange(end, end); } catch (err) {}
+          } else if (wasEditingTextarea) {
+            editTa.focus();
+            try { editTa.setSelectionRange(prevSelStart, prevSelEnd); } catch (err) {}
+          }
+        }
+      }
+
       // 검색 중 목록이 다시 그려지면(새 글·반응·이전 대화 반영) 하이라이트를 복원한다
       if (searchOpen && searchQuery) {
         const keepIdx = searchIndex;
@@ -1430,21 +1707,47 @@
       }
     }
 
-    // 주기 확인: 최근 30개만 확인해서 바뀐 게 있으면 반영한다.
+    // 주기 확인: 최근 30개에서 새 글·수정을, 전체 키 목록(shallow)에서 삭제를 확인해 화면에 반영한다.
     async function pollNewMessages() {
       try {
         const prevNewest = newestLoadedKey;
-        const res = await fetch(`${DB_URL}/messages.json?orderBy=%22%24key%22&limitToLast=${POLL_LIMIT}`);
-        if (!res.ok) return;
-        const data = (await res.json()) || {};
-        const keys = Object.keys(data).sort();
-        if (!keys.length) return;
-        // 직전 최신 키가 이 창에 없고 창의 모든 키가 그보다 뒤라면 그 사이 메시지가 잘렸을 수 있다
-        if (prevNewest && keys.length === POLL_LIMIT && keys[0] > prevNewest) {
-          await catchUpFromKey(prevNewest);
-          return;
+        const [res, shallowRes] = await Promise.all([
+          fetch(`${DB_URL}/messages.json?orderBy=%22%24key%22&limitToLast=${POLL_LIMIT}`),
+          fetch(`${DB_URL}/messages.json?shallow=true`)
+        ]);
+        let changed = false;
+        if (res.ok) {
+          const data = (await res.json()) || {};
+          const keys = Object.keys(data).sort();
+          if (keys.length) {
+            // 직전 최신 키가 이 창에 없고 창의 모든 키가 그보다 뒤라면 그 사이 메시지가 잘렸을 수 있다
+            if (prevNewest && keys.length === POLL_LIMIT && keys[0] > prevNewest) {
+              if (await catchUpFromKey(prevNewest)) changed = true;
+            } else if (mergeLoadedMessages(data)) {
+              changed = true;
+            }
+          }
         }
-        if (mergeLoadedMessages(data)) renderMessages();
+        // 삭제 감지(child_removed 역할): DB 전체 키와 비교해 불러온 메시지 중 사라진 것을 제거한다
+        if (shallowRes.ok) {
+          const shallow = await shallowRes.json();
+          if (shallow === null || (shallow && typeof shallow === "object" && !Array.isArray(shallow))) {
+            const keyMap = shallow && typeof shallow === "object" ? shallow : {};
+            let removed = false;
+            for (const id of Array.from(loadedMessages.keys())) {
+              if (!Object.prototype.hasOwnProperty.call(keyMap, id)) {
+                loadedMessages.delete(id);
+                if (editState && editState.id === id) editState = null;
+                removed = true;
+              }
+            }
+            if (removed) {
+              refreshLoadedKeyBounds();
+              changed = true;
+            }
+          }
+        }
+        if (changed) renderMessages();
       } catch (err) {
         console.error(err);
       }
@@ -1464,7 +1767,7 @@
         if (!keys.length || keys[0] <= anchorKey || keys.length < 300) break;
         upperKey = keys[0];
       }
-      if (changed) renderMessages();
+      return changed;
     }
 
     // 상단 '⬆️ 이전 대화 더 보기': 현재 가장 오래된 키보다 이전 100개를 불러 위에 붙인다.
@@ -1509,6 +1812,180 @@
 
     function escapeHtml(str) {
       return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    // ===================== 내 글(대표님) 수정 · 삭제 =====================
+    function cleanEditText(value) {
+      // 공백·줄바꿈·제로폭 문자만 남은 경우는 빈 내용으로 취급
+      return String(value || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+    }
+
+    function isOwnMessage(msg) {
+      return !!msg && (msg.role || "ceo") === "ceo";
+    }
+
+    function autoGrowEditTextarea(ta) {
+      if (!ta) return;
+      ta.style.height = "auto";
+      ta.style.height = Math.min(Math.max(ta.scrollHeight, 64), 160) + "px";
+    }
+
+    function startEdit(msgId) {
+      const msg = loadedMessages.get(msgId);
+      if (!isOwnMessage(msg)) return;
+      if (editState && editState.id === msgId) return;
+      document.querySelectorAll(".react-picker.open").forEach(p => p.classList.remove("open"));
+      editState = {
+        id: msgId,
+        text: msg.text || "",
+        image: typeof msg.image === "string" ? msg.image : "",
+        saving: false,
+        error: "",
+        focus: true
+      };
+      renderMessages();
+    }
+
+    function cancelEdit() {
+      if (!editState || editState.saving) return;
+      editState = null;
+      renderMessages();
+    }
+
+    function removeEditImage() {
+      if (!editState || editState.saving) return;
+      const ta = document.querySelector(".edit-textarea");
+      if (ta) editState.text = ta.value;
+      editState.image = "";
+      editState.error = "";
+      editState.focus = false;
+      renderMessages();
+    }
+
+    async function saveEdit() {
+      if (!editState || editState.saving) return;
+      const id = editState.id;
+      const msg = loadedMessages.get(id);
+      if (!msg) {
+        editState = null;
+        renderMessages();
+        return;
+      }
+      const cleanText = cleanEditText(editState.text);
+      const hasImage = !!editState.image;
+      if (!cleanText && !hasImage) {
+        editState.error = "내용이 비어 있어요. 텍스트나 이미지를 남겨 저장하거나, 지우려면 ‘삭제’를 눌러 주세요.";
+        editState.focus = true;
+        renderMessages();
+        return;
+      }
+      const origText = msg.text || "";
+      const origImage = typeof msg.image === "string" ? msg.image : "";
+      // 바뀐 내용이 없으면 서버를 건드리지 않고 편집만 닫는다
+      if (editState.text === origText && editState.image === origImage) {
+        editState = null;
+        renderMessages();
+        return;
+      }
+      const payload = { text: cleanText, editedAt: Date.now() };
+      if (origImage && !hasImage) payload.image = null;
+      editState.saving = true;
+      editState.error = "";
+      renderMessages();
+      try {
+        const res = await fetch(`${DB_URL}/messages/${encodeURIComponent(id)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const cur = loadedMessages.get(id) || msg;
+        const next = Object.assign({}, cur, { text: cleanText, editedAt: payload.editedAt });
+        if (payload.image === null) delete next.image;
+        loadedMessages.set(id, next);
+        if (editState && editState.id === id) editState = null;
+        renderMessages();
+      } catch (err) {
+        console.error(err);
+        if (editState && editState.id === id) {
+          editState.saving = false;
+          editState.error = "저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
+          editState.focus = true;
+          renderMessages();
+        }
+      }
+    }
+
+    function requestDelete(msgId) {
+      const msg = loadedMessages.get(msgId);
+      if (!isOwnMessage(msg)) return;
+      pendingDeleteId = msgId;
+      document.querySelectorAll(".react-picker.open").forEach(p => p.classList.remove("open"));
+      const modal = document.getElementById("deleteConfirmModal");
+      const preview = document.getElementById("deleteConfirmPreview");
+      const errEl = document.getElementById("deleteConfirmError");
+      const confirmBtn = document.getElementById("deleteConfirmBtn");
+      const rawText = cleanEditText(msg.text || "");
+      const hasImg = typeof msg.image === "string" && !!msg.image;
+      preview.innerHTML = "";
+      if (rawText) {
+        const t = document.createElement("span");
+        t.textContent = rawText.length > 140 ? rawText.slice(0, 140) + "…" : rawText;
+        preview.appendChild(t);
+      }
+      if (hasImg) {
+        const tag = document.createElement("span");
+        tag.className = "preview-img-tag";
+        tag.textContent = (rawText ? " " : "") + (rawText ? "🖼️ 첨부 이미지" : "🖼️ 첨부 이미지 1장");
+        preview.appendChild(tag);
+      }
+      errEl.hidden = true;
+      errEl.textContent = "";
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "삭제";
+      if (modal && typeof modal.showModal === "function") {
+        if (modal.open) modal.close();
+        modal.showModal();
+      } else if (window.confirm("이 메시지를 삭제할까요?")) {
+        confirmDelete();
+      }
+    }
+
+    function cancelDelete() {
+      if (deleting) return;
+      pendingDeleteId = null;
+      const modal = document.getElementById("deleteConfirmModal");
+      if (modal && modal.open) modal.close();
+    }
+
+    async function confirmDelete() {
+      if (deleting || !pendingDeleteId) return;
+      const id = pendingDeleteId;
+      const modal = document.getElementById("deleteConfirmModal");
+      const errEl = document.getElementById("deleteConfirmError");
+      const confirmBtn = document.getElementById("deleteConfirmBtn");
+      deleting = true;
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "삭제 중…";
+      errEl.hidden = true;
+      try {
+        const res = await fetch(`${DB_URL}/messages/${encodeURIComponent(id)}.json`, { method: "DELETE" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        loadedMessages.delete(id);
+        if (editState && editState.id === id) editState = null;
+        refreshLoadedKeyBounds();
+        pendingDeleteId = null;
+        if (modal && modal.open) modal.close();
+        renderMessages();
+      } catch (err) {
+        console.error(err);
+        errEl.textContent = "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.";
+        errEl.hidden = false;
+      } finally {
+        deleting = false;
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = "삭제";
+      }
     }
 
     function openPicker(msgId) {
@@ -1843,6 +2320,16 @@
           e.preventDefault();
           closeSearch();
         }
+      });
+    }
+
+    const deleteConfirmModalEl = document.getElementById("deleteConfirmModal");
+    if (deleteConfirmModalEl) {
+      document.getElementById("deleteCancelBtn").addEventListener("click", cancelDelete);
+      document.getElementById("deleteConfirmBtn").addEventListener("click", confirmDelete);
+      deleteConfirmModalEl.addEventListener("cancel", (e) => {
+        if (deleting) { e.preventDefault(); return; }
+        pendingDeleteId = null;
       });
     }
 
