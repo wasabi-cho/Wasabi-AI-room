@@ -114,7 +114,8 @@
     if (fileId) {
       actions += '<a class="art-link-btn" href="' + escAttr(drivePreviewUrl(fileId)) + '" target="_blank" rel="noopener noreferrer">미리보기</a>';
     }
-    actions += '<a class="art-link-btn primary" href="' + escAttr(url) + '" target="_blank" rel="noopener noreferrer">열기 ↗</a>';
+    var cta = l.cta ? escHtml(String(l.cta)) : "열기 ↗";
+    actions += '<a class="art-link-btn primary" href="' + escAttr(url) + '" target="_blank" rel="noopener noreferrer">' + cta + '</a>';
     if (fileId) {
       actions += '<a class="art-link-btn art-link-download" href="' + escAttr(driveDownloadUrl(fileId)) + '" target="_blank" rel="noopener noreferrer">다운로드 ↓</a>';
     }

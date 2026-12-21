@@ -320,16 +320,23 @@
     listeners.push(function () { cardsRef.off("value", cardsCb); });
 
     if (role === "ceo" || role === "tifa") {
-      var revRef = db.ref("revenue");
-      var revCb = revRef.on("value", function (snap) {
-        var v = snap.val() || {};
-        revSummary = v.summary || Object.assign({}, ZERO_SUMMARY);
-        revEntries = v.entries || {};
+      // /revenue 전체(산출물·게임 원본 등)를 내려받지 않고 수익 요약·기록만 구독한다.
+      var revSumRef = db.ref("revenue/summary");
+      var revSumCb = revSumRef.on("value", function (snap) {
+        revSummary = snap.val() || Object.assign({}, ZERO_SUMMARY);
         renderRevenue();
       }, function (err) {
-        console.error("revenue read error:", err);
+        console.error("revenue summary read error:", err);
       });
-      listeners.push(function () { revRef.off("value", revCb); });
+      listeners.push(function () { revSumRef.off("value", revSumCb); });
+      var revEntRef = db.ref("revenue/entries");
+      var revEntCb = revEntRef.on("value", function (snap) {
+        revEntries = snap.val() || {};
+        renderRevenue();
+      }, function (err) {
+        console.error("revenue entries read error:", err);
+      });
+      listeners.push(function () { revEntRef.off("value", revEntCb); });
     }
   }
 
