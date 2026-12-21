@@ -1,0 +1,589 @@
+/* ===== Wasabi AI Room 공방 산출물 탭 (비공개 · 대표님/티파 전용) =====
+   - 산출물 목록·링크는 공개 HTML/JS 에 하드코딩하지 않는다.
+   - wasabi-ai-room-test 비공개 RTDB 의 기존 규칙에서 대표님(chows74@gmail.com)과
+     티파(tifa@wasabi-room.local)만 읽기/쓰기가 허용된 /revenue 경로 아래
+     (/revenue/artifacts)에 보관하고, 로그인 완료 후에만 불러온다.
+   - 화면 구성·동작은 board-private.js 와 같은 패턴(같은 auth/db 인스턴스 공유). */
+(function () {
+  "use strict";
+
+  var CEO_EMAIL = "chows74@gmail.com";
+  var TIFA_EMAIL = "tifa@wasabi-room.local";
+  var DATA_PATH = "revenue/artifacts";
+
+  var STAGES = [
+    { key: "confirm", label: "중간 컨펌" },
+    { key: "done", label: "완료" },
+    { key: "hold", label: "보류" }
+  ];
+  var STAGE_LABEL = { confirm: "중간 컨펌", done: "완료", hold: "보류" };
+  var STAGE_ORDER = { confirm: 0, done: 1, hold: 2 };
+  var STAGE_ICON_DOT = { confirm: "🟠", done: "🟢", hold: "⚪" };
+
+  var auth = null, db = null, opts = {};
+  var user = null, role = "none";
+  var items = null;      // null = 아직 불러오지 않음
+  var meta = {};
+  var stageFilter = "all";
+  var listeners = [];
+  var bound = false;
+
+  function $(id) { return document.getElementById(id); }
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function escAttr(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function safeUrl(u) {
+    var s = String(u || "").trim();
+    return /^https?:\/\//i.test(s) ? s : "";
+  }
+  function extractDriveFileId(url) {
+    var s = String(url || "");
+    var m = /\/file\/d\/([A-Za-z0-9_-]{10,})/.exec(s)
+      || /[?&]id=([A-Za-z0-9_-]{10,})/.exec(s)
+      || /\/d\/([A-Za-z0-9_-]{10,})/.exec(s);
+    return m ? m[1] : "";
+  }
+  function driveViewUrl(id) { return "https://drive.google.com/file/d/" + id + "/view?usp=sharing"; }
+  function drivePreviewUrl(id) { return "https://drive.google.com/file/d/" + id + "/preview"; }
+  function driveDownloadUrl(id) { return "https://drive.google.com/uc?export=download&id=" + id; }
+
+  function roleForEmail(email) {
+    var em = String(email || "").toLowerCase();
+    if (em === CEO_EMAIL) return "ceo";
+    if (em === TIFA_EMAIL) return "tifa";
+    return "none";
+  }
+  function isEditor() { return role === "ceo" || role === "tifa"; }
+
+  function fmtDate(ts) {
+    var n = Number(ts) || 0;
+    if (!n) return "";
+    try {
+      return new Date(n + 9 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, ".");
+    } catch (e) { return ""; }
+  }
+
+  function stageOf(it) {
+    var s = it && it.stage;
+    return (s === "done" || s === "hold" || s === "confirm") ? s : "confirm";
+  }
+
+  function showNotice(text) {
+    var el = $("artifactsLoginNotice");
+    if (!el) return;
+    if (!text) { el.hidden = true; el.textContent = ""; return; }
+    el.textContent = text;
+    el.hidden = false;
+  }
+
+  // ===================== 목록 =====================
+  function itemsList() {
+    var map = items || {};
+    return Object.keys(map).map(function (id) {
+      return Object.assign({ id: id }, map[id]);
+    }).filter(function (it) { return it && typeof it === "object"; })
+      .sort(function (a, b) {
+        // 확인할 것(중간 컨펌)을 위로, 완료·보류는 아래로
+        var sa = STAGE_ORDER[stageOf(a)], sb = STAGE_ORDER[stageOf(b)];
+        if (sa !== sb) return sa - sb;
+        return (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0);
+      });
+  }
+
+  function findItem(id) {
+    var map = items || {};
+    var it = map[id];
+    return it && typeof it === "object" ? Object.assign({ id: id }, it) : null;
+  }
+
+  // ===================== 렌더 =====================
+  function linkRowHtml(l) {
+    if (!l || typeof l !== "object") return "";
+    var fileId = /^[A-Za-z0-9_-]{10,}$/.test(String(l.fileId || "")) ? String(l.fileId) : "";
+    var url = safeUrl(l.url) || (fileId ? driveViewUrl(fileId) : "");
+    if (!url) return "";
+    var label = escHtml(String(l.label || "파일"));
+    var actions = "";
+    if (fileId) {
+      actions += '<a class="art-link-btn" href="' + escAttr(drivePreviewUrl(fileId)) + '" target="_blank" rel="noopener noreferrer">미리보기</a>';
+    }
+    actions += '<a class="art-link-btn primary" href="' + escAttr(url) + '" target="_blank" rel="noopener noreferrer">열기 ↗</a>';
+    if (fileId) {
+      actions += '<a class="art-link-btn art-link-download" href="' + escAttr(driveDownloadUrl(fileId)) + '" target="_blank" rel="noopener noreferrer">다운로드 ↓</a>';
+    }
+    return '<div class="art-link-row">' +
+      '<span class="art-link-label">' + label + '</span>' +
+      '<span class="art-link-actions">' + actions + '</span>' +
+    '</div>';
+  }
+
+  function reviewHtml(review) {
+    if (!review || typeof review !== "object") return "";
+    if (review.decision !== "approved" && review.decision !== "revision") return "";
+    var when = review.at ? ' <span class="art-review-date">' + escHtml(fmtDate(review.at)) + '</span>' : "";
+    var cls = review.decision === "approved" ? "approved" : "revision";
+    var badge = review.decision === "approved" ? "✅ 승인됨" : "✏️ 수정 요청";
+    var comment = review.comment ? '<p class="art-review-comment">' + escHtml(String(review.comment)) + '</p>' : "";
+    return '<div class="art-review ' + cls + '"><span class="art-review-badge">' + badge + '</span>' + when + comment + '</div>';
+  }
+
+  function editorHtml(c, review) {
+    if (!isEditor()) return "";
+    var id = escAttr(c.id);
+    var approved = review && review.decision === "approved";
+    var existing = review && review.decision === "revision" ? String(review.comment || "") : "";
+    return '<div class="art-actions">' +
+        '<button type="button" class="card-action-btn act-approve" data-art-action="approve" data-art-id="' + id + '"' + (approved ? " disabled" : "") + '>' + (approved ? "✅ 승인됨" : "✅ 승인") + '</button>' +
+        '<button type="button" class="card-action-btn act-hold" data-art-action="request" data-art-id="' + id + '">✏️ 수정 요청</button>' +
+        '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + id + '">삭제</button>' +
+      '</div>' +
+      '<div class="art-revision-box" data-art-revision="' + id + '" hidden>' +
+        '<label class="art-revision-label">수정 요청 메모' +
+          '<textarea class="art-revision-input" rows="2" maxlength="300" placeholder="예: 카드 문구를 더 짧게 다듬어 주세요">' + escHtml(existing) + '</textarea>' +
+        '</label>' +
+        '<div class="art-revision-actions">' +
+          '<button type="button" class="btn-sm" data-art-action="revision-cancel" data-art-id="' + id + '">취소</button>' +
+          '<button type="button" class="card-action-btn act-approve" data-art-action="revision-save" data-art-id="' + id + '">수정 요청 남기기</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function cardHtml(c) {
+    var st = stageOf(c);
+    var icon = c.icon ? escHtml(String(c.icon)) : "📦";
+    var title = escHtml(String(c.title || "(제목 없음)"));
+    var detail = c.statusDetail ? '<span class="art-status-detail">' + escHtml(String(c.statusDetail)) + '</span>' : "";
+    var checkPoint = c.checkPoint
+      ? '<p class="art-check"><span class="art-check-label">🔎 검토 포인트</span> ' + escHtml(String(c.checkPoint)) + '</p>'
+      : "";
+    var desc = c.desc ? '<p class="art-desc">' + escHtml(String(c.desc)) + '</p>' : "";
+    var links = (Array.isArray(c.links) ? c.links : []).map(linkRowHtml).join("");
+    var linksHtml = links ? '<div class="art-links">' + links + '</div>' : "";
+    var review = c.review && typeof c.review === "object" ? c.review : null;
+    return '<article class="art-card stage-' + escAttr(st) + '" data-art-id="' + escAttr(c.id) + '">' +
+      '<div class="art-card-top">' +
+        '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
+        '<div class="art-title-wrap">' +
+          '<h3 class="art-title">' + title + '</h3>' +
+          '<div class="art-badges">' +
+            '<span class="art-stage stage-' + escAttr(st) + '">' + escHtml(STAGE_ICON_DOT[st] + " " + STAGE_LABEL[st]) + '</span>' +
+            detail +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      checkPoint +
+      desc +
+      linksHtml +
+      reviewHtml(review) +
+      editorHtml(c, review) +
+    '</article>';
+  }
+
+  function renderFilter() {
+    var box = $("artifactFilter");
+    if (!box) return;
+    var list = itemsList();
+    var counts = { all: list.length, confirm: 0, done: 0, hold: 0 };
+    list.forEach(function (it) { counts[stageOf(it)]++; });
+    var defs = [{ key: "all", label: "전체" }].concat(STAGES);
+    box.innerHTML = defs.map(function (d) {
+      var active = stageFilter === d.key;
+      return '<button type="button" class="art-filter-btn' + (active ? " active" : "") + '" role="tab" aria-selected="' + (active ? "true" : "false") + '" data-stage-filter="' + escAttr(d.key) + '">' +
+        escHtml(d.label) + ' <span class="art-filter-count">' + (counts[d.key] || 0) + '</span></button>';
+    }).join("");
+  }
+
+  function renderFolderBtn() {
+    var a = $("artFolderBtn");
+    if (!a) return;
+    var url = safeUrl(meta && meta.folderUrl);
+    if (!url || !user || role === "none") {
+      a.hidden = true;
+      a.removeAttribute("href");
+      return;
+    }
+    a.href = url;
+    a.textContent = "📂 " + String((meta && meta.folderLabel) || "구글 드라이브 완짜 폴더 전체 열기");
+    a.hidden = false;
+  }
+
+  function render() {
+    var grid = $("artifactsGrid");
+    var filterBox = $("artifactFilter");
+    if (!grid) return;
+    if (!user || role === "none") {
+      grid.innerHTML = "";
+      if (filterBox) filterBox.innerHTML = "";
+      renderFolderBtn();
+      return;
+    }
+    if (items === null) {
+      grid.innerHTML = '<div class="board-empty">산출물을 불러오는 중…</div>';
+      return;
+    }
+    renderFilter();
+    renderFolderBtn();
+    var all = itemsList();
+    var list = all.filter(function (it) { return stageFilter === "all" || stageOf(it) === stageFilter; });
+    grid.innerHTML = list.length ? list.map(cardHtml).join("")
+      : '<div class="board-empty">' + (all.length ? "이 상태의 산출물이 없어요" : "아직 등록된 산출물이 없어요") + '</div>';
+  }
+
+  // ===================== 인증 상태 & 데이터 리스너 =====================
+  function detachListeners() {
+    listeners.forEach(function (off) { try { off(); } catch (e) {} });
+    listeners = [];
+  }
+
+  function attachListeners() {
+    var ref = db.ref(DATA_PATH);
+    var cb = ref.on("value", function (snap) {
+      var v = snap.val() || {};
+      meta = v.meta || {};
+      items = v.items || {};
+      render();
+    }, function (err) {
+      console.error("artifacts read error:", err);
+      var grid = $("artifactsGrid");
+      if (grid) grid.innerHTML = '<div class="board-empty">산출물을 불러오지 못했어요. 권한을 확인해 주세요.</div>';
+    });
+    listeners.push(function () { ref.off("value", cb); });
+  }
+
+  function clearDom() {
+    var grid = $("artifactsGrid");
+    if (grid) grid.innerHTML = '<div class="board-empty">산출물을 불러오는 중…</div>';
+    var filterBox = $("artifactFilter");
+    if (filterBox) filterBox.innerHTML = "";
+    meta = {};
+    renderFolderBtn();
+  }
+
+  function refreshUi() {
+    var gate = $("artifactsGate");
+    var content = $("artifactsContent");
+    var denied = $("artifactsDenied");
+    if (gate) gate.hidden = !!user;
+    if (content) content.hidden = !user || role === "none";
+    if (denied) denied.hidden = !(user && role === "none");
+    if (user) {
+      if ($("artifactsUserEmail")) $("artifactsUserEmail").textContent = user.email || "";
+      if ($("artifactsDeniedEmail")) $("artifactsDeniedEmail").textContent = user.email || "";
+      if ($("artifactsEmailInput")) $("artifactsEmailInput").value = "";
+      if ($("artifactsPasswordInput")) $("artifactsPasswordInput").value = "";
+    }
+    showNotice("");
+    if ($("artifactAddBtn")) $("artifactAddBtn").hidden = !(user && isEditor());
+    if ($("artifactsRoleTag")) {
+      $("artifactsRoleTag").hidden = !(user && role !== "none");
+      $("artifactsRoleTag").textContent = role === "ceo" ? "대표님" : (role === "tifa" ? "관리자 (티파)" : "");
+    }
+    if ($("artifactsHint")) {
+      $("artifactsHint").textContent = (user && isEditor())
+        ? "카드의 ‘승인’·‘수정 요청’으로 검토 결과를 남기고, ‘+ 산출물 추가’로 새 결과물을 등록해요"
+        : "";
+    }
+    if (!isEditor()) closeAddModal();
+    render();
+  }
+
+  function handleAuth(u) {
+    detachListeners();
+    user = u || null;
+    if (!user) {
+      role = "none";
+      items = null;
+      clearDom();
+      refreshUi();
+      return;
+    }
+    role = roleForEmail(user.email);
+    items = null;
+    clearDom();
+    refreshUi();
+    if (role === "none") return;
+    attachListeners();
+  }
+
+  // ===================== 카드 액션 (승인 · 수정 요청 · 삭제) =====================
+  function revisionBoxFor(id) {
+    var boxes = document.querySelectorAll(".art-revision-box");
+    for (var i = 0; i < boxes.length; i++) {
+      if (boxes[i].getAttribute("data-art-revision") === id) return boxes[i];
+    }
+    return null;
+  }
+
+  async function handleAction(id, action) {
+    if (!isEditor() || !db || !id) return;
+    var it = findItem(id);
+    if (!it) return;
+    var name = it.title ? "‘" + it.title + "’ " : "";
+    var ref = db.ref(DATA_PATH + "/items/" + id);
+
+    if (action === "delete") {
+      if (!window.confirm(name + "산출물을 삭제할까요?\n삭제하면 되돌릴 수 없어요.")) return;
+      try { await ref.remove(); }
+      catch (err) { alert("삭제하지 못했어요: " + (err && err.message ? err.message : err)); }
+      return;
+    }
+
+    if (action === "approve") {
+      var now = Date.now();
+      try {
+        await ref.update({
+          stage: "done",
+          updatedAt: now,
+          review: { decision: "approved", comment: "", by: user.email || "", at: now }
+        });
+      } catch (err) {
+        alert("승인 상태를 저장하지 못했어요: " + (err && err.message ? err.message : err));
+      }
+      return;
+    }
+
+    if (action === "request") {
+      var box = revisionBoxFor(id);
+      if (!box) return;
+      var willShow = box.hidden;
+      box.hidden = !willShow;
+      if (willShow) {
+        var ta = box.querySelector(".art-revision-input");
+        if (ta) setTimeout(function () { try { ta.focus(); } catch (e) {} }, 30);
+      }
+      return;
+    }
+
+    if (action === "revision-cancel") {
+      var box2 = revisionBoxFor(id);
+      if (box2) box2.hidden = true;
+      return;
+    }
+
+    if (action === "revision-save") {
+      var box3 = revisionBoxFor(id);
+      if (!box3) return;
+      var input = box3.querySelector(".art-revision-input");
+      var comment = String(input ? input.value : "").trim();
+      if (!comment) {
+        alert("수정 요청 내용을 한 줄 적어 주세요.");
+        if (input) input.focus();
+        return;
+      }
+      if (comment.length > 300) comment = comment.slice(0, 300);
+      var now2 = Date.now();
+      try {
+        await ref.update({
+          stage: "confirm",
+          updatedAt: now2,
+          review: { decision: "revision", comment: comment, by: user.email || "", at: now2 }
+        });
+      } catch (err) {
+        alert("수정 요청을 저장하지 못했어요: " + (err && err.message ? err.message : err));
+      }
+    }
+  }
+
+  // ===================== 산출물 추가 모달 =====================
+  function showAddError(text) {
+    var el = $("artifactAddError");
+    if (!el) return;
+    if (!text) { el.hidden = true; el.textContent = ""; return; }
+    el.textContent = text;
+    el.hidden = false;
+  }
+  function addVal(id) {
+    var el = $(id);
+    return el ? String(el.value || "").trim() : "";
+  }
+  function openAddModal() {
+    if (!isEditor()) return;
+    var m = $("artifactAddModal");
+    if (!m) return;
+    var f = $("artifactAddForm");
+    if (f) f.reset();
+    showAddError("");
+    if ($("artifactAddStage")) $("artifactAddStage").value = "confirm";
+    if (m.showModal) m.showModal(); else m.setAttribute("open", "");
+    setTimeout(function () { try { $("artifactAddTitle").focus(); } catch (e) {} }, 30);
+  }
+  function closeAddModal() {
+    var m = $("artifactAddModal");
+    if (m && m.open && m.close) m.close();
+  }
+  function nextOrder() {
+    var max = 0;
+    itemsList().forEach(function (it) { if (typeof it.order === "number" && it.order > max) max = it.order; });
+    return max + 1;
+  }
+
+  async function submitNewArtifact(e) {
+    e.preventDefault();
+    if (!isEditor() || !db) return;
+    var title = addVal("artifactAddTitle");
+    if (!title) {
+      showAddError("산출물 제목을 입력해 주세요.");
+      if ($("artifactAddTitle")) $("artifactAddTitle").focus();
+      return;
+    }
+    if (title.length > 120) { showAddError("제목은 120자 이내로 입력해 주세요."); return; }
+    var stage = addVal("artifactAddStage") || "confirm";
+    if (!STAGE_LABEL[stage]) stage = "confirm";
+    var url1 = addVal("artifactAddLink1Url");
+    if (!safeUrl(url1)) {
+      showAddError("링크 1 주소는 http:// 또는 https:// 로 시작하는 주소를 넣어 주세요.");
+      if ($("artifactAddLink1Url")) $("artifactAddLink1Url").focus();
+      return;
+    }
+    var url2 = addVal("artifactAddLink2Url");
+    if (url2 && !safeUrl(url2)) {
+      showAddError("링크 2 주소는 http:// 또는 https:// 로 시작하는 주소를 넣거나 비워 주세요.");
+      if ($("artifactAddLink2Url")) $("artifactAddLink2Url").focus();
+      return;
+    }
+    var links = [];
+    function pushLink(label, url) {
+      if (!url) return;
+      var l = { label: label || "파일", url: url };
+      var fid = extractDriveFileId(url);
+      if (fid) l.fileId = fid;
+      links.push(l);
+    }
+    pushLink(addVal("artifactAddLink1Label"), url1);
+    pushLink(addVal("artifactAddLink2Label"), url2);
+    var now = Date.now();
+    var item = {
+      title: title,
+      stage: stage,
+      statusDetail: addVal("artifactAddStatus"),
+      checkPoint: addVal("artifactAddCheckPoint"),
+      desc: addVal("artifactAddDesc"),
+      icon: addVal("artifactAddIcon") || "📦",
+      links: links,
+      order: nextOrder(),
+      createdAt: now,
+      updatedAt: now
+    };
+    var saveBtn = $("artifactAddSaveBtn");
+    if (saveBtn) saveBtn.disabled = true;
+    showAddError("");
+    try {
+      await db.ref(DATA_PATH + "/items").push(item);
+      var form = $("artifactAddForm");
+      if (form) form.reset();
+      closeAddModal();
+    } catch (err) {
+      showAddError("산출물을 저장하지 못했어요: " + (err && err.message ? err.message : err));
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  }
+
+  // ===================== UI 바인딩 =====================
+  function bindUi() {
+    if (bound) return;
+    bound = true;
+
+    var googleBtn = $("artifactsGoogleBtn");
+    if (googleBtn) {
+      googleBtn.addEventListener("click", async function () {
+        showNotice("");
+        googleBtn.disabled = true;
+        try {
+          var provider = new firebase.auth.GoogleAuthProvider();
+          await auth.signInWithPopup(provider);
+        } catch (err) {
+          var code = err && err.code;
+          if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+            showNotice("인앱 브라우저에서는 Google 로그인 팝업이 차단될 수 있어요. Safari로 열어 다시 시도해 주세요!");
+          } else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+            // 사용자가 로그인 창을 닫음
+          } else {
+            console.error("artifacts google login error:", err);
+            showNotice("로그인에 실패했어요: " + (err && err.message ? err.message : err));
+          }
+        } finally {
+          googleBtn.disabled = false;
+        }
+      });
+    }
+
+    var emailForm = $("artifactsEmailForm");
+    if (emailForm) {
+      emailForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        showNotice("");
+        var em = $("artifactsEmailInput").value.trim();
+        var pw = $("artifactsPasswordInput").value;
+        var btn = $("artifactsEmailBtn");
+        if (btn) btn.disabled = true;
+        try {
+          await auth.signInWithEmailAndPassword(em, pw);
+          $("artifactsPasswordInput").value = "";
+        } catch (err) {
+          console.error("artifacts email login error:", err);
+          showNotice("이메일 로그인에 실패했어요: " + (err && err.message ? err.message : err));
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
+
+    function doLogout() {
+      if (typeof opts.onLogout === "function") opts.onLogout();
+      else if (auth) auth.signOut();
+    }
+    if ($("artifactsLogoutBtn")) $("artifactsLogoutBtn").addEventListener("click", doLogout);
+    if ($("artifactsDeniedLogoutBtn")) $("artifactsDeniedLogoutBtn").addEventListener("click", doLogout);
+
+    if ($("artifactAddBtn")) $("artifactAddBtn").addEventListener("click", openAddModal);
+    if ($("artifactAddForm")) $("artifactAddForm").addEventListener("submit", submitNewArtifact);
+    if ($("artifactAddCancelBtn")) $("artifactAddCancelBtn").addEventListener("click", closeAddModal);
+    if ($("artifactAddTitle")) $("artifactAddTitle").addEventListener("input", function () { showAddError(""); });
+
+    var filterBox = $("artifactFilter");
+    if (filterBox) {
+      filterBox.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-stage-filter]");
+        if (!btn) return;
+        stageFilter = btn.getAttribute("data-stage-filter") || "all";
+        render();
+      });
+    }
+
+    var grid = $("artifactsGrid");
+    if (grid) {
+      grid.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-art-action]");
+        if (!btn) return;
+        e.preventDefault();
+        handleAction(btn.getAttribute("data-art-id"), btn.getAttribute("data-art-action"));
+      });
+    }
+  }
+
+  function init(options) {
+    opts = options || {};
+    auth = opts.auth || null;
+    db = opts.db || null;
+    bindUi();
+    if (!auth || !db) {
+      console.error("WasabiArtifacts.init: auth/db missing");
+      return false;
+    }
+    auth.onAuthStateChanged(handleAuth);
+    return true;
+  }
+
+  window.WasabiArtifacts = {
+    init: init,
+    refresh: function () { refreshUi(); }
+  };
+})();

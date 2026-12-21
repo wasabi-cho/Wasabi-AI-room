@@ -846,6 +846,7 @@
     .btn-sm:disabled { opacity: 0.5; cursor: default; }
   </style>
   <link rel="stylesheet" href="board-private.css?v=3" />
+  <link rel="stylesheet" href="artifacts-private.css?v=1" />
 </head>
 <body>
   <header>
@@ -858,6 +859,7 @@
       <nav class="header-tabs" role="tablist" aria-label="화면 전환">
         <button type="button" class="room-tab active" id="tabChat" role="tab" aria-selected="true" onclick="switchView('chat')">💬 채팅</button>
         <button type="button" class="room-tab" id="tabBoard" role="tab" aria-selected="false" onclick="switchView('board')">🗂️ 보드</button>
+        <button type="button" class="room-tab" id="tabArtifacts" role="tab" aria-selected="false" onclick="switchView('artifacts')">📦 산출물</button>
       </nav>
     </div>
   </header>
@@ -945,6 +947,66 @@
 
       <div class="board-guide-wrap">
         <button type="button" class="board-guide-link" onclick="openGuide()">🔗 연동안내</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="artifactsView" aria-label="공방 산출물">
+    <div class="board-wrap">
+      <div id="artifactsGate" class="board-gate">
+        <div class="gate-card">
+          <div class="gate-lock" aria-hidden="true">🔒</div>
+          <h2 class="gate-title">대표님 전용 산출물</h2>
+          <p class="gate-sub">3인 팀이 만든 결과물과 링크는 로그인한 허용 계정에만 보여요.</p>
+          <button type="button" id="artifactsGoogleBtn" class="google-btn">
+            <svg class="g-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+              <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+              <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+              <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+            </svg>
+            <span>Google로 로그인 (대표님)</span>
+          </button>
+          <p id="artifactsLoginNotice" class="notice" role="alert" hidden></p>
+          <details class="email-login-details">
+            <summary>이메일 / 비밀번호 로그인 (관리자용)</summary>
+            <form id="artifactsEmailForm" class="email-login-form">
+              <input id="artifactsEmailInput" type="email" placeholder="이메일 (예: tifa@wasabi-room.local)" autocomplete="username" required />
+              <input id="artifactsPasswordInput" type="password" placeholder="비밀번호" autocomplete="current-password" required />
+              <button type="submit" id="artifactsEmailBtn">이메일로 로그인</button>
+            </form>
+          </details>
+        </div>
+      </div>
+
+      <div id="artifactsDenied" class="board-gate" hidden>
+        <div class="gate-card">
+          <div class="gate-lock" aria-hidden="true">🚫</div>
+          <h2 class="gate-title">열람 권한이 없는 계정입니다</h2>
+          <p class="gate-sub">산출물은 대표님과 티파만 볼 수 있어요. 허용된 계정으로 다시 로그인해 주세요.</p>
+          <p class="board-user" id="artifactsDeniedEmail"></p>
+          <button type="button" class="outline-btn" id="artifactsDeniedLogoutBtn">로그아웃</button>
+        </div>
+      </div>
+
+      <div id="artifactsContent" hidden>
+        <div class="board-head">
+          <h2>📦 공방 산출물</h2>
+          <div class="board-head-right">
+            <button type="button" class="card-add-btn" id="artifactAddBtn" hidden>+ 산출물 추가</button>
+            <span class="board-role-tag" id="artifactsRoleTag"></span>
+            <span class="board-user" id="artifactsUserEmail"></span>
+            <button type="button" class="btn-sm" id="artifactsLogoutBtn">로그아웃</button>
+          </div>
+        </div>
+        <div class="art-topbar">
+          <div class="art-filter" id="artifactFilter" role="tablist" aria-label="산출물 상태 필터"></div>
+          <a class="art-folder-btn" id="artFolderBtn" target="_blank" rel="noopener noreferrer" hidden>📂 구글 드라이브 완짜 폴더 전체 열기</a>
+        </div>
+        <div class="art-grid" id="artifactsGrid">
+          <div class="board-empty">산출물을 불러오는 중…</div>
+        </div>
+        <p class="board-hint" id="artifactsHint"></p>
       </div>
     </div>
   </section>
@@ -1096,10 +1158,63 @@
     </form>
   </dialog>
 
+  <dialog id="artifactAddModal" aria-labelledby="artifactAddHeading">
+    <h3 class="rev-modal-title" id="artifactAddHeading">+ 산출물 추가</h3>
+    <form id="artifactAddForm" novalidate>
+      <label class="rev-field">산출물 제목 (필수)
+        <input type="text" id="artifactAddTitle" maxlength="120" placeholder="예: 새 산출물 제목" autocomplete="off" required />
+      </label>
+      <div class="rev-field-row">
+        <label class="rev-field">상태 구분
+          <select id="artifactAddStage">
+            <option value="confirm">중간 컨펌</option>
+            <option value="done">완료</option>
+            <option value="hold">보류</option>
+          </select>
+        </label>
+        <label class="rev-field">아이콘 (이모지, 선택)
+          <input type="text" id="artifactAddIcon" maxlength="8" placeholder="예: ✨" autocomplete="off" />
+        </label>
+      </div>
+      <label class="rev-field">상태 메모 (선택)
+        <input type="text" id="artifactAddStatus" maxlength="60" placeholder="예: 검토 대기 · 1차 검수 완료" autocomplete="off" />
+      </label>
+      <label class="rev-field">검토 포인트 — 무엇을 봐야 하는지 한 줄 (선택)
+        <input type="text" id="artifactAddCheckPoint" maxlength="80" placeholder="예: v2 · 그림/UI 확인" autocomplete="off" />
+      </label>
+      <label class="rev-field">설명 (선택)
+        <textarea id="artifactAddDesc" rows="2" maxlength="300" placeholder="예: 간단한 설명 한 줄"></textarea>
+      </label>
+      <div class="rev-field-row">
+        <label class="rev-field">링크 1 이름 (선택)
+          <input type="text" id="artifactAddLink1Label" maxlength="40" placeholder="예: 대표 파일" autocomplete="off" />
+        </label>
+        <label class="rev-field">링크 1 주소 (필수)
+          <input type="url" id="artifactAddLink1Url" placeholder="https://... 링크 주소" autocomplete="off" />
+        </label>
+      </div>
+      <div class="rev-field-row">
+        <label class="rev-field">링크 2 이름 (선택)
+          <input type="text" id="artifactAddLink2Label" maxlength="40" placeholder="예: 보조 파일" autocomplete="off" />
+        </label>
+        <label class="rev-field">링크 2 주소 (선택)
+          <input type="url" id="artifactAddLink2Url" placeholder="비워 둬도 돼요" autocomplete="off" />
+        </label>
+      </div>
+      <p class="rev-help">저장하면 산출물 탭에 바로 반영돼요. 드라이브 링크는 미리보기·열기·다운로드 버튼이 함께 생겨요.</p>
+      <p class="rev-modal-error" id="artifactAddError" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" id="artifactAddCancelBtn">취소</button>
+        <button type="submit" class="btn-primary" id="artifactAddSaveBtn">저장</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="board-private.js?v=3"></script>
+  <script src="artifacts-private.js?v=1"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
     let currentRole = "ceo";
@@ -2107,23 +2222,30 @@
       syncViewport();
     }
 
-    // ===================== [채팅]/[보드] 탭 & 비공개 프로젝트 보드 =====================
-    // 보드 데이터는 wasabi-ai-room-test 비공개 DB(/board, /revenue)에서만 불러온다.
-    // (공용 렌더링·권한 UI는 board-private.js)
+    // ===================== [채팅]/[보드]/[산출물] 탭 & 비공개 보드·산출물 =====================
+    // 보드·산출물 데이터는 wasabi-ai-room-test 비공개 DB(/board, /revenue)에서만 불러온다.
+    // (공용 렌더링·권한 UI는 board-private.js · artifacts-private.js)
     let currentView = "chat";
 
     function switchView(view) {
-      if (view === "board" && searchOpen) closeSearch();
-      currentView = view === "board" ? "board" : "chat";
+      const nextView = (view === "board" || view === "artifacts") ? view : "chat";
+      if (nextView !== "chat" && searchOpen) closeSearch();
+      currentView = nextView;
       document.body.classList.toggle("view-board", currentView === "board");
+      document.body.classList.toggle("view-artifacts", currentView === "artifacts");
       const tabChat = document.getElementById("tabChat");
       const tabBoard = document.getElementById("tabBoard");
+      const tabArtifacts = document.getElementById("tabArtifacts");
       tabChat.classList.toggle("active", currentView === "chat");
       tabBoard.classList.toggle("active", currentView === "board");
+      if (tabArtifacts) tabArtifacts.classList.toggle("active", currentView === "artifacts");
       tabChat.setAttribute("aria-selected", currentView === "chat" ? "true" : "false");
       tabBoard.setAttribute("aria-selected", currentView === "board" ? "true" : "false");
+      if (tabArtifacts) tabArtifacts.setAttribute("aria-selected", currentView === "artifacts" ? "true" : "false");
       if (currentView === "board") {
         if (window.WasabiBoard) WasabiBoard.refresh();
+      } else if (currentView === "artifacts") {
+        if (window.WasabiArtifacts) WasabiArtifacts.refresh();
       } else {
         const list = document.getElementById("chatList");
         if (list) list.scrollTop = list.scrollHeight;
@@ -2159,6 +2281,7 @@
         const boardDb = app.database();
         boardAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
         WasabiBoard.init({ auth: boardAuth, db: boardDb });
+        if (window.WasabiArtifacts) WasabiArtifacts.init({ auth: boardAuth, db: boardDb });
       } catch (err) {
         console.error("board init error:", err);
         if (notice) {
