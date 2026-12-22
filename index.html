@@ -27,6 +27,9 @@
       --jjam: #fff1f2;
       --jjam-border: #fb7185;
       --jjam-accent: #be123c;
+      --deki: #fff7ed;
+      --deki-border: #fb923c;
+      --deki-accent: #c2410c;
       --summary: #f3e8ff;
       --summary-border: #9333ea;
       --summary-accent: #7c3aed;
@@ -129,6 +132,7 @@
     .badge.bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); }
     .badge.dot { background: var(--dot); border-color: var(--dot-border); }
     .badge.jjam { background: var(--jjam); border-color: var(--jjam-border); }
+    .badge.deki { background: var(--deki); border-color: var(--deki-border); }
     main {
       flex: 1;
       overflow-y: auto;
@@ -173,6 +177,7 @@
     .msg.bbosongi .bubble { background: var(--bbosongi); border-color: var(--bbosongi-border); border-bottom-left-radius: 4px; }
     .msg.dot .bubble { background: var(--dot); border-color: var(--dot-border); border-bottom-left-radius: 4px; }
     .msg.jjam .bubble { background: var(--jjam); border-color: var(--jjam-border); border-bottom-left-radius: 4px; }
+    .msg.deki .bubble { background: var(--deki); border-color: var(--deki-border); border-bottom-left-radius: 4px; }
     .msg.summary .bubble {
       background: var(--summary);
       border-color: var(--summary-border);
@@ -590,6 +595,7 @@
     .msg.bbosongi .meta-sender { color: var(--bbosongi-accent); }
     .msg.dot .meta-sender { color: #166534; }
     .msg.jjam .meta-sender { color: var(--jjam-accent); }
+    .msg.deki .meta-sender { color: var(--deki-accent); }
     .msg.summary .meta-sender { color: #6d28d9; }
     .msg.ceo .meta-sender { color: #334155; }
     /* 이전 대화 더 보기 (최근 100개 우선 로드) */
@@ -915,6 +921,7 @@
     .members#memberStrip .badge.bbosongi { color: var(--bbosongi-accent); }
     .members#memberStrip .badge.dot { color: #166534; }
     .members#memberStrip .badge.jjam { color: var(--jjam-accent); }
+    .members#memberStrip .badge.deki { color: var(--deki-accent); }
 
     /* ---- 1. 확인 카드 스트립 (대기 중인 단건 승인 요청이 있을 때만 표시 · 0개면 숨김) ---- */
     #confirmStrip { background: var(--surface); border-bottom: 1px solid var(--border); padding: 6px 10px 3px; flex-shrink: 0; }
@@ -992,6 +999,8 @@
     .msg.dot .quote-name { color: #166534; }
     .msg.jjam .quote-ref { background: rgba(225, 29, 72, 0.08); border-left-color: #fb7185; }
     .msg.jjam .quote-name { color: #be123c; }
+    .msg.deki .quote-ref { background: rgba(194, 65, 12, 0.08); border-left-color: #fb923c; }
+    .msg.deki .quote-name { color: #c2410c; }
     .msg.summary .quote-ref { background: rgba(124, 58, 237, 0.10); border-left-color: #a78bfa; }
     .msg.summary .quote-name { color: #6d28d9; }
     .msg.ceo .quote-ref { background: rgba(255, 255, 255, 0.14); border-left-color: #94a3b8; }
@@ -1010,6 +1019,7 @@
     .msg.bbosongi .long-body { color: inherit; }
     .msg.dot .long-body { color: inherit; }
     .msg.jjam .long-body { color: inherit; }
+    .msg.deki .long-body { color: inherit; }
     .msg.summary .long-body { color: #3b0764; }
 
     /* ---- 6. 마지막 읽은 곳 구분선 + 플로팅 pill ---- */
@@ -1074,14 +1084,14 @@
     body.view-artifacts #confirmStrip, body.view-artifacts #filterBar { display: none !important; }
 
   </style>
-  <link rel="stylesheet" href="board-private.css?v=7" />
+  <link rel="stylesheet" href="board-private.css?v=8" />
   <link rel="stylesheet" href="artifacts-private.css?v=4" />
 </head>
 <body>
   <header>
     <div class="title-wrap">
       <h1><img class="room-logo" src="icon.png?v=3" alt="" /><span class="title-text">Wasabi 공방</span><span class="unread-badge" id="unreadBadge"></span></h1>
-      <p>티파 · 뽀송이 · 완두콩 · 쨈</p>
+      <p>티파 · 뽀송이 · 완두콩 · 쨈 · 덱이</p>
     </div>
     <div class="header-tools">
       <button type="button" class="search-toggle" id="searchToggle" aria-label="대화 내용 검색" aria-expanded="false" onclick="toggleSearch()">🔍</button>
@@ -1099,6 +1109,7 @@
     <button type="button" class="badge bbosongi" data-mention="뽀송이" aria-label="뽀송이에게 멘션 넣기"><img class="avatar-chip" src="avatar-bbosongi.png" alt="" />뽀송이</button>
     <button type="button" class="badge dot" data-mention="완두콩" aria-label="완두콩에게 멘션 넣기"><img class="avatar-chip" src="avatar-dot.png" alt="" />완두콩</button>
     <button type="button" class="badge jjam" data-mention="쨈" aria-label="쨈에게 멘션 넣기"><img class="avatar-chip" src="jjam.png" alt="" />쨈</button>
+    <button type="button" class="badge deki" data-mention="덱이" aria-label="덱이에게 멘션 넣기"><img class="avatar-chip" src="deki.png" alt="" />덱이</button>
   </div>
 
   <div class="search-bar" id="searchBar" role="search">
@@ -1363,6 +1374,7 @@
             <option value="뽀송이">뽀송이</option>
             <option value="완두콩">완두콩</option>
             <option value="쨈">쨈</option>
+            <option value="덱이">덱이</option>
           </select>
         </label>
       </div>
@@ -1467,7 +1479,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="board-private.js?v=8"></script>
+  <script src="board-private.js?v=9"></script>
   <script src="artifacts-private.js?v=4"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
@@ -1867,13 +1879,26 @@
       return SUMMARY_TEXT_PREFIXES.some((p) => text.startsWith(p));
     }
 
-    const MEMBER_NAMES = { tifa: "티파", bbosongi: "뽀송이", dot: "완두콩", jjam: "쨈" };
-    const MEMBER_AVATARS = { tifa: "avatar-tifa.png", bbosongi: "avatar-bbosongi.png", dot: "avatar-dot.png", jjam: "jjam.png" };
+    const MEMBER_NAMES = { tifa: "티파", bbosongi: "뽀송이", dot: "완두콩", jjam: "쨈", deki: "덱이" };
+    const MEMBER_AVATARS = { tifa: "avatar-tifa.png", bbosongi: "avatar-bbosongi.png", dot: "avatar-dot.png", jjam: "jjam.png", deki: "deki.png" };
+    const MEMBER_ROLES = { tifa: "총괄", bbosongi: "홍보/조사", dot: "기획/검수", jjam: "디자인/시안", deki: "개발" };
 
     function senderLabel(role, msg) {
       const sender = typeof msg.sender === "string" ? msg.sender.trim() : "";
       if (role === "tifa" && msg.kind === "summary" && (!sender || sender === "티파")) return "티파 · 취합";
       return sender || MEMBER_NAMES[role] || role;
+    }
+
+    // 말풍선 메타 표시용: 이름 · 직책 (보라 취합 말풍선은 '티파 · 취합' 유지)
+    function metaSenderLabel(role, msg, isSummary) {
+      const base = senderLabel(role, msg);
+      if (isSummary) {
+        if (role === "tifa" && base === (MEMBER_NAMES.tifa || "티파")) return "티파 · 취합";
+        return base;
+      }
+      const job = MEMBER_ROLES[role];
+      if (!job) return base;
+      return `${base} · ${job}`;
     }
 
     // ===================== 공방 리뉴얼 v2: 태그 · 접기 · 결정 · 리플 · 읽음 =====================
@@ -2543,7 +2568,7 @@
         const reactRowHtml = pillsHtml ? `<div class="react-row">${pillsHtml}</div>` : "";
         if (isEditing) {
           div.innerHTML = `
-            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(senderLabel(role, msg))}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
+            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(metaSenderLabel(role, msg, isSummary))}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
             <div class="edit-box" data-msgid="${msgId}">
               <textarea class="edit-textarea" rows="2" placeholder="메시지를 수정하세요..." aria-label="메시지 수정">${escapeHtml(editState.text)}</textarea>
               ${editState.image ? `
@@ -2599,7 +2624,7 @@
                </div>`
             : "";
           div.innerHTML = `
-            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(senderLabel(role, msg))}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
+            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(metaSenderLabel(role, msg, isSummary))}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
             <div class="bubble" data-msgid="${msgId}">${bubbleInner}</div>
             ${actionsHtml}
             ${reactRowHtml}

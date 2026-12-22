@@ -175,6 +175,7 @@
 .card-owner.owner-bbosongi { background: #DBEAFE; border-color: var(--bbosongi-border); color: #1D4ED8; }
 .card-owner.owner-dot { background: var(--dot); border-color: var(--dot-border); color: #14532d; }
 .card-owner.owner-jjam { background: var(--jjam); border-color: var(--jjam-border); color: #be123c; }
+.card-owner.owner-deki { background: var(--deki); border-color: var(--deki-border); color: #c2410c; }
 .card-firstline { margin-top: 6px; font-size: 14px; line-height: 1.45; color: #475569; word-break: break-word; }
 .card-next { margin-top: 7px; font-size: 14px; line-height: 1.45; color: #334155; word-break: break-word; }
 .card-next .next-label { color: var(--sub); font-weight: 600; margin-right: 3px; }
