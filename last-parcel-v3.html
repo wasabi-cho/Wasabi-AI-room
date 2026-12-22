@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="googlebot" content="noindex, nofollow" />
+  <meta name="theme-color" content="#05090d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="마지막 택배 v3" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <title>🔒 마지막 택배 본편 v3 — 실폰 테스트 (로그인 필요)</title>
+  <style>
+    :root {
+      --bg: #05090d;
+      --surface: #ffffff;
+      --border: #e5e8eb;
+      --text: #191f28;
+      --sub: #6b7684;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+    }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      background: #05090d;
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    [hidden] { display: none !important; }
+
+    .screen {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+      background: radial-gradient(90% 70% at 50% 20%, #101b26 0%, #05090d 70%);
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .card {
+      width: 100%; max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 30px 22px 24px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    .lock-badge {
+      width: 64px; height: 64px; margin: 0 auto 14px;
+      border-radius: 50%;
+      background: #f1f5f9; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; line-height: 1;
+    }
+    .card h1 { font-size: 20px; margin: 0 0 6px; letter-spacing: -0.4px; font-weight: 800; }
+    .card-sub { margin: 0 0 20px; color: var(--sub); font-size: 13.5px; line-height: 1.55; word-break: keep-all; }
+    .card-sub strong { color: var(--text); }
+    .game-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin: 0 0 16px;
+      font-size: 12.5px; font-weight: 800; color: #1a1405;
+      background: linear-gradient(180deg, #ffe08a, #f5b93d);
+      border-radius: 999px; padding: 5px 12px;
+    }
+    .google-btn {
+      width: 100%; height: 48px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      border: 1px solid #d0d7de; border-radius: 12px; background: #fff; color: var(--text);
+      font-family: inherit; font-size: 15.5px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .google-btn:hover { background: #f8fafc; }
+    .google-btn:active { background: #f1f5f9; }
+    .google-btn:disabled { opacity: 0.6; cursor: default; }
+    .google-btn .g-icon { width: 20px; height: 20px; flex-shrink: 0; }
+    .notice {
+      margin: 14px 0 0; padding: 10px 12px; border-radius: 10px;
+      background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+      font-size: 13px; line-height: 1.5; text-align: left; word-break: keep-all;
+    }
+    .email-login-details { margin-top: 14px; text-align: left; }
+    .email-login-details summary {
+      cursor: pointer; font-size: 12.5px; color: var(--sub); padding: 6px 2px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .email-login-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .email-login-form input {
+      width: 100%; height: 44px; padding: 0 12px;
+      border: 1px solid #d0d7de; border-radius: 10px;
+      font-family: inherit; font-size: 15px; color: var(--text); background: #fff;
+    }
+    .email-login-form input:focus { outline: 2px solid #f5b93d; outline-offset: -1px; border-color: transparent; }
+    .email-login-form button {
+      width: 100%; height: 44px; border: 0; border-radius: 10px;
+      background: #191f28; color: #fff; font-family: inherit; font-size: 14.5px; font-weight: 700;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .email-login-form button:disabled { opacity: 0.6; cursor: default; }
+    .outline-btn {
+      width: 100%; height: 44px; margin-top: 14px;
+      border: 1px solid #d0d7de; border-radius: 12px; background: #fff; color: var(--text);
+      font-family: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer;
+    }
+    .board-user { margin: 10px 0 0; font-size: 12.5px; color: var(--sub); word-break: break-all; }
+    .foot-note { margin: 16px 0 0; font-size: 11.5px; line-height: 1.5; color: #8b9dae; word-break: keep-all; }
+    .spinner {
+      width: 34px; height: 34px; margin: 0 auto 14px;
+      border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.16); border-top-color: #ffd166;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: #e8eef5; font-size: 14px; font-weight: 700; margin: 0; text-align: center; }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+  </style>
+</head>
+<body>
+  <main id="gateView" class="screen" aria-label="로그인 안내">
+    <div class="card">
+      <div class="lock-badge" aria-hidden="true">🔒</div>
+      <span class="game-chip">🎮 〈마지막 택배〉 역전재판식 본편 v3</span>
+      <h1>대표님 전용 테스트 페이지</h1>
+      <p class="card-sub">본편 v3 본문은 <strong>Wasabi AI Room 로그인(대표님·티파)</strong> 후에만 열려요.<br />아이폰 Safari에서 바로 플레이할 수 있어요.</p>
+      <button type="button" id="googleBtn" class="google-btn">
+        <svg class="g-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+          <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+          <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+          <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+        </svg>
+        <span>Google로 로그인 (대표님)</span>
+      </button>
+      <p id="loginNotice" class="notice" role="alert" hidden></p>
+      <details class="email-login-details">
+        <summary>이메일 / 비밀번호 로그인 (관리자용)</summary>
+        <form id="emailForm" class="email-login-form">
+          <input id="emailInput" type="email" placeholder="이메일 (예: tifa@wasabi-room.local)" autocomplete="username" required />
+          <input id="passwordInput" type="password" placeholder="비밀번호" autocomplete="current-password" required />
+          <button type="submit" id="emailBtn">이메일로 로그인</button>
+        </form>
+      </details>
+      <p class="foot-note">미로그인 상태에서는 게임 화면과 이미지가 전혀 표시되지 않아요.</p>
+    </div>
+  </main>
+
+  <main id="deniedView" class="screen" aria-label="접근 권한 없음" hidden>
+    <div class="card">
+      <div class="lock-badge" aria-hidden="true">🚫</div>
+      <h1>열람 권한이 없는 계정입니다</h1>
+      <p class="card-sub">이 테스트 페이지는 <strong>대표님·티파</strong> 계정으로만 열 수 있어요.<br />허용된 계정으로 다시 로그인해 주세요.</p>
+      <p class="board-user" id="deniedEmail"></p>
+      <button type="button" id="deniedLogoutBtn" class="outline-btn">로그아웃</button>
+    </div>
+  </main>
+
+  <main id="loadingView" class="screen" aria-label="불러오는 중" hidden>
+    <div>
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="loadingText loading-text">🔒 로그인 확인 완료 · 본편 v3를 불러오는 중…</p>
+    </div>
+  </main>
+
+  <main id="errorView" class="screen" aria-label="오류" hidden>
+    <div class="card">
+      <div class="lock-badge" aria-hidden="true">⚠️</div>
+      <h1>본편 v3를 불러오지 못했어요</h1>
+      <p class="card-sub" id="errorText">잠시 후 다시 시도해 주세요.</p>
+      <button type="button" id="retryBtn" class="outline-btn">다시 시도</button>
+    </div>
+  </main>
+
+  <noscript><p style="color:#fff;padding:24px;text-align:center;">JavaScript를 켜야 열 수 있어요.</p></noscript>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+  (function () {
+    "use strict";
+
+    var CEO_EMAIL = "chows74@gmail.com";
+    var TIFA_EMAIL = "tifa@wasabi-room.local";
+    var GAME_PATH = "revenue/last-parcel-v3/html";
+    var BOARD_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBgL2LaoJwLnVEapYOQO_Nf1V3xu7g6z6k",
+      authDomain: "wasabi-ai-room-test.firebaseapp.com",
+      databaseURL: "https://wasabi-ai-room-test-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "wasabi-ai-room-test",
+      storageBucket: "wasabi-ai-room-test.firebasestorage.app",
+      messagingSenderId: "311904338731",
+      appId: "1:311904338731:web:f826ec9d3c88ac47bc3b6e"
+    };
+
+    function $(id) { return document.getElementById(id); }
+    function show(view) {
+      ["gateView", "deniedView", "loadingView", "errorView"].forEach(function (id) {
+        var el = $(id);
+        if (el) el.hidden = (id !== view);
+      });
+    }
+    function notice(text) {
+      var el = $("loginNotice");
+      if (!el) return;
+      if (!text) { el.hidden = true; el.textContent = ""; return; }
+      el.textContent = text;
+      el.hidden = false;
+    }
+    function errorView(text) {
+      if ($("errorText")) $("errorText").textContent = text;
+      show("errorView");
+    }
+
+    if (typeof firebase === "undefined") {
+      errorView("로그인 모듈을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.");
+      return;
+    }
+
+    var app, auth, db;
+    try {
+      app = firebase.apps.some(function (a) { return a.name === "wasabi-board"; })
+        ? firebase.app("wasabi-board")
+        : firebase.initializeApp(BOARD_FIREBASE_CONFIG, "wasabi-board");
+      auth = app.auth();
+      db = app.database();
+      auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
+    } catch (err) {
+      errorView("로그인 초기화에 실패했어요: " + (err && err.message ? err.message : err));
+      return;
+    }
+
+    var loadingGame = false;
+    function loadGame() {
+      if (loadingGame) return;
+      loadingGame = true;
+      show("loadingView");
+      db.ref(GAME_PATH).once("value").then(function (snap) {
+        var html = snap.val();
+        if (typeof html !== "string" || html.indexOf("<!DOCTYPE html>") !== 0) {
+          loadingGame = false;
+          errorView("게임 데이터를 찾지 못했어요. 잠시 후 다시 시도해 주세요.");
+          return;
+        }
+        // 로그인 확인 + 비공개 DB 조회가 끝난 뒤에만 게임 문서로 교체한다.
+        document.open();
+        document.write(html);
+        document.close();
+      }).catch(function (err) {
+        loadingGame = false;
+        errorView("게임을 불러오지 못했어요: " + (err && err.message ? err.message : err));
+      });
+    }
+
+    var googleBtn = $("googleBtn");
+    if (googleBtn) {
+      googleBtn.addEventListener("click", function () {
+        notice("");
+        googleBtn.disabled = true;
+        var provider = new firebase.auth.GoogleAuthProvider();
+        auth.signInWithPopup(provider).catch(function (err) {
+          var code = err && err.code;
+          if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+            notice("팝업이 차단됐어요. Safari에서 다시 시도해 주세요.");
+          } else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+            // 사용자가 로그인 창을 닫음
+          } else {
+            notice("로그인에 실패했어요: " + (err && err.message ? err.message : err));
+          }
+        }).finally(function () { googleBtn.disabled = false; });
+      });
+    }
+
+    var emailForm = $("emailForm");
+    if (emailForm) {
+      emailForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        notice("");
+        var em = $("emailInput").value.trim();
+        var pw = $("passwordInput").value;
+        var btn = $("emailBtn");
+        if (btn) btn.disabled = true;
+        auth.signInWithEmailAndPassword(em, pw).then(function () {
+          $("passwordInput").value = "";
+        }).catch(function (err) {
+          notice("이메일 로그인에 실패했어요: " + (err && err.message ? err.message : err));
+        }).finally(function () { if (btn) btn.disabled = false; });
+      });
+    }
+
+    function doLogout() {
+      auth.signOut().catch(function () {});
+    }
+    if ($("deniedLogoutBtn")) $("deniedLogoutBtn").addEventListener("click", doLogout);
+    if ($("retryBtn")) $("retryBtn").addEventListener("click", function () {
+      if (auth.currentUser) loadGame(); else show("gateView");
+    });
+
+    auth.onAuthStateChanged(function (user) {
+      if (!user) {
+        loadingGame = false;
+        if ($("emailInput")) $("emailInput").value = "";
+        if ($("passwordInput")) $("passwordInput").value = "";
+        notice("");
+        show("gateView");
+        return;
+      }
+      var email = String(user.email || "").toLowerCase();
+      if (email !== CEO_EMAIL && email !== TIFA_EMAIL) {
+        if ($("deniedEmail")) $("deniedEmail").textContent = user.email || "";
+        show("deniedView");
+        return;
+      }
+      loadGame();
+    });
+  })();
+  </script>
+</body>
+</html>
