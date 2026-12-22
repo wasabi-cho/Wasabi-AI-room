@@ -25,7 +25,9 @@
       --dot: #dcfce7;
       --dot-border: #86efac;
       --summary: #f3e8ff;
-      --summary-border: #d8b4fe;
+      --summary-border: #9333ea;
+      --summary-accent: #7c3aed;
+      --summary-text: #2e1065;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -169,6 +171,8 @@
     .msg.summary .bubble {
       background: var(--summary);
       border-color: var(--summary-border);
+      border-left: 4px solid var(--summary-accent);
+      color: var(--summary-text);
       border-radius: 12px;
       font-weight: 500;
     }
@@ -580,7 +584,7 @@
     .msg.tifa .meta-sender { color: #92400e; }
     .msg.bbosongi .meta-sender { color: var(--bbosongi-accent); }
     .msg.dot .meta-sender { color: #166534; }
-    .msg.summary .meta-sender { color: #6b21a8; }
+    .msg.summary .meta-sender { color: #6d28d9; }
     .msg.ceo .meta-sender { color: #334155; }
     /* 이전 대화 더 보기 (최근 100개 우선 로드) */
     .load-more-wrap {
@@ -1516,6 +1520,7 @@
         id,
         m.ts || 0,
         m.role || "",
+        m.kind || "",
         m.sender || "",
         m.text || "",
         m.editedAt || 0,
@@ -1575,6 +1580,25 @@
       return wrap;
     }
 
+    const SUMMARY_TEXT_PREFIXES = ["📌 [최종 취합", "📌 [최종 완료", "📌 [리마인드"];
+
+    // 보라 말풍선(취합·컨펌·리마인드): role "summary", AI 메시지의 kind "summary",
+    // 또는 티파가 올린 📌 [최종 취합/최종 완료/리마인드 글
+    function isSummaryMessage(role, msg) {
+      if (role === "summary") return true;
+      if (role === "ceo" || !msg) return false;
+      if (msg.kind === "summary") return true;
+      if (role !== "tifa" || typeof msg.text !== "string") return false;
+      const text = msg.text.trimStart();
+      return SUMMARY_TEXT_PREFIXES.some((p) => text.startsWith(p));
+    }
+
+    function senderLabel(role, msg) {
+      const sender = typeof msg.sender === "string" ? msg.sender.trim() : "";
+      if (role === "tifa" && msg.kind === "summary" && (!sender || sender === "티파")) return "티파 · 취합";
+      return sender || (role === "tifa" ? "티파" : role);
+    }
+
     function renderMessages(opts = {}) {
       const list = document.getElementById("chatList");
       const preserveScroll = opts.mode === "preserve";
@@ -1617,6 +1641,7 @@
 
       for (const [msgId, msg] of entries) {
         const role = msg.role || "ceo";
+        const isSummary = isSummaryMessage(role, msg);
         const isUnread = (msg.ts || 0) > sessionBaselineTs && role !== "ceo";
         if (isUnread && !dividerInserted && newUnread > 0) {
           dividerInserted = true;
@@ -1627,7 +1652,11 @@
         }
 
         const div = document.createElement("div");
-        div.className = `msg ${role === "ceo" ? "ceo" : role === "summary" ? "summary" : "ai " + role}`;
+        div.className = role === "ceo"
+          ? "msg ceo"
+          : isSummary
+          ? (role === "summary" ? "msg summary" : `msg ai ${role} summary`)
+          : `msg ai ${role}`;
         const icon = role === "ceo"
           ? "👑"
           : role === "tifa"
@@ -1658,7 +1687,7 @@
         const reactRowHtml = pillsHtml ? `<div class="react-row">${pillsHtml}</div>` : "";
         if (isEditing) {
           div.innerHTML = `
-            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
+            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(senderLabel(role, msg))}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
             <div class="edit-box" data-msgid="${msgId}">
               <textarea class="edit-textarea" rows="2" placeholder="메시지를 수정하세요..." aria-label="메시지 수정">${escapeHtml(editState.text)}</textarea>
               ${editState.image ? `
@@ -1711,7 +1740,7 @@
                </div>`
             : "";
           div.innerHTML = `
-            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(msg.sender || role)}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
+            <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(senderLabel(role, msg))}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
             <div class="bubble" data-msgid="${msgId}">${imgHtml}${textHtml}</div>
             ${actionsHtml}
             ${reactRowHtml}
