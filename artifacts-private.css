@@ -57,27 +57,27 @@ body.view-artifacts .attach-toast { display: none !important; }
   font-size: 20px; line-height: 1; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
 }
 .art-title-wrap { min-width: 0; flex: 1 1 auto; }
-.art-title { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.35; letter-spacing: -0.2px; word-break: break-word; }
+.art-title { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.35; letter-spacing: -0.2px; word-break: break-word; }
 .art-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
 .art-stage {
-  font-size: 13px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid;
+  font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid;
   white-space: nowrap; line-height: 1.5;
 }
 .art-stage.stage-confirm { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
 .art-stage.stage-done { background: #ecfdf5; border-color: #86efac; color: #166534; }
 .art-stage.stage-hold { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
-.art-status-detail { font-size: 14px; color: var(--sub); font-weight: 600; line-height: 1.35; }
-.art-desc { margin: 0; font-size: 16px; line-height: 1.5; color: #334155; word-break: break-word; }
+.art-status-detail { font-size: 13px; color: var(--sub); font-weight: 600; line-height: 1.35; }
+.art-desc { margin: 0; font-size: 14px; line-height: 1.45; color: #334155; word-break: break-word; }
 .art-check {
   margin: 0; padding: 7px 9px; border-radius: 9px; background: #f1f5f9;
-  border: 1px solid #e2e8f0; font-size: 16px; font-weight: 700; color: #1e293b;
+  border: 1px solid #e2e8f0; font-size: 14px; font-weight: 700; color: #1e293b;
   line-height: 1.45; word-break: break-word;
 }
 .art-check-label { color: var(--sub); font-weight: 700; margin-right: 2px; }
 /* 스포 주의 · 검토 포인트: 기본 접힘 details */
 details.art-check { padding: 0; overflow: hidden; }
 details.art-check > summary {
-  list-style: none; cursor: pointer; padding: 7px 9px; font-size: 14px; font-weight: 800;
+  list-style: none; cursor: pointer; padding: 7px 9px; font-size: 13px; font-weight: 800;
   color: #92400e; background: #fef3c7; -webkit-tap-highlight-color: transparent;
 }
 details.art-check > summary::-webkit-details-marker { display: none; }
@@ -85,7 +85,7 @@ details.art-check > summary::before { content: "▸ "; }
 details.art-check[open] > summary::before { content: "▾ "; }
 details.art-check[open] > summary { border-bottom: 1px solid #e2e8f0; }
 .art-check-body {
-  padding: 7px 9px; font-size: 16px; font-weight: 700; color: #1e293b;
+  padding: 7px 9px; font-size: 14px; font-weight: 700; color: #1e293b;
   line-height: 1.45; word-break: break-word; white-space: pre-wrap;
 }
 
@@ -95,22 +95,22 @@ details.art-check[open] > summary { border-bottom: 1px solid #e2e8f0; }
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   padding: 7px 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; min-width: 0;
 }
-.art-link-label { font-size: 16px; font-weight: 700; color: #334155; margin-right: auto; min-width: 0; word-break: break-word; }
+.art-link-label { font-size: 14px; font-weight: 700; color: #334155; margin-right: auto; min-width: 0; word-break: break-word; }
 .art-link-actions { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .art-link-btn {
   border: 1px solid #d0d7de; background: #fff; color: #1f2937; text-decoration: none;
-  font-size: 14px; font-weight: 700; padding: 6px 9px; border-radius: 8px;
+  font-size: 13px; font-weight: 700; padding: 6px 9px; border-radius: 8px;
   white-space: nowrap; -webkit-tap-highlight-color: transparent;
 }
 .art-link-btn:active { background: #f1f5f9; }
 .art-link-btn.primary { background: var(--ceo); border-color: var(--ceo); color: #fff; }
 
 /* ---------- 검토 결과(승인 · 수정 요청) ---------- */
-.art-review { border-radius: 10px; padding: 8px 9px; font-size: 15px; line-height: 1.45; word-break: break-word; }
+.art-review { border-radius: 10px; padding: 8px 9px; font-size: 14px; line-height: 1.45; word-break: break-word; }
 .art-review.approved { background: #ecfdf5; border: 1px solid #86efac; color: #166534; }
 .art-review.revision { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
 .art-review-badge { font-weight: 800; }
-.art-review-date { opacity: 0.75; font-size: 13px; font-weight: 600; }
+.art-review-date { opacity: 0.75; font-size: 12px; font-weight: 600; }
 .art-review-comment { margin: 3px 0 0; white-space: pre-wrap; word-break: break-word; }
 .art-actions {
   display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 8px;

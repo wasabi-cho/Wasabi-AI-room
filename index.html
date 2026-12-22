@@ -24,6 +24,9 @@
       --bbosongi-accent: #2563eb;
       --dot: #dcfce7;
       --dot-border: #86efac;
+      --jjam: #fff1f2;
+      --jjam-border: #fb7185;
+      --jjam-accent: #be123c;
       --summary: #f3e8ff;
       --summary-border: #9333ea;
       --summary-accent: #7c3aed;
@@ -125,6 +128,7 @@
     .badge.tifa { background: var(--tifa); border-color: var(--tifa-border); }
     .badge.bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); }
     .badge.dot { background: var(--dot); border-color: var(--dot-border); }
+    .badge.jjam { background: var(--jjam); border-color: var(--jjam-border); }
     main {
       flex: 1;
       overflow-y: auto;
@@ -168,6 +172,7 @@
     .msg.tifa .bubble { background: var(--tifa); border-color: var(--tifa-border); border-bottom-left-radius: 4px; }
     .msg.bbosongi .bubble { background: var(--bbosongi); border-color: var(--bbosongi-border); border-bottom-left-radius: 4px; }
     .msg.dot .bubble { background: var(--dot); border-color: var(--dot-border); border-bottom-left-radius: 4px; }
+    .msg.jjam .bubble { background: var(--jjam); border-color: var(--jjam-border); border-bottom-left-radius: 4px; }
     .msg.summary .bubble {
       background: var(--summary);
       border-color: var(--summary-border);
@@ -584,6 +589,7 @@
     .msg.tifa .meta-sender { color: #92400e; }
     .msg.bbosongi .meta-sender { color: var(--bbosongi-accent); }
     .msg.dot .meta-sender { color: #166534; }
+    .msg.jjam .meta-sender { color: var(--jjam-accent); }
     .msg.summary .meta-sender { color: #6d28d9; }
     .msg.ceo .meta-sender { color: #334155; }
     /* 이전 대화 더 보기 (최근 100개 우선 로드) */
@@ -899,6 +905,17 @@
       .room-tab { font-size: 13px; padding: 5px 10px; }
     }
 
+    /* ---- 멤버 얼굴+이름 칩 줄 (채팅 전용 · AI 4명만 · 390px 한 줄) ---- */
+    .members#memberStrip { padding: 3px 10px; gap: 5px; align-items: center; justify-content: center; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .members#memberStrip::-webkit-scrollbar { display: none; }
+    .members#memberStrip .badge { font-family: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; padding: 2px 8px 2px 3px; gap: 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .members#memberStrip .badge:active { filter: brightness(0.96); }
+    .members#memberStrip .avatar-chip { width: 20px; height: 20px; }
+    .members#memberStrip .badge.tifa { color: #92400e; }
+    .members#memberStrip .badge.bbosongi { color: var(--bbosongi-accent); }
+    .members#memberStrip .badge.dot { color: #166534; }
+    .members#memberStrip .badge.jjam { color: var(--jjam-accent); }
+
     /* ---- 1. 확인 카드 스트립 (대기 중인 단건 승인 요청이 있을 때만 표시 · 0개면 숨김) ---- */
     #confirmStrip { background: var(--surface); border-bottom: 1px solid var(--border); padding: 6px 10px 3px; flex-shrink: 0; }
     #confirmStrip[hidden] { display: none !important; }
@@ -914,6 +931,15 @@
     .confirm-btn.c-reject { color: #b91c1c; border-color: #fca5a5; }
     .confirm-btn.c-hold { color: #b45309; border-color: #fcd34d; }
     .confirm-note { max-width: 720px; margin: 4px auto 0; font-size: 11.5px; color: #94a3b8; line-height: 1.3; }
+    .confirm-held { display: flex; flex-direction: column; gap: 6px; }
+    .confirm-held-toggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #fcd34d; background: #fffbeb; color: #92400e; font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; padding: 5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+    .confirm-held-toggle:active { background: #fef3c7; }
+    .confirm-held-toggle b { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .confirm-held-caret { display: inline-block; font-size: 11px; transition: transform 0.18s ease; }
+    .confirm-held-toggle[aria-expanded="true"] .confirm-held-caret { transform: rotate(180deg); }
+    .confirm-held-list { display: flex; flex-direction: column; gap: 6px; }
+    .confirm-card.is-held { background: #fffbeb; border-color: #fcd34d; }
+    .confirm-card.is-held .confirm-tag { background: #fef3c7; color: #92400e; }
 
     /* ---- 2. 프로젝트 필터 바 (가로 스크롤 · + 새 태그) ---- */
     #filterBar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 5px 10px; flex-shrink: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; }
@@ -964,6 +990,8 @@
     .msg.bbosongi .quote-name { color: #1d4ed8; }
     .msg.dot .quote-ref { background: rgba(22, 163, 74, 0.08); border-left-color: #4ade80; }
     .msg.dot .quote-name { color: #166534; }
+    .msg.jjam .quote-ref { background: rgba(225, 29, 72, 0.08); border-left-color: #fb7185; }
+    .msg.jjam .quote-name { color: #be123c; }
     .msg.summary .quote-ref { background: rgba(124, 58, 237, 0.10); border-left-color: #a78bfa; }
     .msg.summary .quote-name { color: #6d28d9; }
     .msg.ceo .quote-ref { background: rgba(255, 255, 255, 0.14); border-left-color: #94a3b8; }
@@ -981,6 +1009,7 @@
     .msg.tifa .long-body { color: inherit; }
     .msg.bbosongi .long-body { color: inherit; }
     .msg.dot .long-body { color: inherit; }
+    .msg.jjam .long-body { color: inherit; }
     .msg.summary .long-body { color: #3b0764; }
 
     /* ---- 6. 마지막 읽은 곳 구분선 + 플로팅 pill ---- */
@@ -1045,14 +1074,14 @@
     body.view-artifacts #confirmStrip, body.view-artifacts #filterBar { display: none !important; }
 
   </style>
-  <link rel="stylesheet" href="board-private.css?v=6" />
-  <link rel="stylesheet" href="artifacts-private.css?v=3" />
+  <link rel="stylesheet" href="board-private.css?v=7" />
+  <link rel="stylesheet" href="artifacts-private.css?v=4" />
 </head>
 <body>
   <header>
     <div class="title-wrap">
       <h1><img class="room-logo" src="icon.png?v=3" alt="" /><span class="title-text">Wasabi 공방</span><span class="unread-badge" id="unreadBadge"></span></h1>
-      <p>티파 · 뽀송이 · 완두콩</p>
+      <p>티파 · 뽀송이 · 완두콩 · 쨈</p>
     </div>
     <div class="header-tools">
       <button type="button" class="search-toggle" id="searchToggle" aria-label="대화 내용 검색" aria-expanded="false" onclick="toggleSearch()">🔍</button>
@@ -1063,6 +1092,14 @@
       </nav>
     </div>
   </header>
+
+  <!-- AI 멤버 얼굴 · 이름 칩 줄 (채팅 전용, 대표님 제외) -->
+  <div class="members" id="memberStrip" aria-label="공방 AI 멤버">
+    <button type="button" class="badge tifa" data-mention="티파" aria-label="티파에게 멘션 넣기"><img class="avatar-chip" src="avatar-tifa.png" alt="" />티파</button>
+    <button type="button" class="badge bbosongi" data-mention="뽀송이" aria-label="뽀송이에게 멘션 넣기"><img class="avatar-chip" src="avatar-bbosongi.png" alt="" />뽀송이</button>
+    <button type="button" class="badge dot" data-mention="완두콩" aria-label="완두콩에게 멘션 넣기"><img class="avatar-chip" src="avatar-dot.png" alt="" />완두콩</button>
+    <button type="button" class="badge jjam" data-mention="쨈" aria-label="쨈에게 멘션 넣기"><img class="avatar-chip" src="jjam.png" alt="" />쨈</button>
+  </div>
 
   <div class="search-bar" id="searchBar" role="search">
     <div class="search-bar-inner">
@@ -1325,6 +1362,7 @@
             <option value="티파">티파</option>
             <option value="뽀송이">뽀송이</option>
             <option value="완두콩">완두콩</option>
+            <option value="쨈">쨈</option>
           </select>
         </label>
       </div>
@@ -1429,8 +1467,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="board-private.js?v=7"></script>
-  <script src="artifacts-private.js?v=3"></script>
+  <script src="board-private.js?v=8"></script>
+  <script src="artifacts-private.js?v=4"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
     let currentRole = "ceo";
@@ -1671,6 +1709,23 @@
     });
     syncSendButton();
 
+    // 멤버 칩 터치 → 입력창에 @이름 멘션을 넣고 포커스 (이미 맨 앞에 있으면 중복으로 넣지 않음)
+    function insertMention(name) {
+      if (!input || !name) return;
+      const tag = "@" + name + " ";
+      if (!input.value.startsWith(tag)) input.value = tag + input.value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (err) {}
+    }
+    const memberStripEl = document.getElementById("memberStrip");
+    if (memberStripEl) {
+      memberStripEl.addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-mention]");
+        if (chip) insertMention(chip.getAttribute("data-mention"));
+      });
+    }
+
     function formatTime(ts) {
       const d = new Date(ts);
       return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
@@ -1759,6 +1814,7 @@
         if (!oldestLoadedKey || id < oldestLoadedKey) oldestLoadedKey = id;
         if (!newestLoadedKey || id > newestLoadedKey) newestLoadedKey = id;
       }
+      if (syncConfirmCacheFromMessages(data)) changed = true;
       return changed;
     }
 
@@ -1811,10 +1867,13 @@
       return SUMMARY_TEXT_PREFIXES.some((p) => text.startsWith(p));
     }
 
+    const MEMBER_NAMES = { tifa: "티파", bbosongi: "뽀송이", dot: "완두콩", jjam: "쨈" };
+    const MEMBER_AVATARS = { tifa: "avatar-tifa.png", bbosongi: "avatar-bbosongi.png", dot: "avatar-dot.png", jjam: "jjam.png" };
+
     function senderLabel(role, msg) {
       const sender = typeof msg.sender === "string" ? msg.sender.trim() : "";
       if (role === "tifa" && msg.kind === "summary" && (!sender || sender === "티파")) return "티파 · 취합";
-      return sender || (role === "tifa" ? "티파" : role);
+      return sender || MEMBER_NAMES[role] || role;
     }
 
     // ===================== 공방 리뉴얼 v2: 태그 · 접기 · 결정 · 리플 · 읽음 =====================
@@ -1913,52 +1972,204 @@
       return html;
     }
 
-    // ---- 1. 확인 카드 (단건 승인 요청 · 미결정분만 · 활성 태그로 필터) ----
+    // ---- 1. 확인 카드 (단건 승인 요청 · 미결정분 + 접힘 '보류 N' · 활성 태그로 필터) ----
+    const CONFIRM_CACHE_KEY = "wasabi_ai_room_confirm_cache_v1";
+    const CONFIRM_CACHE_MAX = 60;
+    const CONFIRM_CACHE_TEXT_MAX = 800;
+    let confirmCache = (function () {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CONFIRM_CACHE_KEY) || "{}");
+        return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+      } catch (err) { return {}; }
+    })();
+    let confirmHeldOpen = false; // '보류 N'은 기본 접힘
+
     function isConfirmable(msg) {
       if (!msg || typeof msg !== "object") return false;
       if ((msg.role || "ceo") === "ceo") return false;
       const text = String(msg.text || "").trim();
       return msg.needsApproval === true || msg.kind === "approval_request" || /^📌?\s*\[(승인 요청|컨펌 요청)/.test(text);
     }
-    function isDecided(msg) {
+    function decisionChoiceOf(msg) {
       const dec = msg && msg.decision && typeof msg.decision === "object" ? msg.decision : null;
-      return !!(dec && DECISION_LABELS[dec.choice]);
+      return dec && DECISION_LABELS[dec.choice] ? dec.choice : "";
     }
-    function computeConfirmItems() {
-      const out = [];
-      for (const [id, msg] of sortedLoadedEntries()) {
-        if (!isConfirmable(msg) || isDecided(msg)) continue;
-        if (activeTag !== "전체" && messageTags(msg).indexOf(activeTag) === -1) continue;
-        out.push({ id, msg });
+    function isDecided(msg) {
+      return !!decisionChoiceOf(msg);
+    }
+    // 확인 카드용 최소 메타만 남기는 캐시(첨부 이미지 제외). 승인/반려된 건은 캐시에서 제거한다.
+    function confirmCacheRecord(id, msg) {
+      if (!isConfirmable(msg)) return null;
+      const choice = decisionChoiceOf(msg);
+      if (choice === "approve" || choice === "reject") return null;
+      const dec = msg.decision && typeof msg.decision === "object" ? msg.decision : null;
+      return {
+        id: id,
+        role: msg.role || "",
+        sender: typeof msg.sender === "string" ? msg.sender.slice(0, 40) : "",
+        text: String(msg.text || "").slice(0, CONFIRM_CACHE_TEXT_MAX),
+        ts: Number(msg.ts) || 0,
+        tags: Array.isArray(msg.tags) ? msg.tags.filter((t) => typeof t === "string").slice(0, 8) : [],
+        kind: msg.kind || "",
+        needsApproval: msg.needsApproval === true,
+        decision: choice ? { choice: choice, by: (dec && dec.by) || "", at: (dec && dec.at) || 0 } : null
+      };
+    }
+    function saveConfirmCache() {
+      try { localStorage.setItem(CONFIRM_CACHE_KEY, JSON.stringify(confirmCache)); } catch (err) {}
+    }
+    function syncConfirmCacheFromMessages(data) {
+      let changed = false;
+      for (const [id, msg] of Object.entries(data || {})) {
+        if (!msg || typeof msg !== "object") continue;
+        const rec = confirmCacheRecord(id, msg);
+        if (!rec) {
+          if (confirmCache[id]) { delete confirmCache[id]; changed = true; }
+          continue;
+        }
+        if (JSON.stringify(confirmCache[id] || null) !== JSON.stringify(rec)) {
+          confirmCache[id] = rec;
+          changed = true;
+        }
       }
-      return out.reverse(); // 최신 요청이 위로
+      if (changed) {
+        const ids = Object.keys(confirmCache);
+        if (ids.length > CONFIRM_CACHE_MAX) {
+          ids.sort((a, b) => (confirmCache[a].ts || 0) - (confirmCache[b].ts || 0));
+          ids.slice(0, ids.length - CONFIRM_CACHE_MAX).forEach((id) => delete confirmCache[id]);
+        }
+        saveConfirmCache();
+      }
+      return changed;
+    }
+    function computeConfirmState() {
+      const pending = [];
+      const held = [];
+      const seen = new Set();
+      const consider = (id, msg) => {
+        if (seen.has(id) || !isConfirmable(msg)) return;
+        seen.add(id);
+        if (activeTag !== "전체" && messageTags(msg).indexOf(activeTag) === -1) return;
+        const choice = decisionChoiceOf(msg);
+        if (choice === "hold") held.push({ id: id, msg: msg });
+        else if (!choice) pending.push({ id: id, msg: msg });
+      };
+      for (const [id, msg] of sortedLoadedEntries()) consider(id, msg);
+      for (const [id, rec] of Object.entries(confirmCache)) {
+        if (!loadedMessages.has(id)) consider(id, rec);
+      }
+      const newerFirst = (a, b) => {
+        const ta = a.msg.ts || 0, tb = b.msg.ts || 0;
+        if (ta !== tb) return tb - ta;
+        return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+      };
+      pending.sort(newerFirst);
+      held.sort(newerFirst);
+      return { pending: pending, held: held };
+    }
+    function confirmCardHtml(id, msg, isHeld) {
+      const tag = messageTags(msg)[0] || "운영";
+      const title = summaryHeadline(msg) || snippetOf(msg);
+      const btns = (isHeld
+        ? `<button type="button" class="confirm-btn c-approve" data-confirm-choice="approve" data-confirm-id="${escAttr(id)}">승인</button>
+           <button type="button" class="confirm-btn c-reject" data-confirm-choice="reject" data-confirm-id="${escAttr(id)}">반려</button>`
+        : `<button type="button" class="confirm-btn c-approve" data-confirm-choice="approve" data-confirm-id="${escAttr(id)}">승인</button>
+           <button type="button" class="confirm-btn c-reject" data-confirm-choice="reject" data-confirm-id="${escAttr(id)}">반려</button>
+           <button type="button" class="confirm-btn c-hold" data-confirm-choice="hold" data-confirm-id="${escAttr(id)}">보류</button>`);
+      return `<div class="confirm-card${isHeld ? " is-held" : ""}">
+        <button type="button" class="confirm-main" data-confirm-jump="${escAttr(id)}" title="원문으로 이동">
+          <span class="confirm-tag">${escapeHtml(tag)}</span>
+          <span class="confirm-title">${escapeHtml(title)}</span>
+        </button>
+        <span class="confirm-btns">${btns}</span>
+      </div>`;
     }
     function renderConfirmCards() {
       const strip = document.getElementById("confirmStrip");
       const list = document.getElementById("confirmList");
       if (!strip || !list) return;
-      const items = computeConfirmItems();
-      if (!items.length) {
+      const state = computeConfirmState();
+      const pending = state.pending;
+      const held = state.held;
+      if (!held.length) confirmHeldOpen = false;
+      if (!pending.length && !held.length) {
         list.innerHTML = "";
         strip.hidden = true;
         return;
       }
-      list.innerHTML = items.map(({ id, msg }) => {
-        const tag = messageTags(msg)[0] || "운영";
-        const title = summaryHeadline(msg) || snippetOf(msg);
-        return `<div class="confirm-card">
-          <button type="button" class="confirm-main" data-confirm-jump="${escAttr(id)}" title="원문으로 이동">
-            <span class="confirm-tag">${escapeHtml(tag)}</span>
-            <span class="confirm-title">${escapeHtml(title)}</span>
-          </button>
-          <span class="confirm-btns">
-            <button type="button" class="confirm-btn c-approve" data-confirm-choice="approve" data-confirm-id="${escAttr(id)}">승인</button>
-            <button type="button" class="confirm-btn c-reject" data-confirm-choice="reject" data-confirm-id="${escAttr(id)}">반려</button>
-            <button type="button" class="confirm-btn c-hold" data-confirm-choice="hold" data-confirm-id="${escAttr(id)}">보류</button>
-          </span>
+      let html = pending.map(({ id, msg }) => confirmCardHtml(id, msg, false)).join("");
+      if (held.length) {
+        html += `<div class="confirm-held">
+          <button type="button" class="confirm-held-toggle" id="confirmHeldToggle" aria-expanded="${confirmHeldOpen ? "true" : "false"}" aria-controls="confirmHeldList" aria-label="보류 ${held.length}건 ${confirmHeldOpen ? "접기" : "펼치기"}">⏸ 보류 <b>${held.length}</b><span class="confirm-held-caret" aria-hidden="true">▾</span></button>
+          <div class="confirm-held-list" id="confirmHeldList"${confirmHeldOpen ? "" : " hidden"}>${held.map(({ id, msg }) => confirmCardHtml(id, msg, true)).join("")}</div>
         </div>`;
-      }).join("");
+      }
+      list.innerHTML = html;
       strip.hidden = false;
+    }
+    // 캐시에만 남은(최근 창 밖) 보류·미결 카드의 결정 상태를 가볍게 다시 확인한다(60초에 1번).
+    const CONFIRM_REFRESH_MS = 60000;
+    let lastConfirmDecisionSync = 0;
+    async function syncCachedDecisions() {
+      const ids = Object.keys(confirmCache).filter((id) => !loadedMessages.has(id));
+      if (!ids.length) return;
+      let changed = false;
+      for (const id of ids.slice(0, 10)) {
+        try {
+          const res = await fetch(`${DB_URL}/messages/${encodeURIComponent(id)}/decision.json`);
+          if (!res.ok) continue;
+          const dec = await res.json();
+          const cur = confirmCache[id];
+          if (!cur) continue;
+          const choice = dec && DECISION_LABELS[dec.choice] ? dec.choice : "";
+          if (choice === "approve" || choice === "reject") {
+            delete confirmCache[id];
+            changed = true;
+          } else if (choice === "hold") {
+            const nextDecision = { choice: "hold", by: (dec && dec.by) || "", at: (dec && dec.at) || 0 };
+            if (JSON.stringify(cur.decision || null) !== JSON.stringify(nextDecision)) {
+              cur.decision = nextDecision;
+              changed = true;
+            }
+          } else if (cur.decision) {
+            cur.decision = null;
+            changed = true;
+          }
+        } catch (err) {}
+      }
+      if (changed) {
+        saveConfirmCache();
+        renderConfirmCards();
+      }
+    }
+    // 최초 부팅 뒤 백그라운드 1회: 최근 100개 밖(직전 100개)에 남은 미결/보류 승인 요청을 확인해 캐시에만 담는다.
+    // 채팅 목록에는 넣지 않고, 30분 안에 이미 확인했으면 건너뛴다.
+    const PENDING_SCAN_KEY = "wasabi_ai_room_pending_scan_v1";
+    const PENDING_SCAN_MAX_AGE = 30 * 60 * 1000;
+    let pendingScanStarted = false;
+    async function scanOlderPendingOnce() {
+      if (pendingScanStarted || !oldestLoadedKey) return;
+      pendingScanStarted = true;
+      try {
+        let last = null;
+        try { last = JSON.parse(localStorage.getItem(PENDING_SCAN_KEY) || "null"); } catch (err) {}
+        if (last && Date.now() - (last.at || 0) < PENDING_SCAN_MAX_AGE) return;
+        const anchor = oldestLoadedKey;
+        const res = await fetch(`${DB_URL}/messages.json?orderBy=%22%24key%22&endAt=%22${encodeURIComponent(anchor)}%22&limitToLast=101`);
+        if (!res.ok) return;
+        const data = (await res.json()) || {};
+        const older = {};
+        for (const [id, msg] of Object.entries(data)) {
+          if (id === anchor || loadedMessages.has(id)) continue;
+          older[id] = msg;
+        }
+        const cached = syncConfirmCacheFromMessages(older);
+        try { localStorage.setItem(PENDING_SCAN_KEY, JSON.stringify({ anchor: anchor, at: Date.now() })); } catch (err) {}
+        if (cached) renderConfirmCards();
+      } catch (err) {
+        pendingScanStarted = false;
+        console.error(err);
+      }
     }
 
     // ---- 2. 프로젝트 필터 + 새 태그(로컬 저장) ----
@@ -2059,12 +2270,26 @@
       if (!id) return null;
       return document.querySelector(`#chatList .msg[data-msgid="${CSS.escape(String(id))}"]`);
     }
-    function jumpToMessage(id) {
+    async function jumpToMessage(id) {
       if (!id) return;
       if (typeof currentView !== "undefined" && currentView !== "chat" && typeof switchView === "function") {
         switchView("chat");
       }
       let el = findMsgEl(id);
+      if (!el && !loadedMessages.has(id) && confirmCache[id]) {
+        try {
+          const res = await fetch(`${DB_URL}/messages/${encodeURIComponent(id)}.json`);
+          if (res.ok) {
+            const msg = await res.json();
+            if (msg && typeof msg === "object") {
+              loadedMessages.set(id, msg);
+              syncConfirmCacheFromMessages({ [id]: msg });
+              renderMessages();
+            }
+          }
+        } catch (err) { console.error(err); }
+        el = findMsgEl(id);
+      }
       if (!el) {
         showAttachToast("원문이 지금 불러온 대화에 없어요 — '이전 대화 더 보기' 후 확인해 주세요");
         return;
@@ -2086,7 +2311,8 @@
     // ---- 4. 결정 저장 (확인 카드의 승인/반려/보류 → messages/{id}/decision.json PUT) ----
     async function handleDecision(msgId, choice) {
       if (!msgId || !choice) return;
-      const msg = loadedMessages.get(msgId);
+      const loadedMsg = loadedMessages.get(msgId);
+      const msg = loadedMsg || confirmCache[msgId];
       const label = DECISION_LABELS[choice];
       if (!msg || !label) return;
       const who = currentName || "완섭님";
@@ -2103,7 +2329,11 @@
           body: JSON.stringify(nextDec)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        loadedMessages.set(msgId, Object.assign({}, msg, { decision: nextDec }));
+        const next = Object.assign({}, msg, { decision: nextDec });
+        if (loadedMsg) loadedMessages.set(msgId, next);
+        const rec = confirmCacheRecord(msgId, next);
+        if (rec) confirmCache[msgId] = rec; else delete confirmCache[msgId];
+        saveConfirmCache();
         renderConfirmCards();
         showAttachToast(label.toast);
       } catch (err) {
@@ -2145,6 +2375,12 @@
         const choiceBtn = e.target.closest("[data-confirm-choice]");
         if (choiceBtn) {
           handleDecision(choiceBtn.getAttribute("data-confirm-id"), choiceBtn.getAttribute("data-confirm-choice"));
+          return;
+        }
+        const heldToggle = e.target.closest("#confirmHeldToggle");
+        if (heldToggle) {
+          confirmHeldOpen = !confirmHeldOpen;
+          renderConfirmCards();
           return;
         }
         const jump = e.target.closest("[data-confirm-jump]");
@@ -2283,12 +2519,8 @@
         div.setAttribute("data-who", senderLabel(role, msg));
         const icon = role === "ceo"
           ? "👑"
-          : role === "tifa"
-          ? `<img class="avatar-meta" src="avatar-tifa.png" alt="" />`
-          : role === "bbosongi"
-          ? `<img class="avatar-meta" src="avatar-bbosongi.png" alt="" />`
-          : role === "dot"
-          ? `<img class="avatar-meta" src="avatar-dot.png" alt="" />`
+          : MEMBER_AVATARS[role]
+          ? `<img class="avatar-meta" src="${MEMBER_AVATARS[role]}" alt="" />`
           : "📌";
         const isCeo = role === "ceo";
         const isEditing = isCeo && !!editState && editState.id === msgId;
@@ -2492,6 +2724,9 @@
         mergeLoadedMessages(data);
         hasMoreOlder = received >= INITIAL_LOAD_LIMIT;
         renderMessages();
+        scanOlderPendingOnce();
+        lastConfirmDecisionSync = Date.now();
+        syncCachedDecisions();
       } catch (err) {
         console.error(err);
         initialLoadStarted = false;
@@ -2532,6 +2767,14 @@
                 removed = true;
               }
             }
+            let cacheRemoved = false;
+            for (const id of Object.keys(confirmCache)) {
+              if (!Object.prototype.hasOwnProperty.call(keyMap, id)) {
+                delete confirmCache[id];
+                cacheRemoved = true;
+              }
+            }
+            if (cacheRemoved) saveConfirmCache();
             if (removed) {
               refreshLoadedKeyBounds();
               changed = true;
@@ -2539,6 +2782,10 @@
           }
         }
         if (changed) renderMessages();
+        if (Date.now() - lastConfirmDecisionSync > CONFIRM_REFRESH_MS) {
+          lastConfirmDecisionSync = Date.now();
+          syncCachedDecisions();
+        }
       } catch (err) {
         console.error(err);
       }
