@@ -74,6 +74,20 @@ body.view-artifacts .attach-toast { display: none !important; }
   line-height: 1.45; word-break: break-word;
 }
 .art-check-label { color: var(--sub); font-weight: 700; margin-right: 2px; }
+/* 스포 주의 · 검토 포인트: 기본 접힘 details */
+details.art-check { padding: 0; overflow: hidden; }
+details.art-check > summary {
+  list-style: none; cursor: pointer; padding: 7px 9px; font-size: 14px; font-weight: 800;
+  color: #92400e; background: #fef3c7; -webkit-tap-highlight-color: transparent;
+}
+details.art-check > summary::-webkit-details-marker { display: none; }
+details.art-check > summary::before { content: "▸ "; }
+details.art-check[open] > summary::before { content: "▾ "; }
+details.art-check[open] > summary { border-bottom: 1px solid #e2e8f0; }
+.art-check-body {
+  padding: 7px 9px; font-size: 16px; font-weight: 700; color: #1e293b;
+  line-height: 1.45; word-break: break-word; white-space: pre-wrap;
+}
 
 /* ---------- 링크(미리보기 · 열기 · 다운로드) ---------- */
 .art-links { display: flex; flex-direction: column; gap: 6px; }

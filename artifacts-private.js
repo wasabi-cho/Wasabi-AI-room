@@ -156,14 +156,28 @@
       '</div>';
   }
 
+  // 게임 스포일러·정답이 섞인 검토 포인트는 기본 접힘 <details>로 숨긴다
+  function isSpoilerCheckPoint(c) {
+    var cp = String(c.checkPoint || "");
+    if (!cp.trim()) return false;
+    var all = cp + " " + String(c.title || "") + " " + String(c.desc || "") + " " + String(c.statusDetail || "");
+    if (/(마지막\s*택배|last[- ]?parcel|추리|미스터리|방탈출|퍼즐|퀴즈|스릴러|게임)/i.test(all)) return true;
+    if (/(스포|정답|범인|결말|엔딩|반전|트릭|히든|정체|암호|비밀번호|비번|해답|답안)/i.test(cp)) return true;
+    return false;
+  }
+
   function cardHtml(c) {
     var st = stageOf(c);
     var icon = c.icon ? escHtml(String(c.icon)) : "📦";
     var title = escHtml(String(c.title || "(제목 없음)"));
     var detail = c.statusDetail ? '<span class="art-status-detail">' + escHtml(String(c.statusDetail)) + '</span>' : "";
-    var checkPoint = c.checkPoint
-      ? '<p class="art-check"><span class="art-check-label">🔎 검토 포인트</span> ' + escHtml(String(c.checkPoint)) + '</p>'
-      : "";
+    var checkPoint = "";
+    if (c.checkPoint) {
+      var cpHtml = escHtml(String(c.checkPoint));
+      checkPoint = isSpoilerCheckPoint(c)
+        ? '<details class="art-check art-spoiler"><summary>스포 주의 · 검토 포인트</summary><div class="art-check-body">' + cpHtml + '</div></details>'
+        : '<p class="art-check"><span class="art-check-label">🔎 검토 포인트</span> ' + cpHtml + '</p>';
+    }
     var desc = c.desc ? '<p class="art-desc">' + escHtml(String(c.desc)) + '</p>' : "";
     var links = (Array.isArray(c.links) ? c.links : []).map(linkRowHtml).join("");
     var linksHtml = links ? '<div class="art-links">' + links + '</div>' : "";

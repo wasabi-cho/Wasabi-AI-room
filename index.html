@@ -899,29 +899,21 @@
       .room-tab { font-size: 13px; padding: 5px 10px; }
     }
 
-    /* ---- 1. 대표님이 볼 것 바 ---- */
-    #ceoBar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1px 10px 2px; flex-shrink: 0; }
-    .ceo-bar-head, .ceo-rows { max-width: 720px; margin-left: auto; margin-right: auto; width: 100%; }
-    .ceo-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; }
-    .ceo-bar-title { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 800; color: #1e293b; letter-spacing: -0.2px; white-space: nowrap; min-width: 0; flex: 1 1 auto; overflow: hidden; }
-    .ceo-bar-title .spark { font-size: 15px; line-height: 1; }
-    .count-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #ede9fe; color: #6d28d9; font-size: 13px; font-weight: 800; }
-    .ceo-mini { font-size: 13px; font-weight: 700; color: #6b7684; margin-left: 2px; display: none; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-    #ceoBar.collapsed .ceo-mini { display: inline; }
-    .bar-toggle { border: 1px solid var(--border); background: #fff; color: #475569; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; cursor: pointer; font-family: inherit; white-space: nowrap; flex-shrink: 0; min-height: 28px; }
-    .bar-toggle:active { background: #f1f5f9; }
-    .ceo-rows { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; }
-    #ceoBar.collapsed .ceo-rows { display: none; }
-    .ceo-row { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; text-align: left; background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 4px 8px; cursor: pointer; font-family: inherit; line-height: 1.25; transition: background 0.12s ease; min-height: 34px; }
-    .ceo-row:active { background: #eef2ff; }
-    .ceo-row.empty, .ceo-row:disabled { cursor: default; opacity: 0.88; }
-    .ceo-row.empty .row-arrow { visibility: hidden; }
-    .row-chip { flex-shrink: 0; font-size: 12.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
-    .chip-approve { background: #ede9fe; color: #6d28d9; }
-    .chip-blocked { background: #fef3c7; color: #b45309; }
-    .chip-money { background: #dcfce7; color: #15803d; }
-    .row-text { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .row-arrow { flex-shrink: 0; color: #94a3b8; font-size: 16px; font-weight: 700; line-height: 1; }
+    /* ---- 1. 확인 카드 스트립 (대기 중인 단건 승인 요청이 있을 때만 표시 · 0개면 숨김) ---- */
+    #confirmStrip { background: var(--surface); border-bottom: 1px solid var(--border); padding: 6px 10px 3px; flex-shrink: 0; }
+    #confirmStrip[hidden] { display: none !important; }
+    .confirm-list { display: flex; flex-direction: column; gap: 6px; max-width: 720px; margin: 0 auto; }
+    .confirm-card { display: flex; align-items: center; gap: 7px; background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 12px; padding: 6px 7px 6px 9px; min-width: 0; }
+    .confirm-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; background: none; border: none; padding: 0; font-family: inherit; text-align: left; cursor: pointer; }
+    .confirm-tag { font-size: 12px; font-weight: 800; color: #6d28d9; background: #ede9fe; border-radius: 6px; padding: 1px 6px; line-height: 1.3; }
+    .confirm-title { display: block; width: 100%; font-size: 15px; font-weight: 700; color: #1e293b; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .confirm-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .confirm-btn { border: 1px solid var(--border); background: #fff; border-radius: 9px; padding: 8px 9px; font-family: inherit; font-size: 14.5px; font-weight: 800; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+    .confirm-btn:active { transform: scale(0.96); }
+    .confirm-btn.c-approve { color: #15803d; border-color: #86efac; }
+    .confirm-btn.c-reject { color: #b91c1c; border-color: #fca5a5; }
+    .confirm-btn.c-hold { color: #b45309; border-color: #fcd34d; }
+    .confirm-note { max-width: 720px; margin: 4px auto 0; font-size: 11.5px; color: #94a3b8; line-height: 1.3; }
 
     /* ---- 2. 프로젝트 필터 바 (가로 스크롤 · + 새 태그) ---- */
     #filterBar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 5px 10px; flex-shrink: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; }
@@ -979,50 +971,17 @@
     .msg.ceo .quote-snippet { color: #cbd5e1; }
     .msg.replying .bubble { box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.4); }
 
-    /* ---- 5. 긴 글 4줄 접기 ---- */
+    /* ---- 5. 긴 글 표시 (접기 없이 항상 전체 표시) ---- */
     .long-title { font-size: 18px; font-weight: 800; line-height: 1.4; letter-spacing: -0.2px; word-break: break-word; }
     .long-conclusion { margin-top: 4px; font-size: 16px; line-height: 1.42; font-weight: 700; background: rgba(255, 255, 255, 0.68); border: 1px solid rgba(124, 58, 237, 0.22); border-radius: 8px; padding: 4px 8px; color: #4c1d95; }
     .concl-tag { display: inline-block; font-size: 12px; font-weight: 800; background: #7c3aed; color: #fff; border-radius: 4px; padding: 1px 5px; margin-right: 5px; vertical-align: 1px; }
-    .long-body { margin-top: 5px; font-size: 16px; line-height: 1.5; position: relative; overflow: hidden; transition: max-height 0.22s ease; color: #3b0764; --fold-fade: #f3e8ff; }
+    .long-body { margin-top: 5px; font-size: 16px; line-height: 1.5; color: #3b0764; }
     .long-body .msg-text { display: inline; }
-    .long-body.foldable:not(.expanded) { max-height: 6em; }
-    .long-body::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28px; background: linear-gradient(rgba(255, 255, 255, 0), var(--fold-fade) 92%); pointer-events: none; opacity: 0; transition: opacity 0.18s ease; }
-    .long-body.foldable:not(.expanded)::after { opacity: 1; }
-    .long-body.expanded::after { opacity: 0; }
-    .msg.ceo .long-body { --fold-fade: #1e293b; color: inherit; }
-    .msg.tifa .long-body { --fold-fade: #fef3c7; color: inherit; }
-    .msg.bbosongi .long-body { --fold-fade: #eff6ff; color: inherit; }
-    .msg.dot .long-body { --fold-fade: #dcfce7; color: inherit; }
+    .msg.ceo .long-body { color: inherit; }
+    .msg.tifa .long-body { color: inherit; }
+    .msg.bbosongi .long-body { color: inherit; }
+    .msg.dot .long-body { color: inherit; }
     .msg.summary .long-body { color: #3b0764; }
-    .more-btn { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; border: 1px solid rgba(124, 58, 237, 0.3); background: rgba(255, 255, 255, 0.72); color: #6d28d9; font-family: inherit; font-size: 14px; font-weight: 700; padding: 3px 11px; border-radius: 999px; cursor: pointer; line-height: 1.25; }
-    .more-btn:active { background: #ede9fe; }
-    .msg.ceo .more-btn { background: rgba(255, 255, 255, 0.16); color: #e2e8f0; border-color: rgba(255, 255, 255, 0.28); }
-    .msg.tifa .more-btn, .msg.bbosongi .more-btn, .msg.dot .more-btn { background: rgba(255, 255, 255, 0.8); color: #475569; border-color: rgba(15, 23, 42, 0.12); }
-
-    /* ---- 4. 말풍선 안 결정 버튼 ---- */
-    .decision-panel { margin-top: 6px; padding: 6px 6px 5px; background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(124, 58, 237, 0.22); border-radius: 10px; }
-    .decision-label { font-size: 12px; font-weight: 800; color: #7c3aed; letter-spacing: 0.1px; margin-bottom: 4px; }
-    .decision-btns { display: flex; gap: 4px; flex-wrap: wrap; }
-    .dec-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 7px 3px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; line-height: 1.2; transition: transform 0.08s ease, background 0.15s ease; }
-    .dec-btn:active { transform: scale(0.96); }
-    .dec-approve { color: #15803d; border-color: #86efac; }
-    .dec-reject { color: #b91c1c; border-color: #fca5a5; }
-    .dec-hold { color: #b45309; border-color: #fcd34d; }
-    .dec-check { color: #1d4ed8; border-color: #93c5fd; }
-    .dec-approve.active { background: #16a34a; border-color: #16a34a; color: #fff; }
-    .dec-reject.active { background: #dc2626; border-color: #dc2626; color: #fff; }
-    .dec-hold.active { background: #d97706; border-color: #d97706; color: #fff; }
-    .dec-check.active { background: #2563eb; border-color: #2563eb; color: #fff; }
-    .decision-status { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .decision-status:not(:empty) { margin-top: 5px; }
-    .status-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; }
-    .st-approve { background: #dcfce7; color: #15803d; border-color: #86efac; }
-    .st-reject { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
-    .st-hold { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
-    .st-check { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
-    .status-who { font-size: 13px; color: #4b5563; font-weight: 600; }
-    .decision-history { flex-basis: 100%; font-size: 12px; color: #6b7280; font-weight: 600; }
-    .decision-hint { margin-top: 4px; font-size: 12px; color: #6b7280; line-height: 1.4; }
 
     /* ---- 6. 마지막 읽은 곳 구분선 + 플로팅 pill ---- */
     .unread-divider { display: flex; align-items: center; gap: 7px; margin: 2px 0; flex-shrink: 0; scroll-margin-top: 8px; font-size: 12.5px; font-weight: 800; color: #dc2626; }
@@ -1082,12 +1041,12 @@
     .search-count { font-size: 12.5px; }
 
     /* 보드·산출물 탭에서는 채팅 전용 바 숨김 */
-    body.view-board #ceoBar, body.view-board #filterBar,
-    body.view-artifacts #ceoBar, body.view-artifacts #filterBar { display: none !important; }
+    body.view-board #confirmStrip, body.view-board #filterBar,
+    body.view-artifacts #confirmStrip, body.view-artifacts #filterBar { display: none !important; }
 
   </style>
-  <link rel="stylesheet" href="board-private.css?v=5" />
-  <link rel="stylesheet" href="artifacts-private.css?v=2" />
+  <link rel="stylesheet" href="board-private.css?v=6" />
+  <link rel="stylesheet" href="artifacts-private.css?v=3" />
 </head>
 <body>
   <header>
@@ -1116,20 +1075,7 @@
     <div class="search-scope" id="searchScope" hidden></div>
   </div>
 
-  <!-- 1. 맨 위 '대표님이 볼 것' 바 (실제 대화·수익 상태에서만 계산) -->
-  <section class="ceo-bar" id="ceoBar" aria-label="대표님이 볼 것">
-    <div class="ceo-bar-head">
-      <div class="ceo-bar-title">
-        <span class="spark" aria-hidden="true">✨</span>대표님이 볼 것
-        <span class="count-badge" id="ceoCount">0</span>
-        <span class="ceo-mini" id="ceoMini">승인 0 · 막힘 0 · 수익 0원</span>
-      </div>
-      <button type="button" class="bar-toggle" id="ceoBarToggle" aria-expanded="true" aria-controls="ceoBarRows">접기 ▴</button>
-    </div>
-    <div class="ceo-rows" id="ceoBarRows"></div>
-  </section>
-
-  <!-- 2. 무한 확장 프로젝트 필터 바 -->
+  <!-- 1. 무한 확장 프로젝트 필터 바 -->
   <nav class="filter-bar" id="filterBar" aria-label="프로젝트 필터">
     <div class="filter-scroll" id="filterScroll"></div>
     <form class="tag-add-form" id="tagAddForm" hidden>
@@ -1138,6 +1084,12 @@
       <button type="button" class="tag-cancel-btn" id="tagCancelBtn">취소</button>
     </form>
   </nav>
+
+  <!-- 2. 확인 카드 스트립: 대기 중인 단건 승인 요청이 있을 때만 표시 (0개면 숨김) -->
+  <section class="confirm-strip" id="confirmStrip" aria-label="확인 대기" hidden>
+    <div class="confirm-list" id="confirmList"></div>
+    <p class="confirm-note">결제·공개 최종 승인은 대표님 직접 말씀 기준</p>
+  </section>
 
   <section id="boardView" aria-label="프로젝트 보드">
     <div class="board-wrap">
@@ -1478,7 +1430,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="board-private.js?v=7"></script>
-  <script src="artifacts-private.js?v=2"></script>
+  <script src="artifacts-private.js?v=3"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
     let currentRole = "ceo";
@@ -1869,10 +1821,9 @@
     const DEFAULT_TAGS = ["게임", "책", "완짜랩", "운영"];
     const CUSTOM_TAGS_KEY = "wasabi_ai_room_custom_tags_v1";
     const DECISION_LABELS = {
-      approve: { badge: "✅ 승인됨", short: "승인", cls: "st-approve", btnCls: "dec-approve", toast: "승인됨으로 기록했어요 — 다시 누르면 변경/취소" },
-      reject: { badge: "❌ 반려됨", short: "반려", cls: "st-reject", btnCls: "dec-reject", toast: "반려됨으로 기록했어요 — 다시 누르면 변경/취소" },
-      hold: { badge: "⏸ 보류됨", short: "보류", cls: "st-hold", btnCls: "dec-hold", toast: "보류됨으로 기록했어요 — 다시 누르면 변경/취소" },
-      check: { badge: "👁 확인됨", short: "확인", cls: "st-check", btnCls: "dec-check", toast: "확인으로 표시했어요 (승인/반려/보류 결정은 그대로 유지돼요)" }
+      approve: { badge: "✅ 승인됨", short: "승인", toast: "승인됨으로 기록했어요" },
+      reject: { badge: "❌ 반려됨", short: "반려", toast: "반려됨으로 기록했어요" },
+      hold: { badge: "⏸ 보류됨", short: "보류", toast: "보류됨으로 기록했어요" }
     };
     let customTags = (function () {
       try {
@@ -1882,7 +1833,6 @@
     })();
     let activeTag = "전체";
     let replyTarget = null; // { id, sender, snippet, parentTags }
-    const expandedIds = new Set();
     let revWeek = 0; // 비공개 DB /revenue/summary.week (로그인 시 갱신, 비로그인이면 0원 기준)
 
     function escAttr(s) {
@@ -1920,7 +1870,7 @@
       return head.length > 110 ? head.slice(0, 110) + "…" : head;
     }
 
-    // 제목(📌 첫 줄) · 결론 callout · 본문 분리 (본문만 4줄 접기)
+    // 제목(📌 첫 줄) · 결론 callout · 본문 분리 (본문은 접지 않고 전체 표시)
     function splitMessageContent(text) {
       const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
       let i = 0;
@@ -1952,139 +1902,63 @@
       </button>`;
     }
 
-    function messageContentHtml(msg, msgId) {
+    function messageContentHtml(msg) {
       const { title, conclusion, body } = splitMessageContent(msg.text || "");
-      const isOpen = expandedIds.has(msgId);
       let html = "";
       if (title) html += `<div class="long-title">${escapeHtml(title)}</div>`;
       if (conclusion) html += `<div class="long-conclusion"><span class="concl-tag">결론</span>${escapeHtml(conclusion)}</div>`;
       if (body) {
-        html += `<div class="long-body ${isOpen ? "expanded" : ""}" data-bodyfor="${escAttr(msgId)}"><span class="msg-text">${escapeHtml(body)}</span></div>`;
-        html += `<button type="button" class="more-btn" data-more="${escAttr(msgId)}" aria-expanded="${isOpen ? "true" : "false"}" hidden>${isOpen ? "접기 ▴" : "더 보기 ▾"}</button>`;
+        html += `<div class="long-body"><span class="msg-text">${escapeHtml(body)}</span></div>`;
       }
       return html;
     }
 
-    function decisionStatusHtml(msg) {
+    // ---- 1. 확인 카드 (단건 승인 요청 · 미결정분만 · 활성 태그로 필터) ----
+    function isConfirmable(msg) {
+      if (!msg || typeof msg !== "object") return false;
+      if ((msg.role || "ceo") === "ceo") return false;
+      const text = String(msg.text || "").trim();
+      return msg.needsApproval === true || msg.kind === "approval_request" || /^📌?\s*\[(승인 요청|컨펌 요청)/.test(text);
+    }
+    function isDecided(msg) {
       const dec = msg && msg.decision && typeof msg.decision === "object" ? msg.decision : null;
-      const ack = msg && msg.ack && typeof msg.ack === "object" ? msg.ack : null;
-      let html = "";
-      if (dec && DECISION_LABELS[dec.choice]) {
-        const m = DECISION_LABELS[dec.choice];
-        html += `<span class="status-badge ${m.cls}">${m.badge}</span><span class="status-who">${escapeHtml(dec.by || "완섭님")} · ${fmtHHMM(dec.at)} ${m.short}됨</span>`;
-      }
-      if (ack && ack.choice === "check") {
-        html += `<span class="status-badge st-check">👁 확인됨</span><span class="status-who">${escapeHtml(ack.by || "완섭님")} · ${fmtHHMM(ack.at)} 확인됨</span>`;
-      }
-      if (dec && DECISION_LABELS[dec.choice] && Array.isArray(dec.history) && dec.history.length >= 2) {
-        const recent = dec.history.slice(-3).map((h) => {
-          const hh = h && DECISION_LABELS[h.choice];
-          return hh ? `${hh.short} ${fmtHHMM(h.at)}` : "";
-        }).filter(Boolean).join(" → ");
-        if (recent) html += `<span class="decision-history">최근: ${escapeHtml(recent)}</span>`;
-      }
-      return html;
+      return !!(dec && DECISION_LABELS[dec.choice]);
     }
-
-    function decisionPanelHtml(msg) {
-      const dec = msg && msg.decision && typeof msg.decision === "object" ? msg.decision : {};
-      const ack = msg && msg.ack && typeof msg.ack === "object" ? msg.ack : null;
-      const cur = DECISION_LABELS[dec.choice] ? dec.choice : "";
-      const checkActive = !!(ack && ack.choice === "check");
-      const btn = (c) => `<button type="button" class="dec-btn ${DECISION_LABELS[c].btnCls} ${c === cur ? "active" : ""}" data-choice="${c}" aria-pressed="${c === cur ? "true" : "false"}">${c === "approve" ? "✅ 승인" : c === "reject" ? "❌ 반려" : "⏸ 보류"}</button>`;
-      const checkBtn = `<button type="button" class="dec-btn dec-check ${checkActive ? "active" : ""}" data-choice="check" aria-pressed="${checkActive ? "true" : "false"}">👁 확인</button>`;
-      return `<div class="decision-panel" data-choice="${cur}" data-ack="${checkActive ? "1" : "0"}">
-        <div class="decision-label">대표님 결정</div>
-        <div class="decision-btns">${btn("approve")}${btn("reject")}${btn("hold")}${checkBtn}</div>
-        <div class="decision-status" aria-live="polite">${decisionStatusHtml(msg)}</div>
-        <div class="decision-hint">결제·외부 게시 같은 최종 실행은 대표님 최종 확인 후에 진행돼요</div>
-      </div>`;
-    }
-
-    // ---- 1. 대표님이 볼 것 (실제 대화·수익 상태에서만 계산, 가짜 항목 0) ----
-    function getBlockedCue(msg) {
-      if (!msg || typeof msg !== "object") return "";
-      if ((msg.role || "ceo") === "ceo") return "";
-      if (msg.decision && DECISION_LABELS[msg.decision.choice]) return "";
-      const text = String(msg.text || "");
-      if (msg.blocked === true) {
-        return String(msg.blockedText || text.split("\n")[0] || "막힌 일").trim().slice(0, 60);
+    function computeConfirmItems() {
+      const out = [];
+      for (const [id, msg] of sortedLoadedEntries()) {
+        if (!isConfirmable(msg) || isDecided(msg)) continue;
+        if (activeTag !== "전체" && messageTags(msg).indexOf(activeTag) === -1) continue;
+        out.push({ id, msg });
       }
-      const patterns = [
-        /(?:대표님\s*)?실폰\s*확인[^\n]{0,14}?(?:대기|필요|남았|남음)/,
-        /대표님[^\n]{0,18}?(?:확인|검토|결정)[^\n]{0,8}?대기/,
-        /(?:대표님\s*)?확인만\s*대기/,
-        /\bblocked\b/i
-      ];
-      for (const line of text.split("\n")) {
-        for (const re of patterns) {
-          if (!re.test(line)) continue;
-          let cue = line
-            .replace(/^\s*(?:[-•·*]|\d+\.)\s*/, "")
-            .replace(/https?:\/\/\S+/g, "")
-            .replace(/[*_`]/g, "")
-            .replace(/\s+/g, " ")
-            .replace(/[:：]\s*$/, "")
-            .trim();
-          if (!cue) cue = "대표님 확인 대기";
-          if (cue.length > 48) cue = cue.slice(0, 48) + "…";
-          return cue;
-        }
-      }
-      return "";
+      return out.reverse(); // 최신 요청이 위로
     }
-
-    function computeCeoState() {
-      const entries = sortedLoadedEntries();
-      const approvals = [];
-      const blocked = [];
-      let revSourceId = null;
-      for (let i = entries.length - 1; i >= 0; i--) {
-        const [id, msg] = entries[i];
-        const role = msg.role || "ceo";
-        if (role === "ceo") continue;
-        if (revSourceId === null && /수익|매출|정산|실수령/.test(String(msg.text || "").split("\n")[0] || "")) revSourceId = id;
-        if (isSummaryMessage(role, msg)) {
-          const ch = msg.decision && msg.decision.choice;
-          if (ch !== "approve" && ch !== "reject" && ch !== "hold") {
-            approvals.push({ id, title: summaryHeadline(msg), ts: msg.ts || 0 });
-          }
-        }
-        const cue = getBlockedCue(msg);
-        if (cue) blocked.push({ id, text: cue, ts: msg.ts || 0 });
+    function renderConfirmCards() {
+      const strip = document.getElementById("confirmStrip");
+      const list = document.getElementById("confirmList");
+      if (!strip || !list) return;
+      const items = computeConfirmItems();
+      if (!items.length) {
+        list.innerHTML = "";
+        strip.hidden = true;
+        return;
       }
-      approvals.sort((a, b) => b.ts - a.ts);
-      blocked.sort((a, b) => b.ts - a.ts);
-      const week = Number(revWeek) || 0;
-      return { approvals, blocked, week, hasRev: week > 0, revSourceId };
-    }
-
-    function renderCeoBar() {
-      const rowsEl = document.getElementById("ceoBarRows");
-      const badge = document.getElementById("ceoCount");
-      const mini = document.getElementById("ceoMini");
-      if (!rowsEl) return;
-      const st = computeCeoState();
-      const revCount = st.hasRev ? 1 : 0;
-      const total = st.approvals.length + st.blocked.length + revCount;
-      if (badge) badge.textContent = String(total);
-      if (mini) mini.textContent = `승인 ${st.approvals.length} · 막힘 ${st.blocked.length} · 수익 ${st.hasRev ? fmtWonShort(st.week) : "0원"}`;
-      const row = (cls, chipText, text, targetId, isEmpty) => {
-        const targetAttr = targetId ? ` data-target="${escAttr(targetId)}"` : "";
-        const disabledAttr = targetId ? "" : " disabled";
-        return `<button type="button" class="ceo-row${isEmpty ? " empty" : ""}"${targetAttr}${disabledAttr} title="${escAttr(text)}">
-          <span class="row-chip ${cls}">${escapeHtml(chipText)}</span>
-          <span class="row-text">${escapeHtml(text)}</span>
-          <span class="row-arrow" aria-hidden="true">›</span>
-        </button>`;
-      };
-      const ap = st.approvals[0];
-      const bl = st.blocked[0];
-      const revText = st.hasRev ? `이번 주 ${fmtWonShort(st.week)} 확정` : "이번 주 0원 · 확정 매출 없음";
-      rowsEl.innerHTML =
-        row("chip-approve", `승인 대기 ${st.approvals.length}`, ap ? ap.title : "승인 기다리는 글 없음", ap ? ap.id : null, !ap) +
-        row("chip-blocked", `막힌 일 ${st.blocked.length}`, bl ? bl.text : "막힌 일 없음", bl ? bl.id : null, !bl) +
-        row("chip-money", `확정 수익 ${revCount}`, revText, st.revSourceId, !st.revSourceId);
+      list.innerHTML = items.map(({ id, msg }) => {
+        const tag = messageTags(msg)[0] || "운영";
+        const title = summaryHeadline(msg) || snippetOf(msg);
+        return `<div class="confirm-card">
+          <button type="button" class="confirm-main" data-confirm-jump="${escAttr(id)}" title="원문으로 이동">
+            <span class="confirm-tag">${escapeHtml(tag)}</span>
+            <span class="confirm-title">${escapeHtml(title)}</span>
+          </button>
+          <span class="confirm-btns">
+            <button type="button" class="confirm-btn c-approve" data-confirm-choice="approve" data-confirm-id="${escAttr(id)}">승인</button>
+            <button type="button" class="confirm-btn c-reject" data-confirm-choice="reject" data-confirm-id="${escAttr(id)}">반려</button>
+            <button type="button" class="confirm-btn c-hold" data-confirm-choice="hold" data-confirm-id="${escAttr(id)}">보류</button>
+          </span>
+        </div>`;
+      }).join("");
+      strip.hidden = false;
     }
 
     // ---- 2. 프로젝트 필터 + 새 태그(로컬 저장) ----
@@ -2127,6 +2001,7 @@
         c.setAttribute("aria-pressed", String(on));
       });
       refreshFilterDom();
+      renderConfirmCards();
       const list = document.getElementById("chatList");
       if (list) list.scrollTop = 0;
       updateLastReadVisibility();
@@ -2208,61 +2083,7 @@
       clearTimeout(el._flashT);
       el._flashT = setTimeout(() => el.classList.remove("jump-flash"), 2200);
     }
-    function toggleMore(msgId) {
-      if (!msgId) return;
-      const bodyEl = document.querySelector(`#chatList .long-body[data-bodyfor="${CSS.escape(String(msgId))}"]`);
-      if (!bodyEl) return;
-      const btn = document.querySelector(`#chatList .more-btn[data-more="${CSS.escape(String(msgId))}"]`);
-      if (expandedIds.has(msgId)) {
-        expandedIds.delete(msgId);
-        bodyEl.classList.remove("expanded");
-        if (btn) { btn.textContent = "더 보기 ▾"; btn.setAttribute("aria-expanded", "false"); }
-        const m = bodyEl.closest(".msg");
-        if (m) m.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      } else {
-        expandedIds.add(msgId);
-        bodyEl.classList.add("expanded");
-        if (btn) { btn.textContent = "접기 ▴"; btn.setAttribute("aria-expanded", "true"); }
-      }
-    }
-    function measureFoldables() {
-      const list = document.getElementById("chatList");
-      if (!list || !list.offsetParent) return; // 숨겨진 탭은 보일 때 다시 측정
-      list.querySelectorAll(".long-body").forEach((bodyEl) => {
-        const id = bodyEl.getAttribute("data-bodyfor");
-        const btn = list.querySelector(`.more-btn[data-more="${CSS.escape(String(id))}"]`);
-        if (!btn) return;
-        const cs = getComputedStyle(bodyEl);
-        const lh = parseFloat(cs.lineHeight) || 24;
-        const fold = bodyEl.scrollHeight > lh * 4 + 4;
-        bodyEl.classList.toggle("foldable", fold);
-        if (!fold) {
-          bodyEl.classList.remove("expanded");
-          expandedIds.delete(id);
-          btn.hidden = true;
-          btn.textContent = "더 보기 ▾";
-          btn.setAttribute("aria-expanded", "false");
-        } else {
-          btn.hidden = false;
-          const open = expandedIds.has(id);
-          bodyEl.classList.toggle("expanded", open);
-          btn.textContent = open ? "접기 ▴" : "더 보기 ▾";
-          btn.setAttribute("aria-expanded", String(open));
-        }
-      });
-    }
-
-    // ---- 4. 결정 저장 (확인=읽음은 결정을 덮어쓰지 않음) ----
-    function refreshDecisionDom(msgId) {
-      const el = findMsgEl(msgId);
-      const msg = loadedMessages.get(msgId);
-      if (!el || !msg) return;
-      const panel = el.querySelector(".decision-panel");
-      if (!panel) return;
-      const wrap = document.createElement("div");
-      wrap.innerHTML = decisionPanelHtml(msg);
-      if (wrap.firstElementChild) panel.replaceWith(wrap.firstElementChild);
-    }
+    // ---- 4. 결정 저장 (확인 카드의 승인/반려/보류 → messages/{id}/decision.json PUT) ----
     async function handleDecision(msgId, choice) {
       if (!msgId || !choice) return;
       const msg = loadedMessages.get(msgId);
@@ -2271,35 +2092,11 @@
       const who = currentName || "완섭님";
       const now = Date.now();
       const curDec = msg.decision && typeof msg.decision === "object" ? Object.assign({}, msg.decision) : {};
-      const curAck = msg.ack && typeof msg.ack === "object" ? msg.ack : null;
+      const prev = DECISION_LABELS[curDec.choice] ? curDec.choice : "";
+      const history = Array.isArray(curDec.history) ? curDec.history.slice(-4) : [];
+      history.push({ choice, prev: prev || "", by: who, at: now });
+      const nextDec = { choice, by: who, at: now, history: history.slice(-5) };
       try {
-        if (choice === "check") {
-          // Dot fix #3: 확인은 ack만 토글한다. decision(승인/반려/보류)은 절대 건드리지 않음.
-          const nextAck = (curAck && curAck.choice === "check") ? null : { choice: "check", by: who, at: now };
-          const res = await fetch(`${DB_URL}/messages/${encodeURIComponent(msgId)}/ack.json`, {
-            method: nextAck ? "PUT" : "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: nextAck ? JSON.stringify(nextAck) : undefined
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const nextMsg = Object.assign({}, msg);
-          if (nextAck) nextMsg.ack = nextAck; else delete nextMsg.ack;
-          loadedMessages.set(msgId, nextMsg);
-          refreshDecisionDom(msgId);
-          renderCeoBar();
-          showAttachToast(nextAck ? label.toast : "확인 표시를 취소했어요");
-          return;
-        }
-        const prev = curDec.choice || "";
-        const next = prev === choice ? "" : choice;
-        const history = Array.isArray(curDec.history) ? curDec.history.slice(-4) : [];
-        history.push({ choice: next || "undo", prev: prev || "", by: who, at: now });
-        const nextDec = {
-          choice: next,
-          by: next ? who : (curDec.by || who),
-          at: next ? now : (curDec.at || now),
-          history: history.slice(-5)
-        };
         const res = await fetch(`${DB_URL}/messages/${encodeURIComponent(msgId)}/decision.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -2307,9 +2104,8 @@
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         loadedMessages.set(msgId, Object.assign({}, msg, { decision: nextDec }));
-        refreshDecisionDom(msgId);
-        renderCeoBar();
-        showAttachToast(next ? label.toast : "결정을 취소했어요 — 승인 대기로 돌아갔어요");
+        renderConfirmCards();
+        showAttachToast(label.toast);
       } catch (err) {
         console.error(err);
         showAttachToast("결정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
@@ -2344,19 +2140,15 @@
     }
 
     function bindRenewalUi() {
-      const ceoBar = document.getElementById("ceoBar");
-      const ceoToggle = document.getElementById("ceoBarToggle");
-      if (ceoBar && ceoToggle) {
-        ceoToggle.addEventListener("click", () => {
-          const collapsed = ceoBar.classList.toggle("collapsed");
-          ceoToggle.textContent = collapsed ? "펼치기 ▾" : "접기 ▴";
-          ceoToggle.setAttribute("aria-expanded", String(!collapsed));
-        });
-      }
-      const rowsEl = document.getElementById("ceoBarRows");
-      if (rowsEl) rowsEl.addEventListener("click", (e) => {
-        const row = e.target.closest(".ceo-row[data-target]");
-        if (row) jumpToMessage(row.getAttribute("data-target"));
+      const confirmList = document.getElementById("confirmList");
+      if (confirmList) confirmList.addEventListener("click", (e) => {
+        const choiceBtn = e.target.closest("[data-confirm-choice]");
+        if (choiceBtn) {
+          handleDecision(choiceBtn.getAttribute("data-confirm-id"), choiceBtn.getAttribute("data-confirm-choice"));
+          return;
+        }
+        const jump = e.target.closest("[data-confirm-jump]");
+        if (jump) jumpToMessage(jump.getAttribute("data-confirm-jump"));
       });
       const filterScroll = document.getElementById("filterScroll");
       const tagAddForm = document.getElementById("tagAddForm");
@@ -2394,14 +2186,6 @@
           if (replyBtn) { setReplyTarget(replyBtn.closest(".msg")); return; }
           const ref = e.target.closest(".quote-ref");
           if (ref) { e.preventDefault(); jumpToMessage(ref.getAttribute("data-jump")); return; }
-          const more = e.target.closest(".more-btn");
-          if (more) { toggleMore(more.getAttribute("data-more")); return; }
-          const decBtn = e.target.closest(".dec-btn");
-          if (decBtn) {
-            const msgEl = decBtn.closest(".msg[data-msgid]");
-            if (msgEl) handleDecision(msgEl.getAttribute("data-msgid"), decBtn.getAttribute("data-choice"));
-            return;
-          }
         });
         list.addEventListener("scroll", () => updateLastReadVisibility(), { passive: true });
       }
@@ -2409,14 +2193,13 @@
       if (rc) rc.addEventListener("click", clearReply);
       const lrBtn = document.getElementById("lastReadBtn");
       if (lrBtn) lrBtn.addEventListener("click", jumpToLastRead);
-      window.addEventListener("resize", () => { measureFoldables(); updateLastReadVisibility(); });
+      window.addEventListener("resize", () => { updateLastReadVisibility(); });
       renderFilterChips();
     }
 
     window.WasabiRoomRenewal = {
       setRevenueSummary: function (s) {
         revWeek = s && s.week != null ? Number(s.week) || 0 : 0;
-        renderCeoBar();
       }
     };
 
@@ -2443,7 +2226,7 @@
         list.innerHTML = `<div class="empty">아직 대화가 없어요.<br/>아래에서 안건을 입력해 보세요!</div>`;
         latestMsgTs = 0;
         updateUnreadUi(0);
-        renderCeoBar();
+        renderConfirmCards();
         return;
       }
 
@@ -2575,9 +2358,8 @@
           const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />` : "";
           const quoteHtml = msg.replyTo ? quoteRefHtml(msg.replyTo) : "";
           const hasText = !!(msg.text && String(msg.text).trim());
-          const contentHtml = hasText ? messageContentHtml(msg, msgId) : "";
-          const decisionHtml = isSummary ? decisionPanelHtml(msg) : "";
-          const bubbleInner = `${quoteHtml}${imgHtml}${contentHtml}${decisionHtml}<div class="bubble-foot"><button type="button" class="reply-btn" aria-label="이 글에 답글 달기">↩️ 답글</button></div>`;
+          const contentHtml = hasText ? messageContentHtml(msg) : "";
+          const bubbleInner = `${quoteHtml}${imgHtml}${contentHtml}<div class="bubble-foot"><button type="button" class="reply-btn" aria-label="이 글에 답글 달기">↩️ 답글</button></div>`;
           const actionsHtml = isCeo
             ? `<div class="msg-actions" data-msgid="${msgId}">
                  <button type="button" class="msg-action-btn" data-action="edit" aria-label="메시지 수정">수정</button>
@@ -2625,7 +2407,7 @@
       list.appendChild(emptyWrap);
 
       refreshFilterDom();
-      renderCeoBar();
+      renderConfirmCards();
 
       if (preserveScroll) {
         // 이전 대화를 위에 붙였을 때 보던 위치가 튀지 않게, 늘어난 높이만큼 내려준다.
@@ -2667,9 +2449,8 @@
         updateUnreadUi(newUnread);
       }
 
-      measureFoldables();
       updateLastReadVisibility();
-      requestAnimationFrame(() => { measureFoldables(); updateLastReadVisibility(); });
+      requestAnimationFrame(() => { updateLastReadVisibility(); });
 
       // 수정 중이던 입력 내용·포커스·커서 위치를 다시 그린 뒤에도 유지한다
       if (editState) {
@@ -3034,6 +2815,23 @@
       }
     }
 
+    // 보낸 직후: 어디를 보고 있었든 방금 보낸 메시지(맨 아래)로 강제 이동하고 '마지막 읽은 곳' pill과 상태를 맞춘다
+    function forceScrollToLatestAfterSend() {
+      const list = document.getElementById("chatList");
+      if (!list) return;
+      list.style.scrollBehavior = "auto";
+      const jump = () => { list.scrollTop = list.scrollHeight; };
+      jump();
+      requestAnimationFrame(() => { jump(); requestAnimationFrame(jump); });
+      setTimeout(() => { jump(); list.style.scrollBehavior = ""; }, 80);
+      if (latestMsgTs > 0) {
+        sessionBaselineTs = latestMsgTs;
+        localStorage.setItem(LAST_SEEN_KEY, String(latestMsgTs));
+      }
+      updateUnreadUi(0);
+      updateLastReadVisibility();
+    }
+
     async function sendMessage() {
       if (isSending) return;
       const text = getCleanText();
@@ -3087,6 +2885,7 @@
         clearImage();
         clearReply();
         await pollNewMessages();
+        forceScrollToLatestAfterSend();
       } catch (err) {
         console.error(err);
         showAttachToast("메시지를 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
@@ -3161,10 +2960,9 @@
         const list = document.getElementById("chatList");
         if (list) list.scrollTop = list.scrollHeight;
         markAllRead();
-        renderCeoBar();
-        measureFoldables();
-        updateLastReadVisibility();
-        requestAnimationFrame(() => { measureFoldables(); updateLastReadVisibility(); });
+        renderConfirmCards();
+          updateLastReadVisibility();
+        requestAnimationFrame(() => { updateLastReadVisibility(); });
       }
     }
 
@@ -3372,7 +3170,7 @@
     }
 
     bindRenewalUi();
-    renderCeoBar();
+    renderConfirmCards();
     loadInitialMessages();
     initBoardSdk();
     setInterval(() => {

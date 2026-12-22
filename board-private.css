@@ -92,6 +92,14 @@
 }
 .rev-toggle.active { background: var(--ceo); color: #fff; border-color: var(--ceo); }
 .rev-add { background: #f8fafc; }
+/* 390px 모바일: 가로 스크롤로 오른쪽('누적 실수령' 등)이 잘리지 않게 2줄로 줄바꿈 */
+@media (max-width: 480px) {
+  .revenue-bar {
+    flex-wrap: wrap; white-space: normal; overflow-x: visible;
+    row-gap: 6px; column-gap: 10px;
+  }
+  .rev-item { flex: 0 0 auto; }
+}
 
 /* ---------- 보드 그리드 ---------- */
 .board-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
