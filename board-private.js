@@ -325,6 +325,10 @@
       var revSumCb = revSumRef.on("value", function (snap) {
         revSummary = snap.val() || Object.assign({}, ZERO_SUMMARY);
         renderRevenue();
+        // 공방 리뉴얼 '대표님이 볼 것' 확정 수익과 같은 실제 상태를 공유한다.
+        if (window.WasabiRoomRenewal && typeof window.WasabiRoomRenewal.setRevenueSummary === "function") {
+          window.WasabiRoomRenewal.setRevenueSummary(revSummary);
+        }
       }, function (err) {
         console.error("revenue summary read error:", err);
       });
@@ -386,6 +390,9 @@
     if (g) g.innerHTML = '<div class="board-empty">보드를 불러오는 중…</div>';
     revSummary = null; revEntries = null;
     renderRevenue();
+    if (window.WasabiRoomRenewal && typeof window.WasabiRoomRenewal.setRevenueSummary === "function") {
+      window.WasabiRoomRenewal.setRevenueSummary(null);
+    }
   }
 
   function handleAuth(u) {

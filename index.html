@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Wasabi AI" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon.png?v=3" />
   <link rel="icon" type="image/png" href="icon.png?v=3" />
-  <title>Wasabi AI Room · 3자대면 라운지</title>
+  <title>Wasabi 공방 · 3자대면 라운지</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -848,15 +848,252 @@
     }
     .btn-danger:disabled { opacity: 0.5; cursor: default; }
     .btn-sm:disabled { opacity: 0.5; cursor: default; }
+    /* =========================================================
+       공방 리뉴얼 v2 — 대표님이 볼 것 · 필터 · 리플 · 결정 · 4줄 접기 · 마지막 읽은 곳
+       (390×844 모바일 / 1440×900 PC, 노안 배려 큰 글씨)
+       ========================================================= */
+    [hidden] { display: none !important; }
+
+    /* ---- Header (390px에서도 겹침 없이 한 줄) ---- */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .title-wrap { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+    .title-wrap h1 {
+      font-size: 16px;
+      margin: 0;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .title-wrap h1 .title-text { overflow: hidden; text-overflow: ellipsis; }
+    .room-logo { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); flex-shrink: 0; vertical-align: middle; }
+    .title-wrap p { font-size: 11.5px; color: var(--sub); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+    .header-tools { display: flex; align-items: center; gap: 5px; margin-left: auto; flex-shrink: 0; }
+    .search-toggle { width: 32px; height: 31px; font-size: 14px; flex-shrink: 0; }
+    .header-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 2.5px; background: #f1f5f9; border: 1px solid var(--border); border-radius: 999px; flex-shrink: 0; }
+    .room-tab { border: none; background: transparent; color: var(--sub); font-size: 12px; font-weight: 600; padding: 4px 7px; border-radius: 999px; cursor: pointer; font-family: inherit; white-space: nowrap; line-height: 1.25; }
+    .room-tab.active { background: var(--ceo); color: #fff; font-weight: 700; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2); }
+    .unread-badge { min-width: 18px; height: 18px; font-size: 11px; flex-shrink: 0; }
+    @media (max-width: 400px) {
+      header { padding: 7px 9px; gap: 5px; }
+      .title-wrap h1 { font-size: 15px; }
+      .room-tab { font-size: 11.5px; padding: 4px 6px; }
+      .search-toggle { width: 30px; }
+      .header-tools { gap: 4px; }
+    }
+    @media (min-width: 700px) {
+      .room-tab { font-size: 13px; padding: 5px 10px; }
+    }
+
+    /* ---- 1. 대표님이 볼 것 바 ---- */
+    #ceoBar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1px 10px 2px; flex-shrink: 0; }
+    .ceo-bar-head, .ceo-rows { max-width: 720px; margin-left: auto; margin-right: auto; width: 100%; }
+    .ceo-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; }
+    .ceo-bar-title { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 800; color: #1e293b; letter-spacing: -0.2px; white-space: nowrap; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+    .ceo-bar-title .spark { font-size: 15px; line-height: 1; }
+    .count-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #ede9fe; color: #6d28d9; font-size: 13px; font-weight: 800; }
+    .ceo-mini { font-size: 13px; font-weight: 700; color: #6b7684; margin-left: 2px; display: none; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+    #ceoBar.collapsed .ceo-mini { display: inline; }
+    .bar-toggle { border: 1px solid var(--border); background: #fff; color: #475569; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; cursor: pointer; font-family: inherit; white-space: nowrap; flex-shrink: 0; min-height: 28px; }
+    .bar-toggle:active { background: #f1f5f9; }
+    .ceo-rows { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; }
+    #ceoBar.collapsed .ceo-rows { display: none; }
+    .ceo-row { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; text-align: left; background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 4px 8px; cursor: pointer; font-family: inherit; line-height: 1.25; transition: background 0.12s ease; min-height: 34px; }
+    .ceo-row:active { background: #eef2ff; }
+    .ceo-row.empty, .ceo-row:disabled { cursor: default; opacity: 0.88; }
+    .ceo-row.empty .row-arrow { visibility: hidden; }
+    .row-chip { flex-shrink: 0; font-size: 12.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+    .chip-approve { background: #ede9fe; color: #6d28d9; }
+    .chip-blocked { background: #fef3c7; color: #b45309; }
+    .chip-money { background: #dcfce7; color: #15803d; }
+    .row-text { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-arrow { flex-shrink: 0; color: #94a3b8; font-size: 16px; font-weight: 700; line-height: 1; }
+
+    /* ---- 2. 프로젝트 필터 바 (가로 스크롤 · + 새 태그) ---- */
+    #filterBar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 5px 10px; flex-shrink: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+    #filterScroll { position: relative; display: flex; align-items: center; gap: 5px; overflow-x: auto; width: 100%; max-width: 720px; margin: 0 auto; scrollbar-width: none; padding-bottom: 1px; -webkit-overflow-scrolling: touch; }
+    #filterScroll::-webkit-scrollbar { display: none; }
+    #filterBar .chip { flex-shrink: 0; border: 1px solid var(--border); background: #fff; color: #475569; font-family: inherit; font-size: 14px; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; line-height: 1.25; transition: background 0.12s ease, color 0.12s ease; }
+    #filterBar .chip:active { background: #f1f5f9; }
+    #filterBar .chip.active { background: var(--ceo); border-color: var(--ceo); color: #fff; }
+    #filterBar .chip.add-chip { border-style: dashed; border-color: #94a3b8; background: #f8fafc; color: #334155; }
+    #filterBar .chip.new-chip { background: #f5f3ff; border-color: #c4b5fd; color: #6d28d9; }
+    #filterBar .chip.new-chip.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    .tag-add-form { display: flex; align-items: center; gap: 5px; width: 100%; max-width: 720px; margin: 0 auto; }
+    .tag-add-form input { flex: 1; min-width: 0; border: 1px solid #c4b5fd; border-radius: 9px; padding: 4px 9px; font-size: 16px; font-family: inherit; outline: none; height: 34px; color: var(--text); background: #fff; }
+    .tag-add-form input:focus { border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.15); }
+    .tag-save-btn { border: none; background: var(--ceo); color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; height: 34px; padding: 0 12px; border-radius: 9px; cursor: pointer; flex-shrink: 0; }
+    .tag-cancel-btn { border: 1px solid var(--border); background: #fff; color: #475569; font-family: inherit; font-size: 14px; font-weight: 700; height: 34px; padding: 0 10px; border-radius: 9px; cursor: pointer; flex-shrink: 0; }
+
+    /* ---- Chat list ---- */
+    main#chatList { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 5px 12px 16px; display: flex; flex-direction: column; gap: 5px; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; max-width: 720px; margin: 0 auto; width: 100%; }
+    .date-sep { text-align: center; font-size: 12.5px; color: #94a3b8; font-weight: 600; margin: 2px 0 1px; flex-shrink: 0; }
+    main#chatList.filtering .date-sep,
+    main#chatList.filtering .unread-divider { display: none !important; }
+    .msg { display: flex; flex-direction: column; max-width: 88%; flex-shrink: 0; }
+    .msg.ceo { align-self: flex-end; align-items: flex-end; }
+    .msg.ai { align-self: flex-start; align-items: flex-start; }
+    .msg.summary { align-self: stretch; max-width: 100%; }
+    .msg.filtered-out { display: none !important; }
+    .meta { font-size: 13px; color: var(--sub); margin-bottom: 2px; display: flex; gap: 5px; align-items: center; line-height: 1.3; }
+    .avatar-meta { width: 26px; height: 26px; }
+    .meta-sender { font-weight: 700; }
+    .bubble { padding: 8px 13px 6px; border-radius: 14px; font-size: 16px; line-height: 1.5; white-space: normal; word-break: break-word; overflow-wrap: anywhere; border: 1px solid transparent; max-width: 100%; }
+    .msg.summary .bubble { padding: 8px 12px 6px; }
+    .msg-text { white-space: pre-wrap; }
+    .bubble-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 3px; min-height: 16px; }
+    .reply-btn { background: none; border: none; padding: 2px 5px; font-family: inherit; font-size: 14px; font-weight: 600; color: #64748b; cursor: pointer; border-radius: 6px; line-height: 1.3; }
+    .reply-btn:active { opacity: 0.55; }
+    .msg.ceo .reply-btn { color: #94a3b8; }
+    .msg.summary .reply-btn { color: #7c3aed; opacity: 0.85; }
+
+    /* quoted reply */
+    .quote-ref { display: block; width: 100%; text-align: left; background: rgba(15, 23, 42, 0.05); border: none; border-left: 3px solid #94a3b8; border-radius: 7px; padding: 4px 8px; margin-bottom: 6px; cursor: pointer; font-family: inherit; }
+    .quote-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; font-weight: 700; color: #475569; line-height: 1.35; white-space: nowrap; overflow: hidden; }
+    .quote-name > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+    .quote-go { flex-shrink: 0; font-weight: 800; opacity: 0.8; }
+    .quote-ref:active { filter: brightness(0.96); }
+    .quote-snippet { font-size: 14px; color: #64748b; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg.bbosongi .quote-ref { background: rgba(37, 99, 235, 0.08); border-left-color: #60a5fa; }
+    .msg.bbosongi .quote-name { color: #1d4ed8; }
+    .msg.dot .quote-ref { background: rgba(22, 163, 74, 0.08); border-left-color: #4ade80; }
+    .msg.dot .quote-name { color: #166534; }
+    .msg.summary .quote-ref { background: rgba(124, 58, 237, 0.10); border-left-color: #a78bfa; }
+    .msg.summary .quote-name { color: #6d28d9; }
+    .msg.ceo .quote-ref { background: rgba(255, 255, 255, 0.14); border-left-color: #94a3b8; }
+    .msg.ceo .quote-name { color: #e2e8f0; }
+    .msg.ceo .quote-snippet { color: #cbd5e1; }
+    .msg.replying .bubble { box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.4); }
+
+    /* ---- 5. 긴 글 4줄 접기 ---- */
+    .long-title { font-size: 18px; font-weight: 800; line-height: 1.4; letter-spacing: -0.2px; word-break: break-word; }
+    .long-conclusion { margin-top: 4px; font-size: 16px; line-height: 1.42; font-weight: 700; background: rgba(255, 255, 255, 0.68); border: 1px solid rgba(124, 58, 237, 0.22); border-radius: 8px; padding: 4px 8px; color: #4c1d95; }
+    .concl-tag { display: inline-block; font-size: 12px; font-weight: 800; background: #7c3aed; color: #fff; border-radius: 4px; padding: 1px 5px; margin-right: 5px; vertical-align: 1px; }
+    .long-body { margin-top: 5px; font-size: 16px; line-height: 1.5; position: relative; overflow: hidden; transition: max-height 0.22s ease; color: #3b0764; --fold-fade: #f3e8ff; }
+    .long-body .msg-text { display: inline; }
+    .long-body.foldable:not(.expanded) { max-height: 6em; }
+    .long-body::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28px; background: linear-gradient(rgba(255, 255, 255, 0), var(--fold-fade) 92%); pointer-events: none; opacity: 0; transition: opacity 0.18s ease; }
+    .long-body.foldable:not(.expanded)::after { opacity: 1; }
+    .long-body.expanded::after { opacity: 0; }
+    .msg.ceo .long-body { --fold-fade: #1e293b; color: inherit; }
+    .msg.tifa .long-body { --fold-fade: #fef3c7; color: inherit; }
+    .msg.bbosongi .long-body { --fold-fade: #eff6ff; color: inherit; }
+    .msg.dot .long-body { --fold-fade: #dcfce7; color: inherit; }
+    .msg.summary .long-body { color: #3b0764; }
+    .more-btn { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; border: 1px solid rgba(124, 58, 237, 0.3); background: rgba(255, 255, 255, 0.72); color: #6d28d9; font-family: inherit; font-size: 14px; font-weight: 700; padding: 3px 11px; border-radius: 999px; cursor: pointer; line-height: 1.25; }
+    .more-btn:active { background: #ede9fe; }
+    .msg.ceo .more-btn { background: rgba(255, 255, 255, 0.16); color: #e2e8f0; border-color: rgba(255, 255, 255, 0.28); }
+    .msg.tifa .more-btn, .msg.bbosongi .more-btn, .msg.dot .more-btn { background: rgba(255, 255, 255, 0.8); color: #475569; border-color: rgba(15, 23, 42, 0.12); }
+
+    /* ---- 4. 말풍선 안 결정 버튼 ---- */
+    .decision-panel { margin-top: 6px; padding: 6px 6px 5px; background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(124, 58, 237, 0.22); border-radius: 10px; }
+    .decision-label { font-size: 12px; font-weight: 800; color: #7c3aed; letter-spacing: 0.1px; margin-bottom: 4px; }
+    .decision-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+    .dec-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 7px 3px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; line-height: 1.2; transition: transform 0.08s ease, background 0.15s ease; }
+    .dec-btn:active { transform: scale(0.96); }
+    .dec-approve { color: #15803d; border-color: #86efac; }
+    .dec-reject { color: #b91c1c; border-color: #fca5a5; }
+    .dec-hold { color: #b45309; border-color: #fcd34d; }
+    .dec-check { color: #1d4ed8; border-color: #93c5fd; }
+    .dec-approve.active { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .dec-reject.active { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .dec-hold.active { background: #d97706; border-color: #d97706; color: #fff; }
+    .dec-check.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .decision-status { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .decision-status:not(:empty) { margin-top: 5px; }
+    .status-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; }
+    .st-approve { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .st-reject { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .st-hold { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .st-check { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    .status-who { font-size: 13px; color: #4b5563; font-weight: 600; }
+    .decision-history { flex-basis: 100%; font-size: 12px; color: #6b7280; font-weight: 600; }
+    .decision-hint { margin-top: 4px; font-size: 12px; color: #6b7280; line-height: 1.4; }
+
+    /* ---- 6. 마지막 읽은 곳 구분선 + 플로팅 pill ---- */
+    .unread-divider { display: flex; align-items: center; gap: 7px; margin: 2px 0; flex-shrink: 0; scroll-margin-top: 8px; font-size: 12.5px; font-weight: 800; color: #dc2626; }
+    .unread-divider::before, .unread-divider::after { content: none; }
+    .unread-line { flex: 1 1 auto; height: 1px; background: rgba(239, 68, 68, 0.35); }
+    .unread-pill { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; background: #fff; border: 1px solid rgba(239, 68, 68, 0.35); color: #dc2626; font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+    .unread-divider.flash .unread-pill { animation: dividerFlash 1.6s ease-out; }
+    @keyframes dividerFlash {
+      0% { background: #fee2e2; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.25); }
+      100% { background: #fff; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .last-read-btn { position: fixed; right: max(12px, calc(50% - 360px + 12px)); bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 30; display: inline-flex; align-items: center; gap: 5px; background: #fff; color: #7c3aed; border: 1px solid #c4b5fd; border-radius: 999px; padding: 7px 12px; font-family: inherit; font-size: 13.5px; font-weight: 800; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.2); cursor: pointer; white-space: nowrap; transition: opacity 0.18s ease, transform 0.18s ease; }
+    .last-read-btn:active { transform: scale(0.97); }
+    .last-read-btn.at-divider { opacity: 0; pointer-events: none; transform: translateY(6px); }
+    .lr-count { background: #7c3aed; color: #fff; font-size: 12px; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
+    body.has-reply .last-read-btn { bottom: calc(128px + env(safe-area-inset-bottom)); }
+    body.tag-filtering .last-read-btn, body.kb-open .last-read-btn { display: none; }
+    body.view-board .last-read-btn, body.view-artifacts .last-read-btn { display: none !important; }
+
+    .msg.jump-flash .bubble { animation: jumpFlash 1.1s ease-out; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.6); }
+    @keyframes jumpFlash {
+      0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.55); }
+      35% { box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.5); }
+      100% { box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.55); }
+    }
+
+    /* 태그 빈 상태 */
+    .tag-empty { margin: auto; text-align: center; padding: 24px 16px; color: var(--sub); }
+    .tag-empty-icon { font-size: 30px; margin-bottom: 6px; }
+    .tag-empty-title { font-size: 17px; font-weight: 800; color: #334155; margin-bottom: 5px; }
+    .tag-empty-sub { font-size: 15px; line-height: 1.55; margin-bottom: 12px; }
+    .tag-empty-btn { border: 1px solid var(--border); background: #fff; color: #334155; font-family: inherit; font-size: 14px; font-weight: 700; padding: 8px 15px; border-radius: 999px; cursor: pointer; }
+
+    /* ---- Footer / Composer ---- */
+    footer { background: var(--surface); border-top: 1px solid var(--border); padding: 7px 10px calc(9px + env(safe-area-inset-bottom)); flex-shrink: 0; }
+    body.kb-open footer { padding-bottom: 9px; }
+    .composer-wrap { max-width: 720px; margin: 0 auto; }
+    .reply-preview { display: flex; align-items: center; gap: 7px; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 5px 8px; margin-bottom: 6px; }
+    .reply-preview-main { flex: 1; min-width: 0; }
+    .reply-preview-title { font-size: 13px; font-weight: 800; color: #6d28d9; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reply-preview-text { font-size: 14px; color: #475569; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reply-cancel { border: 1px solid #ddd6fe; background: #fff; color: #64748b; width: 28px; height: 28px; border-radius: 999px; cursor: pointer; font-size: 13px; flex-shrink: 0; line-height: 1; }
+    .input-row { display: flex; gap: 7px; align-items: flex-end; }
+    #msgInput { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; font-size: 16px; font-family: inherit; resize: none; max-height: 96px; line-height: 1.35; outline: none; background: #fff; color: var(--text); height: 42px; -webkit-appearance: none; margin: 0; }
+    #msgInput:focus { border-color: #94a3b8; }
+    .attach-btn { width: 42px; height: 42px; border-radius: 12px; font-size: 18px; }
+    .send-btn { background: var(--ceo); color: #fff; border: none; border-radius: 12px; padding: 0 15px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; height: 42px; flex-shrink: 0; }
+    .send-btn:disabled { opacity: 0.4; }
+    .attach-toast { font-size: 13.5px; padding: 8px 14px; }
+    .empty { font-size: 16px; }
+    .msg-action-btn { font-size: 13px; }
+    .edited-tag { font-size: 12px; }
+    .react-pill { font-size: 14px; }
+    .load-more-btn { font-size: 14px; }
+    .load-more-done { font-size: 13px; }
+    .search-btn { font-size: 12.5px; }
+    .search-count { font-size: 12.5px; }
+
+    /* 보드·산출물 탭에서는 채팅 전용 바 숨김 */
+    body.view-board #ceoBar, body.view-board #filterBar,
+    body.view-artifacts #ceoBar, body.view-artifacts #filterBar { display: none !important; }
+
   </style>
-  <link rel="stylesheet" href="board-private.css?v=4" />
-  <link rel="stylesheet" href="artifacts-private.css?v=1" />
+  <link rel="stylesheet" href="board-private.css?v=5" />
+  <link rel="stylesheet" href="artifacts-private.css?v=2" />
 </head>
 <body>
   <header>
     <div class="title-wrap">
-      <h1><img class="room-logo" src="icon.png?v=3" alt="" /> Wasabi AI Room<span class="unread-badge" id="unreadBadge"></span></h1>
-      <p>티파 · 뽀송이 · 완두콩 3자대면</p>
+      <h1><img class="room-logo" src="icon.png?v=3" alt="" /><span class="title-text">Wasabi 공방</span><span class="unread-badge" id="unreadBadge"></span></h1>
+      <p>티파 · 뽀송이 · 완두콩</p>
     </div>
     <div class="header-tools">
       <button type="button" class="search-toggle" id="searchToggle" aria-label="대화 내용 검색" aria-expanded="false" onclick="toggleSearch()">🔍</button>
@@ -879,12 +1116,28 @@
     <div class="search-scope" id="searchScope" hidden></div>
   </div>
 
-  <div class="members">
-    <span class="badge">👑 완섭님</span>
-    <span class="badge tifa"><img class="avatar-chip" src="avatar-tifa.png" alt="" /> 티파 (피클)</span>
-    <span class="badge bbosongi"><img class="avatar-chip" src="avatar-bbosongi.png" alt="" /> 뽀송이 (뮤즈)</span>
-    <span class="badge dot"><img class="avatar-chip" src="avatar-dot.png" alt="" /> 완두콩 (GPT)</span>
-  </div>
+  <!-- 1. 맨 위 '대표님이 볼 것' 바 (실제 대화·수익 상태에서만 계산) -->
+  <section class="ceo-bar" id="ceoBar" aria-label="대표님이 볼 것">
+    <div class="ceo-bar-head">
+      <div class="ceo-bar-title">
+        <span class="spark" aria-hidden="true">✨</span>대표님이 볼 것
+        <span class="count-badge" id="ceoCount">0</span>
+        <span class="ceo-mini" id="ceoMini">승인 0 · 막힘 0 · 수익 0원</span>
+      </div>
+      <button type="button" class="bar-toggle" id="ceoBarToggle" aria-expanded="true" aria-controls="ceoBarRows">접기 ▴</button>
+    </div>
+    <div class="ceo-rows" id="ceoBarRows"></div>
+  </section>
+
+  <!-- 2. 무한 확장 프로젝트 필터 바 -->
+  <nav class="filter-bar" id="filterBar" aria-label="프로젝트 필터">
+    <div class="filter-scroll" id="filterScroll"></div>
+    <form class="tag-add-form" id="tagAddForm" hidden>
+      <input type="text" id="tagInput" maxlength="12" placeholder="새 태그 이름 (예: 쨈 테스트)" autocomplete="off" aria-label="새 태그 이름" />
+      <button type="submit" class="tag-save-btn" id="tagSaveBtn">추가</button>
+      <button type="button" class="tag-cancel-btn" id="tagCancelBtn">취소</button>
+    </form>
+  </nav>
 
   <section id="boardView" aria-label="프로젝트 보드">
     <div class="board-wrap">
@@ -1019,11 +1272,18 @@
     <div class="empty">대화를 불러오는 중…</div>
   </main>
 
-  <button type="button" class="new-msg-pill" id="newMsgPill" onclick="jumpToBottom()">↓ 새 글 <span id="newMsgCount">0</span></button>
+  <button type="button" class="last-read-btn" id="lastReadBtn" aria-label="마지막 읽은 곳으로 이동">↓ 마지막 읽은 곳 <span class="lr-count" id="lastReadCount">새 글 0</span></button>
 
   <footer>
     <div class="composer-wrap">
       <div class="preview-bar" id="previewBar" style="display:none;"></div>
+      <div class="reply-preview" id="replyPreview" hidden>
+        <div class="reply-preview-main">
+          <div class="reply-preview-title">↩️ <span id="replyToName"></span>에 답글</div>
+          <div class="reply-preview-text" id="replyToText"></div>
+        </div>
+        <button type="button" class="reply-cancel" id="replyCancelBtn" aria-label="답글 취소">✕</button>
+      </div>
       <div class="input-row">
         <input type="file" id="imgInput" accept="image/*" multiple hidden />
         <button type="button" class="attach-btn" title="이미지 첨부" onclick="document.getElementById('imgInput').click()">📷</button>
@@ -1217,7 +1477,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="board-private.js?v=6"></script>
+  <script src="board-private.js?v=7"></script>
   <script src="artifacts-private.js?v=2"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
@@ -1467,23 +1727,24 @@
     function updateUnreadUi(count) {
       unreadCount = count;
       const badge = document.getElementById("unreadBadge");
-      const pill = document.getElementById("newMsgPill");
-      const pillCount = document.getElementById("newMsgCount");
+      const lrBtn = document.getElementById("lastReadBtn");
+      const lrCount = document.getElementById("lastReadCount");
       if (count > 0) {
-        badge.textContent = count > 99 ? "99+" : String(count);
-        badge.classList.add("show");
-        pillCount.textContent = count > 99 ? "99+" : String(count);
-        pill.classList.add("show");
-        document.title = `(${count}) Wasabi AI Room`;
+        if (badge) { badge.textContent = count > 99 ? "99+" : String(count); badge.classList.add("show"); }
+        if (lrCount) lrCount.textContent = `새 글 ${count > 99 ? "99+" : count}`;
+        if (lrBtn) lrBtn.classList.remove("at-divider");
+        document.title = `(${count}) Wasabi 공방`;
       } else {
-        badge.classList.remove("show");
-        pill.classList.remove("show");
-        document.title = "Wasabi AI Room";
+        if (badge) { badge.classList.remove("show"); badge.textContent = ""; }
+        if (lrBtn) lrBtn.classList.add("at-divider");
+        document.title = "Wasabi 공방";
       }
+      updateLastReadVisibility();
     }
 
     function markAllRead() {
       if (latestMsgTs > 0) {
+        sessionBaselineTs = latestMsgTs;
         localStorage.setItem(LAST_SEEN_KEY, String(latestMsgTs));
       }
       updateUnreadUi(0);
@@ -1525,7 +1786,12 @@
         m.text || "",
         m.editedAt || 0,
         m.image ? m.image.length : 0,
-        JSON.stringify(m.reactions || {})
+        JSON.stringify(m.reactions || {}),
+        JSON.stringify(m.decision || null),
+        JSON.stringify(m.ack || null),
+        JSON.stringify(m.replyTo || null),
+        JSON.stringify(m.tags || null),
+        JSON.stringify(m.blocked || null)
       ].join("|");
     }
 
@@ -1599,6 +1865,561 @@
       return sender || (role === "tifa" ? "티파" : role);
     }
 
+    // ===================== 공방 리뉴얼 v2: 태그 · 접기 · 결정 · 리플 · 읽음 =====================
+    const DEFAULT_TAGS = ["게임", "책", "완짜랩", "운영"];
+    const CUSTOM_TAGS_KEY = "wasabi_ai_room_custom_tags_v1";
+    const DECISION_LABELS = {
+      approve: { badge: "✅ 승인됨", short: "승인", cls: "st-approve", btnCls: "dec-approve", toast: "승인됨으로 기록했어요 — 다시 누르면 변경/취소" },
+      reject: { badge: "❌ 반려됨", short: "반려", cls: "st-reject", btnCls: "dec-reject", toast: "반려됨으로 기록했어요 — 다시 누르면 변경/취소" },
+      hold: { badge: "⏸ 보류됨", short: "보류", cls: "st-hold", btnCls: "dec-hold", toast: "보류됨으로 기록했어요 — 다시 누르면 변경/취소" },
+      check: { badge: "👁 확인됨", short: "확인", cls: "st-check", btnCls: "dec-check", toast: "확인으로 표시했어요 (승인/반려/보류 결정은 그대로 유지돼요)" }
+    };
+    let customTags = (function () {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CUSTOM_TAGS_KEY) || "[]");
+        return Array.isArray(raw) ? raw.filter((t) => typeof t === "string" && t.trim() && t !== "전체").map((t) => t.trim()) : [];
+      } catch (err) { return []; }
+    })();
+    let activeTag = "전체";
+    let replyTarget = null; // { id, sender, snippet, parentTags }
+    const expandedIds = new Set();
+    let revWeek = 0; // 비공개 DB /revenue/summary.week (로그인 시 갱신, 비로그인이면 0원 기준)
+
+    function escAttr(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function fmtHHMM(ts) {
+      if (!ts) return "--:--";
+      const d = new Date(Number(ts));
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+    function fmtWonShort(n) {
+      return Math.round(Number(n) || 0).toLocaleString("ko-KR") + "원";
+    }
+    function inferTags(text) {
+      const t = String(text || "");
+      const tags = [];
+      if (/마지막\s*택배|추리게임|v4/i.test(t)) tags.push("게임");
+      if (/KDP|아마존|꿀단지/i.test(t)) tags.push("책");
+      if (/완짜랩|티스토리|계산기/i.test(t)) tags.push("완짜랩");
+      if (!tags.length) tags.push("운영");
+      return tags;
+    }
+    function messageTags(msg) {
+      const t = msg && Array.isArray(msg.tags)
+        ? msg.tags.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim())
+        : [];
+      return t.length ? t : inferTags(msg && msg.text);
+    }
+    function snippetOf(msg) {
+      const s = String((msg && msg.text) || "").replace(/\s+/g, " ").trim();
+      return s.length > 56 ? s.slice(0, 56) + "…" : s;
+    }
+    function summaryHeadline(msg) {
+      const head = String((msg && msg.text) || "").split("\n").map((s) => s.trim()).filter(Boolean)[0] || "(제목 없음)";
+      return head.length > 110 ? head.slice(0, 110) + "…" : head;
+    }
+
+    // 제목(📌 첫 줄) · 결론 callout · 본문 분리 (본문만 4줄 접기)
+    function splitMessageContent(text) {
+      const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+      let i = 0;
+      while (i < lines.length && !lines[i].trim()) i++;
+      let title = "";
+      if (i < lines.length && /^📌/.test(lines[i].trim())) {
+        title = lines[i].trim();
+        i++;
+      }
+      const keep = [];
+      let conclusion = "";
+      for (const line of lines.slice(i)) {
+        const m = !conclusion && line.match(/^\s*(?:[-•·]\s*)?(?:\*\*)?(?:✅\s*)?결론(?:\*\*)?\s*[:：]\s*(.+)$/);
+        if (m) { conclusion = m[1].trim(); continue; }
+        keep.push(line);
+      }
+      let body = keep.join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
+      return { title, conclusion, body };
+    }
+
+    function quoteRefHtml(replyTo) {
+      if (!replyTo || typeof replyTo !== "object") return "";
+      const id = String(replyTo.id || "");
+      const sender = String(replyTo.sender || "메시지");
+      const snip = String(replyTo.snippet || "");
+      return `<button type="button" class="quote-ref"${id ? ` data-jump="${escAttr(id)}"` : " disabled"} title="원문으로 이동">
+        <div class="quote-name"><span>↩️ ${escapeHtml(sender)}</span><span class="quote-go">원문 ›</span></div>
+        <div class="quote-snippet">${escapeHtml(snip)}</div>
+      </button>`;
+    }
+
+    function messageContentHtml(msg, msgId) {
+      const { title, conclusion, body } = splitMessageContent(msg.text || "");
+      const isOpen = expandedIds.has(msgId);
+      let html = "";
+      if (title) html += `<div class="long-title">${escapeHtml(title)}</div>`;
+      if (conclusion) html += `<div class="long-conclusion"><span class="concl-tag">결론</span>${escapeHtml(conclusion)}</div>`;
+      if (body) {
+        html += `<div class="long-body ${isOpen ? "expanded" : ""}" data-bodyfor="${escAttr(msgId)}"><span class="msg-text">${escapeHtml(body)}</span></div>`;
+        html += `<button type="button" class="more-btn" data-more="${escAttr(msgId)}" aria-expanded="${isOpen ? "true" : "false"}" hidden>${isOpen ? "접기 ▴" : "더 보기 ▾"}</button>`;
+      }
+      return html;
+    }
+
+    function decisionStatusHtml(msg) {
+      const dec = msg && msg.decision && typeof msg.decision === "object" ? msg.decision : null;
+      const ack = msg && msg.ack && typeof msg.ack === "object" ? msg.ack : null;
+      let html = "";
+      if (dec && DECISION_LABELS[dec.choice]) {
+        const m = DECISION_LABELS[dec.choice];
+        html += `<span class="status-badge ${m.cls}">${m.badge}</span><span class="status-who">${escapeHtml(dec.by || "완섭님")} · ${fmtHHMM(dec.at)} ${m.short}됨</span>`;
+      }
+      if (ack && ack.choice === "check") {
+        html += `<span class="status-badge st-check">👁 확인됨</span><span class="status-who">${escapeHtml(ack.by || "완섭님")} · ${fmtHHMM(ack.at)} 확인됨</span>`;
+      }
+      if (dec && DECISION_LABELS[dec.choice] && Array.isArray(dec.history) && dec.history.length >= 2) {
+        const recent = dec.history.slice(-3).map((h) => {
+          const hh = h && DECISION_LABELS[h.choice];
+          return hh ? `${hh.short} ${fmtHHMM(h.at)}` : "";
+        }).filter(Boolean).join(" → ");
+        if (recent) html += `<span class="decision-history">최근: ${escapeHtml(recent)}</span>`;
+      }
+      return html;
+    }
+
+    function decisionPanelHtml(msg) {
+      const dec = msg && msg.decision && typeof msg.decision === "object" ? msg.decision : {};
+      const ack = msg && msg.ack && typeof msg.ack === "object" ? msg.ack : null;
+      const cur = DECISION_LABELS[dec.choice] ? dec.choice : "";
+      const checkActive = !!(ack && ack.choice === "check");
+      const btn = (c) => `<button type="button" class="dec-btn ${DECISION_LABELS[c].btnCls} ${c === cur ? "active" : ""}" data-choice="${c}" aria-pressed="${c === cur ? "true" : "false"}">${c === "approve" ? "✅ 승인" : c === "reject" ? "❌ 반려" : "⏸ 보류"}</button>`;
+      const checkBtn = `<button type="button" class="dec-btn dec-check ${checkActive ? "active" : ""}" data-choice="check" aria-pressed="${checkActive ? "true" : "false"}">👁 확인</button>`;
+      return `<div class="decision-panel" data-choice="${cur}" data-ack="${checkActive ? "1" : "0"}">
+        <div class="decision-label">대표님 결정</div>
+        <div class="decision-btns">${btn("approve")}${btn("reject")}${btn("hold")}${checkBtn}</div>
+        <div class="decision-status" aria-live="polite">${decisionStatusHtml(msg)}</div>
+        <div class="decision-hint">결제·외부 게시 같은 최종 실행은 대표님 최종 확인 후에 진행돼요</div>
+      </div>`;
+    }
+
+    // ---- 1. 대표님이 볼 것 (실제 대화·수익 상태에서만 계산, 가짜 항목 0) ----
+    function getBlockedCue(msg) {
+      if (!msg || typeof msg !== "object") return "";
+      if ((msg.role || "ceo") === "ceo") return "";
+      if (msg.decision && DECISION_LABELS[msg.decision.choice]) return "";
+      const text = String(msg.text || "");
+      if (msg.blocked === true) {
+        return String(msg.blockedText || text.split("\n")[0] || "막힌 일").trim().slice(0, 60);
+      }
+      const patterns = [
+        /(?:대표님\s*)?실폰\s*확인[^\n]{0,14}?(?:대기|필요|남았|남음)/,
+        /대표님[^\n]{0,18}?(?:확인|검토|결정)[^\n]{0,8}?대기/,
+        /(?:대표님\s*)?확인만\s*대기/,
+        /\bblocked\b/i
+      ];
+      for (const line of text.split("\n")) {
+        for (const re of patterns) {
+          if (!re.test(line)) continue;
+          let cue = line
+            .replace(/^\s*(?:[-•·*]|\d+\.)\s*/, "")
+            .replace(/https?:\/\/\S+/g, "")
+            .replace(/[*_`]/g, "")
+            .replace(/\s+/g, " ")
+            .replace(/[:：]\s*$/, "")
+            .trim();
+          if (!cue) cue = "대표님 확인 대기";
+          if (cue.length > 48) cue = cue.slice(0, 48) + "…";
+          return cue;
+        }
+      }
+      return "";
+    }
+
+    function computeCeoState() {
+      const entries = sortedLoadedEntries();
+      const approvals = [];
+      const blocked = [];
+      let revSourceId = null;
+      for (let i = entries.length - 1; i >= 0; i--) {
+        const [id, msg] = entries[i];
+        const role = msg.role || "ceo";
+        if (role === "ceo") continue;
+        if (revSourceId === null && /수익|매출|정산|실수령/.test(String(msg.text || "").split("\n")[0] || "")) revSourceId = id;
+        if (isSummaryMessage(role, msg)) {
+          const ch = msg.decision && msg.decision.choice;
+          if (ch !== "approve" && ch !== "reject" && ch !== "hold") {
+            approvals.push({ id, title: summaryHeadline(msg), ts: msg.ts || 0 });
+          }
+        }
+        const cue = getBlockedCue(msg);
+        if (cue) blocked.push({ id, text: cue, ts: msg.ts || 0 });
+      }
+      approvals.sort((a, b) => b.ts - a.ts);
+      blocked.sort((a, b) => b.ts - a.ts);
+      const week = Number(revWeek) || 0;
+      return { approvals, blocked, week, hasRev: week > 0, revSourceId };
+    }
+
+    function renderCeoBar() {
+      const rowsEl = document.getElementById("ceoBarRows");
+      const badge = document.getElementById("ceoCount");
+      const mini = document.getElementById("ceoMini");
+      if (!rowsEl) return;
+      const st = computeCeoState();
+      const revCount = st.hasRev ? 1 : 0;
+      const total = st.approvals.length + st.blocked.length + revCount;
+      if (badge) badge.textContent = String(total);
+      if (mini) mini.textContent = `승인 ${st.approvals.length} · 막힘 ${st.blocked.length} · 수익 ${st.hasRev ? fmtWonShort(st.week) : "0원"}`;
+      const row = (cls, chipText, text, targetId, isEmpty) => {
+        const targetAttr = targetId ? ` data-target="${escAttr(targetId)}"` : "";
+        const disabledAttr = targetId ? "" : " disabled";
+        return `<button type="button" class="ceo-row${isEmpty ? " empty" : ""}"${targetAttr}${disabledAttr} title="${escAttr(text)}">
+          <span class="row-chip ${cls}">${escapeHtml(chipText)}</span>
+          <span class="row-text">${escapeHtml(text)}</span>
+          <span class="row-arrow" aria-hidden="true">›</span>
+        </button>`;
+      };
+      const ap = st.approvals[0];
+      const bl = st.blocked[0];
+      const revText = st.hasRev ? `이번 주 ${fmtWonShort(st.week)} 확정` : "이번 주 0원 · 확정 매출 없음";
+      rowsEl.innerHTML =
+        row("chip-approve", `승인 대기 ${st.approvals.length}`, ap ? ap.title : "승인 기다리는 글 없음", ap ? ap.id : null, !ap) +
+        row("chip-blocked", `막힌 일 ${st.blocked.length}`, bl ? bl.text : "막힌 일 없음", bl ? bl.id : null, !bl) +
+        row("chip-money", `확정 수익 ${revCount}`, revText, st.revSourceId, !st.revSourceId);
+    }
+
+    // ---- 2. 프로젝트 필터 + 새 태그(로컬 저장) ----
+    function renderFilterChips() {
+      const scroll = document.getElementById("filterScroll");
+      if (!scroll) return;
+      const tags = ["전체"].concat(DEFAULT_TAGS).concat(customTags.filter((t) => DEFAULT_TAGS.indexOf(t) === -1 && t !== "전체"));
+      scroll.innerHTML = tags.map((tag) => {
+        const active = tag === activeTag;
+        const isNew = customTags.indexOf(tag) !== -1;
+        return `<button type="button" class="chip${isNew ? " new-chip" : ""}${active ? " active" : ""}" data-tag="${escAttr(tag)}" aria-pressed="${active ? "true" : "false"}">${escapeHtml(tag)}</button>`;
+      }).join("") + `<button type="button" class="chip add-chip" id="addTagBtn">+ 새 태그</button>`;
+    }
+    function refreshFilterDom() {
+      const list = document.getElementById("chatList");
+      if (!list) return;
+      const filtering = activeTag !== "전체";
+      list.classList.toggle("filtering", filtering);
+      document.body.classList.toggle("tag-filtering", filtering);
+      let visible = 0;
+      list.querySelectorAll(".msg[data-msgid]").forEach((m) => {
+        const tags = (m.getAttribute("data-tags") || "").split(",").map((s) => s.trim()).filter(Boolean);
+        const show = !filtering || tags.indexOf(activeTag) !== -1;
+        m.classList.toggle("filtered-out", !show);
+        if (show) visible++;
+      });
+      const empty = document.getElementById("tagEmpty");
+      if (empty) {
+        const showEmpty = filtering && visible === 0;
+        empty.hidden = !showEmpty;
+        const nm = document.getElementById("tagEmptyName");
+        if (nm) nm.textContent = activeTag;
+      }
+    }
+    function applyFilter(tag) {
+      activeTag = tag;
+      document.querySelectorAll("#filterScroll .chip[data-tag]").forEach((c) => {
+        const on = c.getAttribute("data-tag") === tag;
+        c.classList.toggle("active", on);
+        c.setAttribute("aria-pressed", String(on));
+      });
+      refreshFilterDom();
+      const list = document.getElementById("chatList");
+      if (list) list.scrollTop = 0;
+      updateLastReadVisibility();
+    }
+    function openTagForm() {
+      const fs = document.getElementById("filterScroll");
+      const f = document.getElementById("tagAddForm");
+      if (!fs || !f) return;
+      fs.hidden = true;
+      f.hidden = false;
+      const inp = document.getElementById("tagInput");
+      if (inp) { inp.value = ""; inp.focus(); }
+    }
+    function closeTagForm() {
+      const fs = document.getElementById("filterScroll");
+      const f = document.getElementById("tagAddForm");
+      if (!fs || !f) return;
+      f.hidden = true;
+      fs.hidden = false;
+    }
+
+    // ---- 3. 리플(답글) ----
+    function setReplyTarget(msgEl) {
+      if (!msgEl) return;
+      const id = msgEl.getAttribute("data-msgid");
+      const msg = loadedMessages.get(id);
+      if (!msg) return;
+      document.querySelectorAll("#chatList .msg.replying").forEach((m) => m.classList.remove("replying"));
+      const role = msg.role || "ceo";
+      replyTarget = { id, sender: senderLabel(role, msg), snippet: snippetOf(msg), parentTags: messageTags(msg) };
+      msgEl.classList.add("replying");
+      const rp = document.getElementById("replyPreview");
+      const rn = document.getElementById("replyToName");
+      const rt = document.getElementById("replyToText");
+      if (rn) rn.textContent = replyTarget.sender;
+      if (rt) rt.textContent = replyTarget.snippet;
+      if (rp) rp.hidden = false;
+      document.body.classList.add("has-reply");
+      if (input) {
+        input.placeholder = replyTarget.sender + "에게 답글 입력...";
+        input.focus();
+      }
+    }
+    function clearReply() {
+      replyTarget = null;
+      const rp = document.getElementById("replyPreview");
+      if (rp) rp.hidden = true;
+      document.body.classList.remove("has-reply");
+      document.querySelectorAll("#chatList .msg.replying").forEach((m) => m.classList.remove("replying"));
+      if (input) input.placeholder = "안건이나 의견을 입력하세요...";
+    }
+
+    // ---- 원문 이동(+숨겨진 글이면 전체로 자동 전환) / 5. 더 보기 ----
+    function findMsgEl(id) {
+      if (!id) return null;
+      return document.querySelector(`#chatList .msg[data-msgid="${CSS.escape(String(id))}"]`);
+    }
+    function jumpToMessage(id) {
+      if (!id) return;
+      if (typeof currentView !== "undefined" && currentView !== "chat" && typeof switchView === "function") {
+        switchView("chat");
+      }
+      let el = findMsgEl(id);
+      if (!el) {
+        showAttachToast("원문이 지금 불러온 대화에 없어요 — '이전 대화 더 보기' 후 확인해 주세요");
+        return;
+      }
+      // Dot fix #1: 활성 필터에 가려진 글이면 먼저 전체로 자동 전환
+      const switchedFilter = activeTag !== "전체" && el.classList.contains("filtered-out");
+      if (switchedFilter) {
+        applyFilter("전체");
+      }
+      el = findMsgEl(id);
+      if (!el) return;
+      el.scrollIntoView({ behavior: switchedFilter ? "auto" : "smooth", block: "center" });
+      el.classList.remove("jump-flash");
+      void el.offsetWidth;
+      el.classList.add("jump-flash");
+      clearTimeout(el._flashT);
+      el._flashT = setTimeout(() => el.classList.remove("jump-flash"), 2200);
+    }
+    function toggleMore(msgId) {
+      if (!msgId) return;
+      const bodyEl = document.querySelector(`#chatList .long-body[data-bodyfor="${CSS.escape(String(msgId))}"]`);
+      if (!bodyEl) return;
+      const btn = document.querySelector(`#chatList .more-btn[data-more="${CSS.escape(String(msgId))}"]`);
+      if (expandedIds.has(msgId)) {
+        expandedIds.delete(msgId);
+        bodyEl.classList.remove("expanded");
+        if (btn) { btn.textContent = "더 보기 ▾"; btn.setAttribute("aria-expanded", "false"); }
+        const m = bodyEl.closest(".msg");
+        if (m) m.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } else {
+        expandedIds.add(msgId);
+        bodyEl.classList.add("expanded");
+        if (btn) { btn.textContent = "접기 ▴"; btn.setAttribute("aria-expanded", "true"); }
+      }
+    }
+    function measureFoldables() {
+      const list = document.getElementById("chatList");
+      if (!list || !list.offsetParent) return; // 숨겨진 탭은 보일 때 다시 측정
+      list.querySelectorAll(".long-body").forEach((bodyEl) => {
+        const id = bodyEl.getAttribute("data-bodyfor");
+        const btn = list.querySelector(`.more-btn[data-more="${CSS.escape(String(id))}"]`);
+        if (!btn) return;
+        const cs = getComputedStyle(bodyEl);
+        const lh = parseFloat(cs.lineHeight) || 24;
+        const fold = bodyEl.scrollHeight > lh * 4 + 4;
+        bodyEl.classList.toggle("foldable", fold);
+        if (!fold) {
+          bodyEl.classList.remove("expanded");
+          expandedIds.delete(id);
+          btn.hidden = true;
+          btn.textContent = "더 보기 ▾";
+          btn.setAttribute("aria-expanded", "false");
+        } else {
+          btn.hidden = false;
+          const open = expandedIds.has(id);
+          bodyEl.classList.toggle("expanded", open);
+          btn.textContent = open ? "접기 ▴" : "더 보기 ▾";
+          btn.setAttribute("aria-expanded", String(open));
+        }
+      });
+    }
+
+    // ---- 4. 결정 저장 (확인=읽음은 결정을 덮어쓰지 않음) ----
+    function refreshDecisionDom(msgId) {
+      const el = findMsgEl(msgId);
+      const msg = loadedMessages.get(msgId);
+      if (!el || !msg) return;
+      const panel = el.querySelector(".decision-panel");
+      if (!panel) return;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = decisionPanelHtml(msg);
+      if (wrap.firstElementChild) panel.replaceWith(wrap.firstElementChild);
+    }
+    async function handleDecision(msgId, choice) {
+      if (!msgId || !choice) return;
+      const msg = loadedMessages.get(msgId);
+      const label = DECISION_LABELS[choice];
+      if (!msg || !label) return;
+      const who = currentName || "완섭님";
+      const now = Date.now();
+      const curDec = msg.decision && typeof msg.decision === "object" ? Object.assign({}, msg.decision) : {};
+      const curAck = msg.ack && typeof msg.ack === "object" ? msg.ack : null;
+      try {
+        if (choice === "check") {
+          // Dot fix #3: 확인은 ack만 토글한다. decision(승인/반려/보류)은 절대 건드리지 않음.
+          const nextAck = (curAck && curAck.choice === "check") ? null : { choice: "check", by: who, at: now };
+          const res = await fetch(`${DB_URL}/messages/${encodeURIComponent(msgId)}/ack.json`, {
+            method: nextAck ? "PUT" : "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: nextAck ? JSON.stringify(nextAck) : undefined
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const nextMsg = Object.assign({}, msg);
+          if (nextAck) nextMsg.ack = nextAck; else delete nextMsg.ack;
+          loadedMessages.set(msgId, nextMsg);
+          refreshDecisionDom(msgId);
+          renderCeoBar();
+          showAttachToast(nextAck ? label.toast : "확인 표시를 취소했어요");
+          return;
+        }
+        const prev = curDec.choice || "";
+        const next = prev === choice ? "" : choice;
+        const history = Array.isArray(curDec.history) ? curDec.history.slice(-4) : [];
+        history.push({ choice: next || "undo", prev: prev || "", by: who, at: now });
+        const nextDec = {
+          choice: next,
+          by: next ? who : (curDec.by || who),
+          at: next ? now : (curDec.at || now),
+          history: history.slice(-5)
+        };
+        const res = await fetch(`${DB_URL}/messages/${encodeURIComponent(msgId)}/decision.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextDec)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        loadedMessages.set(msgId, Object.assign({}, msg, { decision: nextDec }));
+        refreshDecisionDom(msgId);
+        renderCeoBar();
+        showAttachToast(next ? label.toast : "결정을 취소했어요 — 승인 대기로 돌아갔어요");
+      } catch (err) {
+        console.error(err);
+        showAttachToast("결정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      }
+    }
+
+    // ---- 6. 마지막 읽은 곳 구분선 + 플로팅 pill ----
+    function updateLastReadVisibility() {
+      const btn = document.getElementById("lastReadBtn");
+      if (!btn) return;
+      const divider = document.getElementById("unreadDivider");
+      const list = document.getElementById("chatList");
+      if (!divider || !list || !divider.offsetParent || unreadCount <= 0 || activeTag !== "전체") {
+        btn.classList.add("at-divider");
+        return;
+      }
+      const lr = divider.getBoundingClientRect();
+      const cr = list.getBoundingClientRect();
+      const mid = (lr.top + lr.bottom) / 2;
+      const inView = mid >= cr.top && mid <= cr.bottom;
+      btn.classList.toggle("at-divider", inView);
+    }
+    function jumpToLastRead() {
+      if (activeTag !== "전체") applyFilter("전체");
+      const d = document.getElementById("unreadDivider");
+      if (!d) return;
+      d.scrollIntoView({ behavior: "smooth", block: "start" });
+      d.classList.remove("flash");
+      void d.offsetWidth;
+      d.classList.add("flash");
+      setTimeout(() => d.classList.remove("flash"), 1800);
+    }
+
+    function bindRenewalUi() {
+      const ceoBar = document.getElementById("ceoBar");
+      const ceoToggle = document.getElementById("ceoBarToggle");
+      if (ceoBar && ceoToggle) {
+        ceoToggle.addEventListener("click", () => {
+          const collapsed = ceoBar.classList.toggle("collapsed");
+          ceoToggle.textContent = collapsed ? "펼치기 ▾" : "접기 ▴";
+          ceoToggle.setAttribute("aria-expanded", String(!collapsed));
+        });
+      }
+      const rowsEl = document.getElementById("ceoBarRows");
+      if (rowsEl) rowsEl.addEventListener("click", (e) => {
+        const row = e.target.closest(".ceo-row[data-target]");
+        if (row) jumpToMessage(row.getAttribute("data-target"));
+      });
+      const filterScroll = document.getElementById("filterScroll");
+      const tagAddForm = document.getElementById("tagAddForm");
+      const tagInput = document.getElementById("tagInput");
+      if (filterScroll) filterScroll.addEventListener("click", (e) => {
+        const chip = e.target.closest(".chip[data-tag]");
+        if (chip) { applyFilter(chip.getAttribute("data-tag")); return; }
+        if (e.target.closest("#addTagBtn")) openTagForm();
+      });
+      if (tagAddForm && tagInput) tagAddForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = String(tagInput.value || "").replace(/\s+/g, " ").trim();
+        if (!name) { showAttachToast("태그 이름을 입력해 주세요"); tagInput.focus(); return; }
+        if (name === "전체") { showAttachToast("\"전체\"는 기본 필터예요"); return; }
+        const exists = document.querySelector(`#filterScroll .chip[data-tag="${CSS.escape(name)}"]`);
+        if (exists) { closeTagForm(); applyFilter(name); showAttachToast(`'${name}' 태그는 이미 있어요`); return; }
+        customTags.push(name);
+        try { localStorage.setItem(CUSTOM_TAGS_KEY, JSON.stringify(customTags)); } catch (err) {}
+        renderFilterChips();
+        closeTagForm();
+        applyFilter(name);
+        const fs = document.getElementById("filterScroll");
+        if (fs) fs.scrollLeft = fs.scrollWidth;
+        showAttachToast(`새 태그 '${name}' 추가됨`);
+      });
+      if (tagInput) tagInput.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTagForm(); });
+      const tagCancel = document.getElementById("tagCancelBtn");
+      if (tagCancel) tagCancel.addEventListener("click", closeTagForm);
+
+      const list = document.getElementById("chatList");
+      if (list) {
+        list.addEventListener("click", (e) => {
+          if (e.target.closest("#tagEmptyBtn")) { applyFilter("전체"); return; }
+          const replyBtn = e.target.closest(".reply-btn");
+          if (replyBtn) { setReplyTarget(replyBtn.closest(".msg")); return; }
+          const ref = e.target.closest(".quote-ref");
+          if (ref) { e.preventDefault(); jumpToMessage(ref.getAttribute("data-jump")); return; }
+          const more = e.target.closest(".more-btn");
+          if (more) { toggleMore(more.getAttribute("data-more")); return; }
+          const decBtn = e.target.closest(".dec-btn");
+          if (decBtn) {
+            const msgEl = decBtn.closest(".msg[data-msgid]");
+            if (msgEl) handleDecision(msgEl.getAttribute("data-msgid"), decBtn.getAttribute("data-choice"));
+            return;
+          }
+        });
+        list.addEventListener("scroll", () => updateLastReadVisibility(), { passive: true });
+      }
+      const rc = document.getElementById("replyCancelBtn");
+      if (rc) rc.addEventListener("click", clearReply);
+      const lrBtn = document.getElementById("lastReadBtn");
+      if (lrBtn) lrBtn.addEventListener("click", jumpToLastRead);
+      window.addEventListener("resize", () => { measureFoldables(); updateLastReadVisibility(); });
+      renderFilterChips();
+    }
+
+    window.WasabiRoomRenewal = {
+      setRevenueSummary: function (s) {
+        revWeek = s && s.week != null ? Number(s.week) || 0 : 0;
+        renderCeoBar();
+      }
+    };
+
     function renderMessages(opts = {}) {
       const list = document.getElementById("chatList");
       const preserveScroll = opts.mode === "preserve";
@@ -1622,6 +2443,7 @@
         list.innerHTML = `<div class="empty">아직 대화가 없어요.<br/>아래에서 안건을 입력해 보세요!</div>`;
         latestMsgTs = 0;
         updateUnreadUi(0);
+        renderCeoBar();
         return;
       }
 
@@ -1638,6 +2460,19 @@
       list.appendChild(buildLoadMoreControl());
       let dividerInserted = false;
       let firstUnreadEl = null;
+      let lastDateKey = "";
+
+      const appendDateSep = (ts) => {
+        if (!ts) return;
+        const d = new Date(ts);
+        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        if (key === lastDateKey) return;
+        lastDateKey = key;
+        const sep = document.createElement("div");
+        sep.className = "date-sep";
+        sep.textContent = d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
+        list.appendChild(sep);
+      };
 
       for (const [msgId, msg] of entries) {
         const role = msg.role || "ceo";
@@ -1647,9 +2482,12 @@
           dividerInserted = true;
           const divLine = document.createElement("div");
           divLine.className = "unread-divider";
-          divLine.textContent = `여기까지 읽으셨어요 · 새 글 ${newUnread}건`;
+          divLine.id = "unreadDivider";
+          divLine.innerHTML = `<span class="unread-line"></span><span class="unread-pill">여기까지 읽었어요 · 마지막 읽은 곳 <b>${fmtHHMM(sessionBaselineTs)}</b></span><span class="unread-line"></span>`;
           list.appendChild(divLine);
+          lastDateKey = "";
         }
+        appendDateSep(msg.ts);
 
         const div = document.createElement("div");
         div.className = role === "ceo"
@@ -1657,6 +2495,9 @@
           : isSummary
           ? (role === "summary" ? "msg summary" : `msg ai ${role} summary`)
           : `msg ai ${role}`;
+        div.setAttribute("data-msgid", msgId);
+        div.setAttribute("data-tags", messageTags(msg).join(","));
+        div.setAttribute("data-who", senderLabel(role, msg));
         const icon = role === "ceo"
           ? "👑"
           : role === "tifa"
@@ -1732,7 +2573,11 @@
           if (saveBtn) saveBtn.addEventListener("click", (e) => { e.stopPropagation(); saveEdit(); });
         } else {
           const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />` : "";
-          const textHtml = msg.text ? `<span class="msg-text">${escapeHtml(msg.text)}</span>` : "";
+          const quoteHtml = msg.replyTo ? quoteRefHtml(msg.replyTo) : "";
+          const hasText = !!(msg.text && String(msg.text).trim());
+          const contentHtml = hasText ? messageContentHtml(msg, msgId) : "";
+          const decisionHtml = isSummary ? decisionPanelHtml(msg) : "";
+          const bubbleInner = `${quoteHtml}${imgHtml}${contentHtml}${decisionHtml}<div class="bubble-foot"><button type="button" class="reply-btn" aria-label="이 글에 답글 달기">↩️ 답글</button></div>`;
           const actionsHtml = isCeo
             ? `<div class="msg-actions" data-msgid="${msgId}">
                  <button type="button" class="msg-action-btn" data-action="edit" aria-label="메시지 수정">수정</button>
@@ -1741,7 +2586,7 @@
             : "";
           div.innerHTML = `
             <div class="meta"><span class="meta-sender">${icon} ${escapeHtml(senderLabel(role, msg))}</span><span>${msg.ts ? formatTime(msg.ts) : ""}</span>${editedTag}</div>
-            <div class="bubble" data-msgid="${msgId}">${imgHtml}${textHtml}</div>
+            <div class="bubble" data-msgid="${msgId}">${bubbleInner}</div>
             ${actionsHtml}
             ${reactRowHtml}
             <div class="react-picker" id="picker-${msgId}">${pickerHtml}</div>
@@ -1749,12 +2594,13 @@
           const bubbleEl = div.querySelector(".bubble");
           let pressTimer = null;
           const openPick = () => openPicker(msgId);
-          bubbleEl.addEventListener("touchstart", () => {
+          bubbleEl.addEventListener("touchstart", (e) => {
+            if (e.target.closest("button")) return;
             pressTimer = setTimeout(openPick, 450);
           }, { passive: true });
           bubbleEl.addEventListener("touchend", () => clearTimeout(pressTimer));
           bubbleEl.addEventListener("touchmove", () => clearTimeout(pressTimer));
-          bubbleEl.addEventListener("dblclick", openPick);
+          bubbleEl.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) openPick(); });
           bubbleEl.addEventListener("contextmenu", (e) => { e.preventDefault(); openPick(); });
           if (isCeo) {
             const editBtn = div.querySelector('[data-action="edit"]');
@@ -1766,6 +2612,20 @@
         list.appendChild(div);
         if (isUnread && !firstUnreadEl) firstUnreadEl = div;
       }
+
+      // 태그 필터 빈 상태 안내
+      const emptyWrap = document.createElement("div");
+      emptyWrap.className = "tag-empty";
+      emptyWrap.id = "tagEmpty";
+      emptyWrap.hidden = true;
+      emptyWrap.innerHTML = `<div class="tag-empty-icon">🏷️</div>
+        <div class="tag-empty-title">'<span id="tagEmptyName"></span>' 태그에는 아직 글이 없어요</div>
+        <div class="tag-empty-sub">새 태그는 필터 칩에 자동으로 남고, 이 태그로 분류된 글이 올라오면 여기에 모여요.</div>
+        <button type="button" class="tag-empty-btn" id="tagEmptyBtn">전체 대화 보기</button>`;
+      list.appendChild(emptyWrap);
+
+      refreshFilterDom();
+      renderCeoBar();
 
       if (preserveScroll) {
         // 이전 대화를 위에 붙였을 때 보던 위치가 튀지 않게, 늘어난 높이만큼 내려준다.
@@ -1787,6 +2647,8 @@
         }
         updateUnreadUi(newUnread);
       } else if (wasInitial && firstUnreadEl) {
+        // 첫 로드에서 첫 안 읽은 글로 자동 스크롤할 때, 그 프로그램 스크롤이 곧바로 '읽음' 처리되지 않게 잠시 막는다.
+        suppressReadUntil = Date.now() + 1200;
         firstUnreadEl.scrollIntoView({ block: "center" });
         updateUnreadUi(newUnread);
       } else if (wasAtBottom) {
@@ -1804,6 +2666,10 @@
         list.scrollTop = prevScrollTop;
         updateUnreadUi(newUnread);
       }
+
+      measureFoldables();
+      updateLastReadVisibility();
+      requestAnimationFrame(() => { measureFoldables(); updateLastReadVisibility(); });
 
       // 수정 중이던 입력 내용·포커스·커서 위치를 다시 그린 뒤에도 유지한다
       if (editState) {
@@ -2177,37 +3043,53 @@
       }
       isSending = true;
       syncSendButton();
+      const target = replyTarget;
+      const outTags = [];
+      if (target) {
+        // Dot fix #2: 답글은 원글 태그를 상속하고 현재 필터를 유지한다
+        (target.parentTags || []).forEach((t) => { if (t && outTags.indexOf(t) === -1) outTags.push(t); });
+        if (activeTag !== "전체" && outTags.indexOf(activeTag) === -1) outTags.push(activeTag);
+      } else if (activeTag !== "전체") {
+        outTags.push(activeTag);
+      } else {
+        inferTags(text).forEach((t) => { if (outTags.indexOf(t) === -1) outTags.push(t); });
+      }
+      const replyPayload = target
+        ? { id: target.id, sender: target.sender, snippet: target.snippet, parentTags: (target.parentTags || []).slice() }
+        : null;
+      const makePayload = (bodyText, i) => {
+        const payload = { role: currentRole, sender: currentName, text: bodyText, ts: Date.now() + i, tags: outTags.slice() };
+        if (replyPayload) payload.replyTo = Object.assign({}, replyPayload);
+        return payload;
+      };
       try {
         if (!pendingImages.length) {
-          await fetch(`${DB_URL}/messages.json`, {
+          const res = await fetch(`${DB_URL}/messages.json`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              role: currentRole,
-              sender: currentName,
-              text,
-              ts: Date.now()
-            })
+            body: JSON.stringify(makePayload(text, 0))
           });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
         } else {
           for (let i = 0; i < pendingImages.length; i++) {
-            await fetch(`${DB_URL}/messages.json`, {
+            const p = makePayload(i === 0 ? text : "", i);
+            p.image = pendingImages[i];
+            const res = await fetch(`${DB_URL}/messages.json`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                role: currentRole,
-                sender: currentName,
-                text: i === 0 ? text : "",
-                image: pendingImages[i],
-                ts: Date.now() + i
-              })
+              body: JSON.stringify(p)
             });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
           }
         }
         input.value = "";
         input.style.height = "auto";
         clearImage();
+        clearReply();
         await pollNewMessages();
+      } catch (err) {
+        console.error(err);
+        showAttachToast("메시지를 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
       } finally {
         isSending = false;
         syncSendButton();
@@ -2279,6 +3161,10 @@
         const list = document.getElementById("chatList");
         if (list) list.scrollTop = list.scrollHeight;
         markAllRead();
+        renderCeoBar();
+        measureFoldables();
+        updateLastReadVisibility();
+        requestAnimationFrame(() => { measureFoldables(); updateLastReadVisibility(); });
       }
     }
 
@@ -2485,6 +3371,8 @@
       });
     }
 
+    bindRenewalUi();
+    renderCeoBar();
     loadInitialMessages();
     initBoardSdk();
     setInterval(() => {
