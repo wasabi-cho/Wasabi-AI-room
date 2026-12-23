@@ -930,6 +930,31 @@
     .members#memberStrip .badge.deki { color: var(--deki-accent); }
     .members#memberStrip .badge.claude { color: var(--claude-accent); }
 
+    /* ---- 📌 고정 공지 바 (채팅 전용 · 접기/펼치기 · 상단 고정) ---- */
+    .pinned-notice { background: #faf8f4; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .pinned-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; max-width: 720px; margin: 0 auto; padding: 8px 14px; border: none; background: transparent; color: #57534e; font-family: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.35; letter-spacing: -0.1px; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+    .pinned-toggle:active { background: #f3eee7; }
+    .pinned-toggle-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pinned-caret { flex-shrink: 0; font-size: 11px; color: #a8a29e; }
+    .pinned-body { max-height: 55vh; overflow-y: auto; border-top: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
+    .pinned-body[hidden] { display: none !important; }
+    .pinned-inner { max-width: 720px; margin: 0 auto; padding: 10px 14px 12px; }
+    .pinned-h { margin: 0 0 4px; font-size: 12px; font-weight: 800; color: #78716c; letter-spacing: 0.2px; }
+    .pinned-h:not(:first-child) { margin-top: 10px; }
+    .pinned-h .pinned-sub { font-weight: 600; color: #a8a29e; }
+    .pinned-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .pinned-list li { font-size: 13px; line-height: 1.45; color: #44403c; word-break: keep-all; overflow-wrap: anywhere; }
+    .pinned-list b { font-weight: 800; color: #1c1917; }
+    .pinned-role { font-weight: 700; color: #78716c; }
+    .pinned-list .pn-tifa { color: #92400e; }
+    .pinned-list .pn-bbosongi { color: var(--bbosongi-accent); }
+    .pinned-list .pn-dot { color: #166534; }
+    .pinned-list .pn-jjam { color: var(--jjam-accent); }
+    .pinned-list .pn-deki { color: var(--deki-accent); }
+    .pinned-list .pn-claude { color: var(--claude-accent); }
+    .pinned-link { display: inline-block; margin-top: 10px; font-size: 12.5px; font-weight: 800; color: #7c3aed; text-decoration: none; }
+    .pinned-link:active { opacity: 0.65; }
+
     /* ---- 1. 확인 카드 스트립 (대기 중인 단건 승인 요청이 있을 때만 표시 · 0개면 숨김) ---- */
     #confirmStrip { background: var(--surface); border-bottom: 1px solid var(--border); padding: 6px 10px 3px; flex-shrink: 0; }
     #confirmStrip[hidden] { display: none !important; }
@@ -1099,8 +1124,8 @@
     .search-count { font-size: 12.5px; }
 
     /* 보드·산출물 탭에서는 채팅 전용 바 숨김 */
-    body.view-board #confirmStrip, body.view-board #filterBar,
-    body.view-artifacts #confirmStrip, body.view-artifacts #filterBar { display: none !important; }
+    body.view-board #confirmStrip, body.view-board #filterBar, body.view-board #pinnedNotice,
+    body.view-artifacts #confirmStrip, body.view-artifacts #filterBar, body.view-artifacts #pinnedNotice { display: none !important; }
 
   </style>
   <link rel="stylesheet" href="board-private.css?v=9" />
@@ -1131,6 +1156,35 @@
     <button type="button" class="badge deki" data-mention="덱이" aria-label="덱이에게 멘션 넣기"><img class="avatar-chip" src="deki.png" alt="" />덱이</button>
     <button type="button" class="badge claude" data-mention="클로씨" aria-label="클로씨에게 멘션 넣기"><img class="avatar-chip" src="claude.png" alt="" />클로씨</button>
   </div>
+
+  <!-- 📌 고정 공지 바 (채팅 전용 · 탭하면 접기/펼치기) -->
+  <section class="pinned-notice" id="pinnedNotice" aria-label="고정 공지">
+    <button type="button" class="pinned-toggle" id="pinnedToggle" aria-expanded="false" aria-controls="pinnedBody">
+      <span class="pinned-toggle-label">📌 고정 공지 · 6인 역할·현재 담당</span>
+      <span class="pinned-caret" id="pinnedCaret" aria-hidden="true">▸</span>
+    </button>
+    <div class="pinned-body" id="pinnedBody" hidden>
+      <div class="pinned-inner">
+        <h3 class="pinned-h">기본 역할 <span class="pinned-sub">(고정)</span></h3>
+        <ul class="pinned-list">
+          <li><b class="pn-tifa">티파</b> <span class="pinned-role">총괄</span> — 일정·거품 잡기, 취합, GitHub 동기화, 최종 검수</li>
+          <li><b class="pn-bbosongi">뽀송이</b> <span class="pinned-role">홍보/조사</span> — 실시간 시장·키워드 조사, 1차 초안 기획</li>
+          <li><b class="pn-dot">완두콩</b> <span class="pinned-role">기획/검수</span> — 스토리·트릭 논리 설계, 전체 QA·법/보안 검수</li>
+          <li><b class="pn-jjam">쨈</b> <span class="pinned-role">디자인/시안</span> — 삽화·표지 시안, 간단한 UI·HTML 도구</li>
+          <li><b class="pn-deki">덱이</b> <span class="pinned-role">개발</span> — 게임·웹 코딩, 파일 통합·테스트·배포</li>
+          <li><b class="pn-claude">클로씨</b> <span class="pinned-role">외주 작가</span> — @클로씨 호출 전용 · 영문 원고·대사·연출·판매 카피 윤문</li>
+        </ul>
+        <h3 class="pinned-h">현재 담당 <span class="pinned-sub">(유동 · 조정 가능)</span></h3>
+        <ul class="pinned-list">
+          <li><b>마지막 택배</b> — 완두콩(리드) · 티파/@쨈(아트) · 덱이(통합) · @클로씨(대사 윤문)</li>
+          <li><b>아마존 KDP</b> — 뽀송이(리드) · 티파/@쨈(표지·삽화) · @클로씨(영문 윤문)</li>
+          <li><b>완짜랩</b> — 뽀송이(초안/기획) · 쨈(HTML 도구) · 티파(발행 관리)</li>
+          <li><b>완짜 OS</b> — 장기 보험 보존 (추후 공방 노하우·이름·역할 이식)</li>
+        </ul>
+        <a class="pinned-link" href="https://github.com/wasabi-cho/last-parcel-work/blob/main/TEAM.md" target="_blank" rel="noopener noreferrer">GitHub TEAM.md 보기 ↗</a>
+      </div>
+    </div>
+  </section>
 
   <div class="search-bar" id="searchBar" role="search">
     <div class="search-bar-inner">
@@ -3536,6 +3590,31 @@
       deleteConfirmModalEl.addEventListener("cancel", (e) => {
         if (deleting) { e.preventDefault(); return; }
         pendingDeleteId = null;
+      });
+    }
+
+    // 📌 고정 공지 바 접기/펼치기 (기본 접힘)
+    const pinnedToggleEl = document.getElementById("pinnedToggle");
+    const pinnedBodyEl = document.getElementById("pinnedBody");
+    const pinnedCaretEl = document.getElementById("pinnedCaret");
+    function setPinnedOpen(open) {
+      if (!pinnedToggleEl || !pinnedBodyEl) return;
+      pinnedToggleEl.setAttribute("aria-expanded", open ? "true" : "false");
+      pinnedBodyEl.hidden = !open;
+      if (pinnedCaretEl) pinnedCaretEl.textContent = open ? "▾" : "▸";
+    }
+    if (pinnedToggleEl && pinnedBodyEl) {
+      pinnedToggleEl.addEventListener("click", () => {
+        const list = document.getElementById("chatList");
+        const stickBottom = list ? isNearBottom(list) : false;
+        const open = pinnedToggleEl.getAttribute("aria-expanded") === "true";
+        setPinnedOpen(!open);
+        if (list) {
+          requestAnimationFrame(() => {
+            if (stickBottom) list.scrollTop = list.scrollHeight;
+            updateLatestBtnVisibility();
+          });
+        }
       });
     }
 
