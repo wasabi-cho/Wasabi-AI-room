@@ -30,6 +30,9 @@
       --deki: #fff7ed;
       --deki-border: #fb923c;
       --deki-accent: #c2410c;
+      --claude: #faf3ec;
+      --claude-border: #c26a4a;
+      --claude-accent: #7c3a22;
       --summary: #f3e8ff;
       --summary-border: #9333ea;
       --summary-accent: #7c3aed;
@@ -133,6 +136,7 @@
     .badge.dot { background: var(--dot); border-color: var(--dot-border); }
     .badge.jjam { background: var(--jjam); border-color: var(--jjam-border); }
     .badge.deki { background: var(--deki); border-color: var(--deki-border); }
+    .badge.claude { background: var(--claude); border-color: var(--claude-border); }
     main {
       flex: 1;
       overflow-y: auto;
@@ -178,6 +182,7 @@
     .msg.dot .bubble { background: var(--dot); border-color: var(--dot-border); border-bottom-left-radius: 4px; }
     .msg.jjam .bubble { background: var(--jjam); border-color: var(--jjam-border); border-bottom-left-radius: 4px; }
     .msg.deki .bubble { background: var(--deki); border-color: var(--deki-border); border-bottom-left-radius: 4px; }
+    .msg.claude .bubble { background: var(--claude); border-color: var(--claude-border); border-bottom-left-radius: 4px; }
     .msg.summary .bubble {
       background: var(--summary);
       border-color: var(--summary-border);
@@ -596,6 +601,7 @@
     .msg.dot .meta-sender { color: #166534; }
     .msg.jjam .meta-sender { color: var(--jjam-accent); }
     .msg.deki .meta-sender { color: var(--deki-accent); }
+    .msg.claude .meta-sender { color: var(--claude-accent); }
     .msg.summary .meta-sender { color: #6d28d9; }
     .msg.ceo .meta-sender { color: #334155; }
     /* 이전 대화 더 보기 (최근 100개 우선 로드) */
@@ -911,17 +917,18 @@
       .room-tab { font-size: 13px; padding: 5px 10px; }
     }
 
-    /* ---- 멤버 얼굴+이름 칩 줄 (채팅 전용 · AI 4명만 · 390px 한 줄) ---- */
-    .members#memberStrip { padding: 3px 10px; gap: 5px; align-items: center; justify-content: center; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    /* ---- 멤버 얼굴+이름 칩 줄 (채팅 전용 · AI 6명 · 390px 한 줄) ---- */
+    .members#memberStrip { padding: 3px 8px; gap: 4px; align-items: center; justify-content: center; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .members#memberStrip::-webkit-scrollbar { display: none; }
-    .members#memberStrip .badge { font-family: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; padding: 2px 8px 2px 3px; gap: 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .members#memberStrip .badge { font-family: inherit; font-size: 11.5px; font-weight: 700; line-height: 1.2; padding: 2px 6px 2px 2px; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .members#memberStrip .badge:active { filter: brightness(0.96); }
-    .members#memberStrip .avatar-chip { width: 20px; height: 20px; }
+    .members#memberStrip .avatar-chip { width: 18px; height: 18px; }
     .members#memberStrip .badge.tifa { color: #92400e; }
     .members#memberStrip .badge.bbosongi { color: var(--bbosongi-accent); }
     .members#memberStrip .badge.dot { color: #166534; }
     .members#memberStrip .badge.jjam { color: var(--jjam-accent); }
     .members#memberStrip .badge.deki { color: var(--deki-accent); }
+    .members#memberStrip .badge.claude { color: var(--claude-accent); }
 
     /* ---- 1. 확인 카드 스트립 (대기 중인 단건 승인 요청이 있을 때만 표시 · 0개면 숨김) ---- */
     #confirmStrip { background: var(--surface); border-bottom: 1px solid var(--border); padding: 6px 10px 3px; flex-shrink: 0; }
@@ -1001,6 +1008,8 @@
     .msg.jjam .quote-name { color: #be123c; }
     .msg.deki .quote-ref { background: rgba(194, 65, 12, 0.08); border-left-color: #fb923c; }
     .msg.deki .quote-name { color: #c2410c; }
+    .msg.claude .quote-ref { background: rgba(194, 106, 74, 0.10); border-left-color: #c26a4a; }
+    .msg.claude .quote-name { color: #7c3a22; }
     .msg.summary .quote-ref { background: rgba(124, 58, 237, 0.10); border-left-color: #a78bfa; }
     .msg.summary .quote-name { color: #6d28d9; }
     .msg.ceo .quote-ref { background: rgba(255, 255, 255, 0.14); border-left-color: #94a3b8; }
@@ -1020,6 +1029,7 @@
     .msg.dot .long-body { color: inherit; }
     .msg.jjam .long-body { color: inherit; }
     .msg.deki .long-body { color: inherit; }
+    .msg.claude .long-body { color: inherit; }
     .msg.summary .long-body { color: #3b0764; }
 
     /* ---- 6. 마지막 읽은 곳 구분선 + 플로팅 pill ---- */
@@ -1093,14 +1103,14 @@
     body.view-artifacts #confirmStrip, body.view-artifacts #filterBar { display: none !important; }
 
   </style>
-  <link rel="stylesheet" href="board-private.css?v=8" />
+  <link rel="stylesheet" href="board-private.css?v=9" />
   <link rel="stylesheet" href="artifacts-private.css?v=4" />
 </head>
 <body>
   <header>
     <div class="title-wrap">
       <h1><img class="room-logo" src="icon.png?v=3" alt="" /><span class="title-text">Wasabi 공방</span><span class="unread-badge" id="unreadBadge"></span></h1>
-      <p>티파 · 뽀송이 · 완두콩 · 쨈 · 덱이</p>
+      <p>티파 · 뽀송이 · 완두콩 · 쨈 · 덱이 · 클로씨</p>
     </div>
     <div class="header-tools">
       <button type="button" class="search-toggle" id="searchToggle" aria-label="대화 내용 검색" aria-expanded="false" onclick="toggleSearch()">🔍</button>
@@ -1119,6 +1129,7 @@
     <button type="button" class="badge dot" data-mention="완두콩" aria-label="완두콩에게 멘션 넣기"><img class="avatar-chip" src="avatar-dot.png" alt="" />완두콩</button>
     <button type="button" class="badge jjam" data-mention="쨈" aria-label="쨈에게 멘션 넣기"><img class="avatar-chip" src="jjam.png" alt="" />쨈</button>
     <button type="button" class="badge deki" data-mention="덱이" aria-label="덱이에게 멘션 넣기"><img class="avatar-chip" src="deki.png" alt="" />덱이</button>
+    <button type="button" class="badge claude" data-mention="클로씨" aria-label="클로씨에게 멘션 넣기"><img class="avatar-chip" src="claude.png" alt="" />클로씨</button>
   </div>
 
   <div class="search-bar" id="searchBar" role="search">
@@ -1385,6 +1396,7 @@
             <option value="완두콩">완두콩</option>
             <option value="쨈">쨈</option>
             <option value="덱이">덱이</option>
+            <option value="클로씨">클로씨</option>
           </select>
         </label>
       </div>
@@ -1489,7 +1501,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="board-private.js?v=9"></script>
+  <script src="board-private.js?v=10"></script>
   <script src="artifacts-private.js?v=4"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
@@ -1955,9 +1967,9 @@
       return SUMMARY_TEXT_PREFIXES.some((p) => text.startsWith(p));
     }
 
-    const MEMBER_NAMES = { tifa: "티파", bbosongi: "뽀송이", dot: "완두콩", jjam: "쨈", deki: "덱이" };
-    const MEMBER_AVATARS = { tifa: "avatar-tifa.png", bbosongi: "avatar-bbosongi.png", dot: "avatar-dot.png", jjam: "jjam.png", deki: "deki.png" };
-    const MEMBER_ROLES = { tifa: "총괄", bbosongi: "홍보/조사", dot: "기획/검수", jjam: "디자인/시안", deki: "개발" };
+    const MEMBER_NAMES = { tifa: "티파", bbosongi: "뽀송이", dot: "완두콩", jjam: "쨈", deki: "덱이", claude: "클로씨" };
+    const MEMBER_AVATARS = { tifa: "avatar-tifa.png", bbosongi: "avatar-bbosongi.png", dot: "avatar-dot.png", jjam: "jjam.png", deki: "deki.png", claude: "claude.png" };
+    const MEMBER_ROLES = { tifa: "총괄", bbosongi: "홍보/조사", dot: "기획/검수", jjam: "디자인/시안", deki: "개발", claude: "외주 작가" };
 
     function senderLabel(role, msg) {
       const sender = typeof msg.sender === "string" ? msg.sender.trim() : "";
@@ -1974,6 +1986,8 @@
       }
       const job = MEMBER_ROLES[role];
       if (!job) return base;
+      // sender에 이미 '이름 · 직책' 형태가 들어 있으면 직책을 한 번만 표시 (중복 부착 방지)
+      if (base.includes("·") || base.includes(job)) return base;
       return `${base} · ${job}`;
     }
 

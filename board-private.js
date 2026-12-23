@@ -13,11 +13,11 @@
     { key: "hold", label: "보류" },
     { key: "done", label: "종료·미채택" }
   ];
-  var OWNER_CLASS = { "티파": "owner-tifa", "뽀송이": "owner-bbosongi", "완두콩": "owner-dot", "쨈": "owner-jjam", "덱이": "owner-deki" };
+  var OWNER_CLASS = { "티파": "owner-tifa", "뽀송이": "owner-bbosongi", "완두콩": "owner-dot", "쨈": "owner-jjam", "덱이": "owner-deki", "클로씨": "owner-claude" };
   var RESULT_LABEL = { completed: "완료", dropped: "미채택" };
   var ZERO_SUMMARY = { week: 0, month: 0, quarter: 0, year: 0, net_total: 0 };
   var STATUS_KEYS = ["planned", "in_progress", "launched", "hold", "done"];
-  var OWNERS = ["티파", "뽀송이", "완두콩", "쨈", "덱이"];
+  var OWNERS = ["티파", "뽀송이", "완두콩", "쨈", "덱이", "클로씨"];
   var DURATIONS = ["단기 (1~3일)", "중기 (4~14일)", "장기 (15일+)"];
   var DIFFICULTIES = ["상", "중", "하"];
 
