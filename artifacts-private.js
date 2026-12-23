@@ -10,6 +10,8 @@
   var CEO_EMAIL = "chows74@gmail.com";
   var TIFA_EMAIL = "tifa@wasabi-room.local";
   var DATA_PATH = "revenue/artifacts";
+  var FOLDER_URL = "https://github.com/wasabi-cho/last-parcel-work";
+  var FOLDER_LABEL = "🐙 GitHub 작업 저장소 열기";
 
   var STAGES = [
     { key: "confirm", label: "중간 컨펌" },
@@ -218,14 +220,13 @@
   function renderFolderBtn() {
     var a = $("artFolderBtn");
     if (!a) return;
-    var url = safeUrl(meta && meta.folderUrl);
-    if (!url || !user || role === "none") {
+    if (!user || role === "none") {
       a.hidden = true;
       a.removeAttribute("href");
       return;
     }
-    a.href = url;
-    a.textContent = "📂 " + String((meta && meta.folderLabel) || "구글 드라이브 완짜 폴더 전체 열기");
+    a.href = FOLDER_URL;
+    a.textContent = FOLDER_LABEL;
     a.hidden = false;
   }
 
