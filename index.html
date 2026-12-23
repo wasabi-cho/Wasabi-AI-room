@@ -1040,6 +1040,15 @@
     body.tag-filtering .last-read-btn, body.kb-open .last-read-btn { display: none; }
     body.view-board .last-read-btn, body.view-artifacts .last-read-btn { display: none !important; }
 
+    /* ---- 최신글 보기 플로팅 버튼 (하단 240px 이상 멀어지면 표시 · 80px 이내 숨김) ---- */
+    .latest-btn { position: fixed; right: max(12px, calc(50% - 360px + 12px)); bottom: calc(var(--composer-h, 59px) + 12px); z-index: 31; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 44px; padding: 0 16px; background: #fff; color: #7c3aed; border: 1.5px solid #c4b5fd; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 800; letter-spacing: -0.2px; box-shadow: 0 6px 18px rgba(124, 58, 237, 0.24); cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(6px); transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s; }
+    .latest-btn.show { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s; }
+    .latest-btn:active { transform: scale(0.97); }
+    /* 최신글 버튼이 보이면 기존 '마지막 읽은 곳' pill은 그 위로 비켜 겹치지 않게 한다 */
+    body.latest-visible .last-read-btn { bottom: calc(var(--composer-h, 59px) + 12px + 44px + 8px); }
+    body.kb-open .latest-btn { display: none; }
+    body.view-board .latest-btn, body.view-artifacts .latest-btn { display: none !important; }
+
     .msg.jump-flash .bubble { animation: jumpFlash 1.1s ease-out; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.6); }
     @keyframes jumpFlash {
       0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.55); }
@@ -1273,6 +1282,7 @@
   </main>
 
   <button type="button" class="last-read-btn" id="lastReadBtn" aria-label="마지막 읽은 곳으로 이동">↓ 마지막 읽은 곳 <span class="lr-count" id="lastReadCount">새 글 0</span></button>
+  <button type="button" class="latest-btn" id="latestBtn" aria-label="최신글로 이동" aria-hidden="true" tabindex="-1">↓ 최신글 보기</button>
 
   <footer>
     <div class="composer-wrap">
@@ -1769,25 +1779,91 @@
       updateUnreadUi(0);
     }
 
-    function jumpToBottom() {
+    // ---- 채팅 스크롤 공통 처리 (최신글 보기 버튼 · 자동 스크롤 · 읽음 처리 충돌 방지) ----
+    const NEAR_BOTTOM_PX = 80;       // 하단 80px 이내: 읽음 처리 · 새 글 자동 스크롤 · 최신글 버튼 숨김 기준
+    const LATEST_BTN_SHOW_PX = 240;  // 하단에서 240px 이상 멀어지면 '최신글 보기' 버튼 표시
+    let latestBtnShown = false;
+    let latestScrollLock = false;    // 부드러운 이동 중 중복 클릭 방지
+    let latestScrollLockTimer = null;
+
+    function chatBottomDistance(el) {
+      return Math.max(0, el.scrollHeight - el.scrollTop - el.clientHeight);
+    }
+
+    function isNearBottom(el) {
+      return chatBottomDistance(el) <= NEAR_BOTTOM_PX;
+    }
+
+    function syncLatestBtn() {
+      const btn = document.getElementById("latestBtn");
+      if (!btn) return;
+      btn.classList.toggle("show", latestBtnShown);
+      btn.setAttribute("aria-hidden", latestBtnShown ? "false" : "true");
+      btn.tabIndex = latestBtnShown ? 0 : -1;
+      document.body.classList.toggle("latest-visible", latestBtnShown);
+    }
+
+    function updateLatestBtnVisibility() {
       const list = document.getElementById("chatList");
-      list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+      if (!list) return;
+      const dist = chatBottomDistance(list);
+      // 히스테리시스: 240px 이상 멀어지면 표시, 80px 이내로 돌아오면 숨김 (그 사이는 유지)
+      if (dist >= LATEST_BTN_SHOW_PX) latestBtnShown = true;
+      else if (dist <= NEAR_BOTTOM_PX) latestBtnShown = false;
+      if (latestScrollLock && dist <= 1) {
+        latestScrollLock = false;
+        clearTimeout(latestScrollLockTimer);
+      }
+      syncLatestBtn();
+    }
+
+    // mode: "smooth"(최신글 보기 클릭) | "instant"(본인 전송 직후 · 강제 이동)
+    function scrollChatToBottom(mode) {
+      const list = document.getElementById("chatList");
+      if (!list) return false;
+      if (mode === "smooth") {
+        if (latestScrollLock) return false; // 이동 중 중복 클릭 무시
+        latestScrollLock = true;
+        clearTimeout(latestScrollLockTimer);
+        list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+        latestScrollLockTimer = setTimeout(() => { latestScrollLock = false; updateLatestBtnVisibility(); }, 900);
+        return true;
+      }
+      clearTimeout(latestScrollLockTimer);
+      latestScrollLock = false;
+      list.style.scrollBehavior = "auto";
+      const jump = () => { list.scrollTop = list.scrollHeight; };
+      jump();
+      requestAnimationFrame(() => { jump(); requestAnimationFrame(jump); });
+      setTimeout(() => { jump(); list.style.scrollBehavior = ""; updateLatestBtnVisibility(); }, 80);
+      return true;
+    }
+
+    function jumpToLatest() {
+      scrollChatToBottom("smooth");
+    }
+
+    function jumpToBottom() {
+      if (!scrollChatToBottom("smooth")) return;
       sessionBaselineTs = latestMsgTs;
       markAllRead();
     }
 
-    function isNearBottom(el) {
-      return el.scrollHeight - el.scrollTop - el.clientHeight < 70;
-    }
-
-    document.getElementById("chatList").addEventListener("scroll", () => {
+    function handleChatListScroll() {
       const list = document.getElementById("chatList");
+      if (!list) return;
+      updateLatestBtnVisibility();
+      updateLastReadVisibility();
       // 검색 중 스크롤·검색 닫기 직후 복귀 스크롤은 읽음 상태를 건드리지 않는다
       if (searchOpen || Date.now() < suppressReadUntil) return;
       if (unreadCount > 0 && isNearBottom(list)) {
         markAllRead();
       }
-    });
+    }
+
+    document.getElementById("chatList").addEventListener("scroll", handleChatListScroll, { passive: true });
+    const latestBtnEl = document.getElementById("latestBtn");
+    if (latestBtnEl) latestBtnEl.addEventListener("click", jumpToLatest);
 
     // ===================== 메시지 로딩 (최근 100개 우선 · 이전 대화 더 보기) =====================
     const INITIAL_LOAD_LIMIT = 100;
@@ -2241,6 +2317,7 @@
       const list = document.getElementById("chatList");
       if (list) list.scrollTop = 0;
       updateLastReadVisibility();
+      updateLatestBtnVisibility();
     }
     function openTagForm() {
       const fs = document.getElementById("filterScroll");
@@ -2448,13 +2525,12 @@
           const ref = e.target.closest(".quote-ref");
           if (ref) { e.preventDefault(); jumpToMessage(ref.getAttribute("data-jump")); return; }
         });
-        list.addEventListener("scroll", () => updateLastReadVisibility(), { passive: true });
       }
       const rc = document.getElementById("replyCancelBtn");
       if (rc) rc.addEventListener("click", clearReply);
       const lrBtn = document.getElementById("lastReadBtn");
       if (lrBtn) lrBtn.addEventListener("click", jumpToLastRead);
-      window.addEventListener("resize", () => { updateLastReadVisibility(); });
+      window.addEventListener("resize", () => { syncComposerHeight(); updateLastReadVisibility(); updateLatestBtnVisibility(); });
       renderFilterChips();
     }
 
@@ -2707,7 +2783,8 @@
       }
 
       updateLastReadVisibility();
-      requestAnimationFrame(() => { updateLastReadVisibility(); });
+      updateLatestBtnVisibility();
+      requestAnimationFrame(() => { updateLastReadVisibility(); updateLatestBtnVisibility(); });
 
       // 수정 중이던 입력 내용·포커스·커서 위치를 다시 그린 뒤에도 유지한다
       if (editState) {
@@ -3091,17 +3168,14 @@
     function forceScrollToLatestAfterSend() {
       const list = document.getElementById("chatList");
       if (!list) return;
-      list.style.scrollBehavior = "auto";
-      const jump = () => { list.scrollTop = list.scrollHeight; };
-      jump();
-      requestAnimationFrame(() => { jump(); requestAnimationFrame(jump); });
-      setTimeout(() => { jump(); list.style.scrollBehavior = ""; }, 80);
+      scrollChatToBottom("instant"); // 보낸 사람과 무관하게 항상 맨 아래 최신 글로 이동
       if (latestMsgTs > 0) {
         sessionBaselineTs = latestMsgTs;
         localStorage.setItem(LAST_SEEN_KEY, String(latestMsgTs));
       }
       updateUnreadUi(0);
       updateLastReadVisibility();
+      updateLatestBtnVisibility();
     }
 
     async function sendMessage() {
@@ -3183,6 +3257,14 @@
       alert("복사됐어요!");
     }
 
+    // 입력창(composer) 높이를 CSS 변수(--composer-h)로 동기화 → 플로팅 버튼이 입력창 상단 12px 위에 붙는다
+    function syncComposerHeight() {
+      const footer = document.querySelector("footer");
+      if (!footer) return;
+      const h = Math.round(footer.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty("--composer-h", h + "px");
+    }
+
     // iOS Safari / PWA keyboard height & scroll fix
     function syncViewport() {
       const vv = window.visualViewport;
@@ -3192,6 +3274,7 @@
       const kbOpen = window.innerHeight - vv.height > 120;
       document.body.classList.toggle("kb-open", kbOpen);
       window.scrollTo(0, 0);
+      syncComposerHeight();
       // 키보드가 입력창(composer) 때문에 열렸을 때만 바닥으로 내린다 (검색어 입력 중에는 유지)
       if (kbOpen && document.activeElement === input && !searchOpen) {
         const list = document.getElementById("chatList");
@@ -3234,7 +3317,8 @@
         markAllRead();
         renderConfirmCards();
           updateLastReadVisibility();
-        requestAnimationFrame(() => { updateLastReadVisibility(); });
+        updateLatestBtnVisibility();
+        requestAnimationFrame(() => { updateLastReadVisibility(); updateLatestBtnVisibility(); });
       }
     }
 
@@ -3442,6 +3526,12 @@
     }
 
     bindRenewalUi();
+    syncComposerHeight();
+    if (window.ResizeObserver) {
+      const footerEl = document.querySelector("footer");
+      if (footerEl) new ResizeObserver(syncComposerHeight).observe(footerEl);
+    }
+    updateLatestBtnVisibility();
     renderConfirmCards();
     loadInitialMessages();
     initBoardSdk();
