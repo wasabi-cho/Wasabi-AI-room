@@ -18,7 +18,7 @@
     { key: "done", label: "완료" },
     { key: "hold", label: "보류" }
   ];
-  var STAGE_LABEL = { confirm: "중간 컨펌", done: "완료", hold: "보류" };
+  var STAGE_LABEL = { confirm: "중간 컨펌", done: "승인(완료)", hold: "보류" };
   var STAGE_ORDER = { confirm: 0, done: 1, hold: 2 };
   var STAGE_ICON_DOT = { confirm: "🟠", done: "🟢", hold: "⚪" };
 
@@ -137,23 +137,28 @@
     return '<div class="art-review ' + cls + '"><span class="art-review-badge">' + badge + '</span>' + when + comment + '</div>';
   }
 
-  function editorHtml(c, review) {
+  function editorHtml(c, review, verKey) {
     if (!isEditor()) return "";
     var id = escAttr(c.id);
+    var vk = verKey ? String(verKey) : "";
+    var key = escAttr(vk ? c.id + "::" + vk : c.id);
+    var verAttr = vk ? ' data-art-ver="' + escAttr(vk) + '"' : "";
     var approved = review && review.decision === "approved";
     var existing = review && review.decision === "revision" ? String(review.comment || "") : "";
-    return '<div class="art-actions">' +
-        '<button type="button" class="card-action-btn act-approve" data-art-action="approve" data-art-id="' + id + '"' + (approved ? " disabled" : "") + '>' + (approved ? "✅ 승인됨" : "✅ 승인") + '</button>' +
-        '<button type="button" class="card-action-btn act-hold" data-art-action="request" data-art-id="' + id + '">✏️ 수정 요청</button>' +
-        '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + id + '">삭제</button>' +
+    var approveTxt = vk ? (approved ? "✅ 승인됨" : "✅ 컨펌 승인") : (approved ? "✅ 승인됨" : "✅ 승인");
+    var requestTxt = vk ? "↩️ 수정 요청" : "✏️ 수정 요청";
+    return '<div class="art-actions' + (vk ? " art-ver-actions" : "") + '">' +
+        '<button type="button" class="card-action-btn act-approve" data-art-action="approve" data-art-id="' + id + '"' + verAttr + (approved ? " disabled" : "") + '>' + approveTxt + '</button>' +
+        '<button type="button" class="card-action-btn act-hold" data-art-action="request" data-art-id="' + id + '"' + verAttr + '>' + requestTxt + '</button>' +
+        (vk ? "" : '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + id + '">삭제</button>') +
       '</div>' +
-      '<div class="art-revision-box" data-art-revision="' + id + '" hidden>' +
+      '<div class="art-revision-box" data-art-revision="' + key + '" hidden>' +
         '<label class="art-revision-label">수정 요청 메모' +
           '<textarea class="art-revision-input" rows="2" maxlength="300" placeholder="예: 카드 문구를 더 짧게 다듬어 주세요">' + escHtml(existing) + '</textarea>' +
         '</label>' +
         '<div class="art-revision-actions">' +
-          '<button type="button" class="btn-sm" data-art-action="revision-cancel" data-art-id="' + id + '">취소</button>' +
-          '<button type="button" class="card-action-btn act-approve" data-art-action="revision-save" data-art-id="' + id + '">수정 요청 남기기</button>' +
+          '<button type="button" class="btn-sm" data-art-action="revision-cancel" data-art-id="' + id + '"' + verAttr + '>취소</button>' +
+          '<button type="button" class="card-action-btn act-approve" data-art-action="revision-save" data-art-id="' + id + '"' + verAttr + '>수정 요청 남기기</button>' +
         '</div>' +
       '</div>';
   }
@@ -168,23 +173,85 @@
     return false;
   }
 
+  function checkPointHtml(c) {
+    if (!c || !c.checkPoint) return "";
+    var cpHtml = escHtml(String(c.checkPoint));
+    return isSpoilerCheckPoint(c)
+      ? '<details class="art-check art-spoiler"><summary>스포 주의 · 검토 포인트</summary><div class="art-check-body">' + cpHtml + '</div></details>'
+      : '<p class="art-check"><span class="art-check-label">🔎 검토 포인트</span> ' + cpHtml + '</p>';
+  }
+
+  function descHtml(d) {
+    return d ? '<p class="art-desc">' + escHtml(String(d)) + '</p>' : "";
+  }
+
+  function linksBlockHtml(links) {
+    var rows = (Array.isArray(links) ? links : []).map(linkRowHtml).join("");
+    return rows ? '<div class="art-links">' + rows + '</div>' : "";
+  }
+
+  function versionListOf(c) {
+    return (c && Array.isArray(c.versions))
+      ? c.versions.filter(function (v) { return v && typeof v === "object"; })
+      : [];
+  }
+
+  // 프로젝트 카드 내부 버전별 폴딩 탭: 최신(첫 항목)만 기본 펼침 · 이전 버전은 읽기 전용
+  function versionHtml(c, v, idx) {
+    var vst = stageOf(v);
+    var vId = String(v.id || ("ver-" + idx));
+    var label = escHtml(String(v.label || v.title || ("버전 " + (idx + 1))));
+    var dateHtml = v.date ? '<span class="art-ver-date">' + escHtml(String(v.date)) + '</span>' : "";
+    var review = v.review && typeof v.review === "object" ? v.review : null;
+    var isLatest = idx === 0;
+    var detail = v.statusDetail ? '<p class="art-ver-detail">' + escHtml(String(v.statusDetail)) + '</p>' : "";
+    var checkPoint = checkPointHtml({ checkPoint: v.checkPoint, title: c.title, desc: v.desc, statusDetail: v.statusDetail });
+    var body = detail + checkPoint + descHtml(v.desc) + linksBlockHtml(v.links) + reviewHtml(review) +
+      (isLatest ? editorHtml(c, review, vId) : "");
+    return '<details class="art-ver' + (isLatest ? " art-ver-latest" : "") + '" data-art-ver-id="' + escAttr(vId) + '"' + (isLatest ? " open" : "") + '>' +
+      '<summary>' +
+        '<span class="art-ver-label">' + label + '</span>' +
+        '<span class="art-ver-meta">' +
+          '<span class="art-stage stage-' + escAttr(vst) + '">' + escHtml(STAGE_ICON_DOT[vst] + " " + STAGE_LABEL[vst]) + '</span>' +
+          dateHtml +
+        '</span>' +
+      '</summary>' +
+      '<div class="art-ver-body">' + body + '</div>' +
+    '</details>';
+  }
+
   function cardHtml(c) {
     var st = stageOf(c);
     var icon = c.icon ? escHtml(String(c.icon)) : "📦";
     var title = escHtml(String(c.title || "(제목 없음)"));
     var detail = c.statusDetail ? '<span class="art-status-detail">' + escHtml(String(c.statusDetail)) + '</span>' : "";
-    var checkPoint = "";
-    if (c.checkPoint) {
-      var cpHtml = escHtml(String(c.checkPoint));
-      checkPoint = isSpoilerCheckPoint(c)
-        ? '<details class="art-check art-spoiler"><summary>스포 주의 · 검토 포인트</summary><div class="art-check-body">' + cpHtml + '</div></details>'
-        : '<p class="art-check"><span class="art-check-label">🔎 검토 포인트</span> ' + cpHtml + '</p>';
-    }
-    var desc = c.desc ? '<p class="art-desc">' + escHtml(String(c.desc)) + '</p>' : "";
-    var links = (Array.isArray(c.links) ? c.links : []).map(linkRowHtml).join("");
-    var linksHtml = links ? '<div class="art-links">' + links + '</div>' : "";
+    var versions = versionListOf(c);
+    var checkPoint = checkPointHtml(c);
+    var desc = descHtml(c.desc);
+    var linksHtml = linksBlockHtml(c.links);
     var review = c.review && typeof c.review === "object" ? c.review : null;
-    return '<article class="art-card stage-' + escAttr(st) + '" data-art-id="' + escAttr(c.id) + '">' +
+    var reviewBlock = "";
+    var editor = "";
+    var versionsHtml = "";
+    if (versions.length) {
+      versionsHtml = '<div class="art-versions">' + versions.map(function (v, i) {
+        return versionHtml(c, v, i);
+      }).join("") + '</div>';
+      // 최신 버전 승인·수정 요청은 카드 상단에도 같은 review 를 저장하므로 중복 표시를 피한다
+      var vReview = versions[0].review;
+      if (review && !(vReview && vReview.at === review.at && vReview.decision === review.decision)) {
+        reviewBlock = reviewHtml(review);
+      }
+      editor = isEditor()
+        ? '<div class="art-actions art-card-actions">' +
+            '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + escAttr(c.id) + '">프로젝트 삭제</button>' +
+          '</div>'
+        : "";
+    } else {
+      reviewBlock = reviewHtml(review);
+      editor = editorHtml(c, review);
+    }
+    return '<article class="art-card stage-' + escAttr(st) + (versions.length ? " has-versions" : "") + '" data-art-id="' + escAttr(c.id) + '">' +
       '<div class="art-card-top">' +
         '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
         '<div class="art-title-wrap">' +
@@ -198,8 +265,9 @@
       checkPoint +
       desc +
       linksHtml +
-      reviewHtml(review) +
-      editorHtml(c, review) +
+      versionsHtml +
+      reviewBlock +
+      editor +
     '</article>';
   }
 
@@ -329,23 +397,41 @@
   }
 
   // ===================== 카드 액션 (승인 · 수정 요청 · 삭제) =====================
-  function revisionBoxFor(id) {
+  function revisionBoxFor(key) {
     var boxes = document.querySelectorAll(".art-revision-box");
     for (var i = 0; i < boxes.length; i++) {
-      if (boxes[i].getAttribute("data-art-revision") === id) return boxes[i];
+      if (boxes[i].getAttribute("data-art-revision") === key) return boxes[i];
     }
     return null;
   }
 
-  async function handleAction(id, action) {
+  function versionIndexFor(it, verKey) {
+    var vs = (it && Array.isArray(it.versions)) ? it.versions : [];
+    for (var i = 0; i < vs.length; i++) {
+      if (vs[i] && typeof vs[i] === "object" && String(vs[i].id || "") === verKey) return i;
+    }
+    return -1;
+  }
+
+  async function handleAction(id, action, verKey) {
     if (!isEditor() || !db || !id) return;
     var it = findItem(id);
     if (!it) return;
+    var vk = verKey ? String(verKey) : "";
+    var vIdx = vk ? versionIndexFor(it, vk) : -1;
+    if (vk && vIdx < 0) return;
+    var isLatestVer = vIdx === 0;
+    var key = vk ? (id + "::" + vk) : id;
     var name = it.title ? "‘" + it.title + "’ " : "";
     var ref = db.ref(DATA_PATH + "/items/" + id);
 
     if (action === "delete") {
-      if (!window.confirm(name + "산출물을 삭제할까요?\n삭제하면 되돌릴 수 없어요.")) return;
+      if (vk) return; // 이전 버전은 읽기 전용
+      var vCount = versionListOf(it).length;
+      var delMsg = vCount
+        ? name + "프로젝트 카드를 삭제할까요?\n포함된 버전 " + vCount + "개가 모두 삭제되며 되돌릴 수 없어요."
+        : name + "산출물을 삭제할까요?\n삭제하면 되돌릴 수 없어요.";
+      if (!window.confirm(delMsg)) return;
       try { await ref.remove(); }
       catch (err) { alert("삭제하지 못했어요: " + (err && err.message ? err.message : err)); }
       return;
@@ -353,12 +439,20 @@
 
     if (action === "approve") {
       var now = Date.now();
+      var approved = { decision: "approved", comment: "", by: user.email || "", at: now };
+      var upA = {};
+      if (vIdx >= 0) {
+        upA["versions/" + vIdx + "/stage"] = "done";
+        upA["versions/" + vIdx + "/review"] = approved;
+        upA["versions/" + vIdx + "/updatedAt"] = now;
+      }
+      if (vIdx < 0 || isLatestVer) {
+        upA.stage = "done";
+        upA.updatedAt = now;
+        upA.review = approved;
+      }
       try {
-        await ref.update({
-          stage: "done",
-          updatedAt: now,
-          review: { decision: "approved", comment: "", by: user.email || "", at: now }
-        });
+        await ref.update(upA);
       } catch (err) {
         alert("승인 상태를 저장하지 못했어요: " + (err && err.message ? err.message : err));
       }
@@ -366,7 +460,7 @@
     }
 
     if (action === "request") {
-      var box = revisionBoxFor(id);
+      var box = revisionBoxFor(key);
       if (!box) return;
       var willShow = box.hidden;
       box.hidden = !willShow;
@@ -378,13 +472,13 @@
     }
 
     if (action === "revision-cancel") {
-      var box2 = revisionBoxFor(id);
+      var box2 = revisionBoxFor(key);
       if (box2) box2.hidden = true;
       return;
     }
 
     if (action === "revision-save") {
-      var box3 = revisionBoxFor(id);
+      var box3 = revisionBoxFor(key);
       if (!box3) return;
       var input = box3.querySelector(".art-revision-input");
       var comment = String(input ? input.value : "").trim();
@@ -395,12 +489,20 @@
       }
       if (comment.length > 300) comment = comment.slice(0, 300);
       var now2 = Date.now();
+      var revised = { decision: "revision", comment: comment, by: user.email || "", at: now2 };
+      var upR = {};
+      if (vIdx >= 0) {
+        upR["versions/" + vIdx + "/stage"] = "confirm";
+        upR["versions/" + vIdx + "/review"] = revised;
+        upR["versions/" + vIdx + "/updatedAt"] = now2;
+      }
+      if (vIdx < 0 || isLatestVer) {
+        upR.stage = "confirm";
+        upR.updatedAt = now2;
+        upR.review = revised;
+      }
       try {
-        await ref.update({
-          stage: "confirm",
-          updatedAt: now2,
-          review: { decision: "revision", comment: comment, by: user.email || "", at: now2 }
-        });
+        await ref.update(upR);
       } catch (err) {
         alert("수정 요청을 저장하지 못했어요: " + (err && err.message ? err.message : err));
       }
@@ -580,7 +682,7 @@
         var btn = e.target.closest("[data-art-action]");
         if (!btn) return;
         e.preventDefault();
-        handleAction(btn.getAttribute("data-art-id"), btn.getAttribute("data-art-action"));
+        handleAction(btn.getAttribute("data-art-id"), btn.getAttribute("data-art-action"), btn.getAttribute("data-art-ver") || "");
       });
     }
   }

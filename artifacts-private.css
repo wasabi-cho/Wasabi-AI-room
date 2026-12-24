@@ -132,6 +132,40 @@ details.art-check[open] > summary { border-bottom: 1px solid #e2e8f0; }
 .art-revision-input:focus { outline: none; border-color: #64748b; }
 .art-revision-actions { display: flex; justify-content: flex-end; gap: 6px; }
 
+/* ---------- 프로젝트 카드 내부 버전별 폴딩 탭 ---------- */
+.art-versions { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+details.art-ver {
+  border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; min-width: 0;
+}
+details.art-ver > summary {
+  list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 4px 8px; padding: 9px 10px; background: #f1f5f9;
+  -webkit-tap-highlight-color: transparent;
+}
+details.art-ver > summary::-webkit-details-marker { display: none; }
+details.art-ver > summary::before {
+  content: "▸"; flex-shrink: 0; font-size: 13px; color: #64748b; line-height: 1;
+}
+details.art-ver[open] > summary::before { content: "▾"; }
+details.art-ver[open] > summary { background: #e2e8f0; border-bottom: 1px solid var(--border); }
+.art-ver-label {
+  flex: 1 1 170px; min-width: 0; font-size: 14px; font-weight: 800; line-height: 1.4;
+  color: #1e293b; word-break: keep-all; overflow-wrap: anywhere;
+}
+.art-ver-meta { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; flex-shrink: 0; }
+.art-ver-date {
+  font-size: 12px; font-weight: 700; color: var(--sub); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.art-ver-body {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px; min-width: 0;
+  background: #fff;
+}
+.art-ver-detail { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--sub); word-break: break-word; }
+details.art-ver .art-ver-actions { margin-top: 2px; padding-top: 8px; }
+.art-card-actions { margin-top: 0; }
+.art-card-actions .act-delete { margin-left: auto; }
+
 /* ---------- 산출물 추가 모달 ---------- */
 #artifactAddModal { max-width: 480px; max-height: min(90dvh, 780px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 @media (max-width: 480px) {
