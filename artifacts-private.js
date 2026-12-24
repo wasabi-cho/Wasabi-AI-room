@@ -29,6 +29,7 @@
     hold: "보류로 옮겼어요",
     done: "완료로 옮겼어요"
   };
+  var REVISION_SAVED_TOAST = "수정 요청 저장 · 진행중으로 이동됨";
 
   var auth = null, db = null, opts = {};
   var user = null, role = "none";
@@ -599,7 +600,7 @@
     }
     if ($("artifactsHint")) {
       $("artifactsHint").textContent = (user && isEditor())
-        ? "컨펌 카드의 ‘승인’·‘수정 요청’으로 검토 결과를 남기고, ‘보류’·‘완료’ 버튼으로 카드를 직접 옮겨요"
+        ? "컨펌 카드의 ‘승인’은 완료로, ‘수정 요청’은 진행중으로 옮겨요 · ‘보류’·‘완료’ 버튼으로 직접 옮길 수도 있어요"
         : "";
     }
     if (!isEditor()) closeAddModal();
@@ -745,18 +746,20 @@
       var now2 = Date.now();
       var revised = { decision: "revision", comment: comment, by: user.email || "", at: now2 };
       var upR = {};
+      // 수정 요청을 저장하면 카드를 컨펌 → 진행중으로 함께 옮긴다 (컨펌 탭에서 즉시 내려감)
       if (vIdx >= 0) {
-        upR["versions/" + vIdx + "/stage"] = "confirm";
+        upR["versions/" + vIdx + "/stage"] = "progress";
         upR["versions/" + vIdx + "/review"] = revised;
         upR["versions/" + vIdx + "/updatedAt"] = now2;
       }
       if (vIdx < 0 || isLatestVer) {
-        upR.stage = "confirm";
+        upR.stage = "progress";
         upR.updatedAt = now2;
         upR.review = revised;
       }
       try {
         await ref.update(upR);
+        showArtToast(REVISION_SAVED_TOAST);
       } catch (err) {
         alert("수정 요청을 저장하지 못했어요: " + (err && err.message ? err.message : err));
       }
