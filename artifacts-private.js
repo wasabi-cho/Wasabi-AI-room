@@ -23,6 +23,12 @@
   var STAGE_LABEL = { progress: "진행중", confirm: "컨펌", done: "완료", hold: "보류" };
   var STAGE_ORDER = { progress: 0, confirm: 1, hold: 2, done: 3 };
   var STAGE_ICON_DOT = { progress: "🔵", confirm: "🟠", done: "🟢", hold: "⚪" };
+  var MOVE_TOAST = {
+    progress: "진행중으로 옮겼어요",
+    confirm: "컨펌으로 옮겼어요",
+    hold: "보류로 옮겼어요",
+    done: "완료로 옮겼어요"
+  };
 
   var auth = null, db = null, opts = {};
   var user = null, role = "none";
@@ -33,6 +39,8 @@
   var bound = false;
   var previewCache = {};   // key -> { state: "loading"|"ok"|"error", dataUrl, caption, w, h }
   var lightboxEl = null;
+  var toastEl = null;
+  var toastTimer = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -89,6 +97,27 @@
     el.hidden = false;
   }
 
+  // 카드 상태 이동(보류·완료 등) 후 1~2초 표시하는 토스트
+  function showArtToast(text) {
+    if (!text) return;
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.className = "art-toast";
+      toastEl.id = "artToast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1800);
+  }
+  function hideArtToast() {
+    clearTimeout(toastTimer);
+    if (toastEl) toastEl.classList.remove("show");
+  }
+
   // ===================== 목록 =====================
   function itemsList() {
     var map = items || {};
@@ -141,29 +170,60 @@
     return '<div class="art-review ' + cls + '"><span class="art-review-badge">' + badge + '</span>' + when + comment + '</div>';
   }
 
-  function editorHtml(c, review, verKey) {
+  // 현재 상태를 제외한 상태 이동 버튼(1탭 이동). targets 로 일부만 고를 수 있다.
+  function moveButtonsHtml(c, curStage, targets) {
+    var list = targets || STAGES.map(function (s) { return s.key; }).filter(function (k) { return k !== curStage; });
+    return list.map(function (k) {
+      return '<button type="button" class="card-action-btn act-move move-' + escAttr(k) + '" data-art-action="move" data-art-id="' + escAttr(c.id) + '" data-art-stage="' + escAttr(k) + '">' +
+        escHtml(STAGE_ICON_DOT[k] + " " + STAGE_LABEL[k]) + '</button>';
+    }).join("");
+  }
+
+  // 컨펌 승인·수정 요청은 컨펌받을 내용이 있는 confirm 카드(와 그 안의 confirm 최신 버전)에만 둔다.
+  // confirm 이 아니면 승인/수정 요청 없이 상태 이동 버튼만 둔다.
+  function editorHtml(c, review, verKey, verStage) {
     if (!isEditor()) return "";
     var id = escAttr(c.id);
     var vk = verKey ? String(verKey) : "";
+    var cardStage = stageOf(c);
+    var stage = verStage || cardStage;
+    var confirmable = cardStage === "confirm" && stage === "confirm";
     var key = escAttr(vk ? c.id + "::" + vk : c.id);
     var verAttr = vk ? ' data-art-ver="' + escAttr(vk) + '"' : "";
     var approved = review && review.decision === "approved";
     var existing = review && review.decision === "revision" ? String(review.comment || "") : "";
-    var approveTxt = vk ? (approved ? "✅ 승인됨" : "✅ 컨펌 승인") : (approved ? "✅ 승인됨" : "✅ 승인");
-    var requestTxt = vk ? "↩️ 수정 요청" : "✏️ 수정 요청";
-    return '<div class="art-actions' + (vk ? " art-ver-actions" : "") + '">' +
-        '<button type="button" class="card-action-btn act-approve" data-art-action="approve" data-art-id="' + id + '"' + verAttr + (approved ? " disabled" : "") + '>' + approveTxt + '</button>' +
-        '<button type="button" class="card-action-btn act-hold" data-art-action="request" data-art-id="' + id + '"' + verAttr + '>' + requestTxt + '</button>' +
-        (vk ? "" : '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + id + '">삭제</button>') +
-      '</div>' +
-      '<div class="art-revision-box" data-art-revision="' + key + '" hidden>' +
-        '<label class="art-revision-label">수정 요청 메모' +
-          '<textarea class="art-revision-input" rows="2" maxlength="300" placeholder="예: 카드 문구를 더 짧게 다듬어 주세요">' + escHtml(existing) + '</textarea>' +
-        '</label>' +
-        '<div class="art-revision-actions">' +
-          '<button type="button" class="btn-sm" data-art-action="revision-cancel" data-art-id="' + id + '"' + verAttr + '>취소</button>' +
-          '<button type="button" class="card-action-btn act-approve" data-art-action="revision-save" data-art-id="' + id + '"' + verAttr + '>수정 요청 남기기</button>' +
-        '</div>' +
+
+    if (vk && !confirmable) return ""; // 이전 버전 · 비-confirm 프로젝트 카드 최신 버전은 버튼 없음
+
+    if (confirmable) {
+      var approveTxt = vk ? (approved ? "✅ 승인됨" : "✅ 컨펌 승인") : (approved ? "✅ 승인됨" : "✅ 승인");
+      var requestTxt = vk ? "↩️ 수정 요청" : "✏️ 수정 요청";
+      var html = '<div class="art-actions' + (vk ? " art-ver-actions" : "") + ' art-action-grid">' +
+          '<button type="button" class="card-action-btn act-approve" data-art-action="approve" data-art-id="' + id + '"' + verAttr + (approved ? " disabled" : "") + '>' + approveTxt + '</button>' +
+          '<button type="button" class="card-action-btn act-hold" data-art-action="request" data-art-id="' + id + '"' + verAttr + '>' + requestTxt + '</button>' +
+          moveButtonsHtml(c, cardStage, ["hold", "done"]) +
+        '</div>';
+      if (!vk) {
+        html += '<div class="art-actions art-card-actions">' +
+          '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + id + '">삭제</button>' +
+        '</div>';
+      }
+      html += '<div class="art-revision-box" data-art-revision="' + key + '" hidden>' +
+          '<label class="art-revision-label">수정 요청 메모' +
+            '<textarea class="art-revision-input" rows="2" maxlength="300" placeholder="예: 카드 문구를 더 짧게 다듬어 주세요">' + escHtml(existing) + '</textarea>' +
+          '</label>' +
+          '<div class="art-revision-actions">' +
+            '<button type="button" class="btn-sm" data-art-action="revision-cancel" data-art-id="' + id + '"' + verAttr + '>취소</button>' +
+            '<button type="button" class="card-action-btn act-approve" data-art-action="revision-save" data-art-id="' + id + '"' + verAttr + '>수정 요청 남기기</button>' +
+          '</div>' +
+        '</div>';
+      return html;
+    }
+
+    // 단일 카드 중 비-confirm 카드: 상태 이동 버튼만 (+ 삭제)
+    return '<div class="art-actions art-move-row">' + moveButtonsHtml(c, cardStage) + '</div>' +
+      '<div class="art-actions art-card-actions">' +
+        '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + id + '">삭제</button>' +
       '</div>';
   }
 
@@ -353,7 +413,7 @@
     var detail = v.statusDetail ? '<p class="art-ver-detail">' + escHtml(String(v.statusDetail)) + '</p>' : "";
     var checkPoint = checkPointHtml({ checkPoint: v.checkPoint, title: c.title, desc: v.desc, statusDetail: v.statusDetail });
     var body = detail + checkPoint + descHtml(v.desc) + previewsBlockHtml(v) + linksBlockHtml(v.links) + reviewHtml(review) +
-      (isLatest ? editorHtml(c, review, vId) : "");
+      (isLatest ? editorHtml(c, review, vId, vst) : "");
     return '<details class="art-ver' + (isLatest ? " art-ver-latest" : "") + '" data-art-ver-id="' + escAttr(vId) + '"' + (isLatest ? " open" : "") + '>' +
       '<summary>' +
         '<span class="art-ver-label">' + label + '</span>' +
@@ -388,11 +448,20 @@
       if (review && !(vReview && vReview.at === review.at && vReview.decision === review.decision)) {
         reviewBlock = reviewHtml(review);
       }
-      editor = isEditor()
-        ? '<div class="art-actions art-card-actions">' +
+      if (isEditor()) {
+        if (st === "confirm" && stageOf(versions[0]) === "confirm") {
+          // 컨펌 카드: 승인·수정 요청·보류·완료 버튼은 최신 버전 액션 영역 안에 있고, 카드 하단엔 삭제만
+          editor = '<div class="art-actions art-card-actions">' +
             '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + escAttr(c.id) + '">프로젝트 삭제</button>' +
-          '</div>'
-        : "";
+          '</div>';
+        } else {
+          // 비-confirm 프로젝트 카드: 상태 이동 버튼만 (+ 프로젝트 삭제)
+          editor = '<div class="art-actions art-move-row">' + moveButtonsHtml(c, st) + '</div>' +
+            '<div class="art-actions art-card-actions">' +
+              '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + escAttr(c.id) + '">프로젝트 삭제</button>' +
+            '</div>';
+        }
+      }
     } else {
       reviewBlock = reviewHtml(review);
       editor = editorHtml(c, review);
@@ -530,7 +599,7 @@
     }
     if ($("artifactsHint")) {
       $("artifactsHint").textContent = (user && isEditor())
-        ? "카드의 ‘승인’·‘수정 요청’으로 검토 결과를 남기고, ‘+ 산출물 추가’로 새 결과물을 등록해요"
+        ? "컨펌 카드의 ‘승인’·‘수정 요청’으로 검토 결과를 남기고, ‘보류’·‘완료’ 버튼으로 카드를 직접 옮겨요"
         : "";
     }
     if (!isEditor()) closeAddModal();
@@ -545,6 +614,7 @@
       items = null;
       previewCache = {};
       closeLightbox();
+      hideArtToast();
       clearDom();
       refreshUi();
       return;
@@ -574,7 +644,7 @@
     return -1;
   }
 
-  async function handleAction(id, action, verKey) {
+  async function handleAction(id, action, verKey, nextStage) {
     if (!isEditor() || !db || !id) return;
     var it = findItem(id);
     if (!it) return;
@@ -595,6 +665,29 @@
       if (!window.confirm(delMsg)) return;
       try { await ref.remove(); }
       catch (err) { alert("삭제하지 못했어요: " + (err && err.message ? err.message : err)); }
+      return;
+    }
+
+    if (action === "move") {
+      var next = String(nextStage || "");
+      if (!STAGE_LABEL[next] || next === stageOf(it)) return;
+      var nowM = Date.now();
+      var upM = { stage: next, updatedAt: nowM };
+      var mVersions = versionListOf(it);
+      if (mVersions.length) upM["versions/0/stage"] = next;
+      // 완료(승인) 카드를 수동으로 컨펌으로 되돌릴 때는 이전 승인 표시를 지워 다시 컨펌할 수 있게 한다
+      if (next === "confirm") {
+        if (it.review && typeof it.review === "object" && it.review.decision === "approved") upM.review = null;
+        if (mVersions.length && mVersions[0].review && typeof mVersions[0].review === "object" && mVersions[0].review.decision === "approved") {
+          upM["versions/0/review"] = null;
+        }
+      }
+      try {
+        await ref.update(upM);
+        showArtToast(MOVE_TOAST[next] || (STAGE_LABEL[next] + "로 옮겼어요"));
+      } catch (err) {
+        alert("상태를 옮기지 못했어요: " + (err && err.message ? err.message : err));
+      }
       return;
     }
 
@@ -849,7 +942,7 @@
         var btn = e.target.closest("[data-art-action]");
         if (!btn) return;
         e.preventDefault();
-        handleAction(btn.getAttribute("data-art-id"), btn.getAttribute("data-art-action"), btn.getAttribute("data-art-ver") || "");
+        handleAction(btn.getAttribute("data-art-id"), btn.getAttribute("data-art-action"), btn.getAttribute("data-art-ver") || "", btn.getAttribute("data-art-stage") || "");
       });
     }
   }

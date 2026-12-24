@@ -129,6 +129,30 @@ details.art-check[open] > summary { border-bottom: 1px solid #e2e8f0; }
 .card-action-btn:disabled { opacity: 0.55; cursor: default; }
 .art-actions .card-action-btn.act-approve { background: #ecfdf5; border-color: #86efac; color: #166534; }
 .art-actions .card-action-btn.act-hold { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+
+/* ---------- 상태 이동 버튼 (진행중 · 컨펌 · 보류 · 완료 1탭 이동) ---------- */
+.art-actions.art-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.art-actions.art-move-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.art-actions.art-action-grid > .card-action-btn,
+.art-actions.art-move-row > .card-action-btn {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 6px; font-size: 14px;
+  line-height: 1.35; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.art-actions .card-action-btn.act-move.move-progress { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+.art-actions .card-action-btn.act-move.move-confirm { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.art-actions .card-action-btn.act-move.move-hold { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+.art-actions .card-action-btn.act-move.move-done { background: #ecfdf5; border-color: #86efac; color: #166534; }
+.art-move-row + .art-card-actions { border-top: 0; padding-top: 0; }
+
+/* 카드 상태 이동 토스트 */
+.art-toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 9500;
+  transform: translateX(-50%) translateY(8px); max-width: calc(100vw - 32px); box-sizing: border-box;
+  padding: 10px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.92); color: #fff;
+  font-size: 14px; font-weight: 700; line-height: 1.35; text-align: center; word-break: keep-all;
+  pointer-events: none; opacity: 0; transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.art-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .art-revision-box {
   display: flex; flex-direction: column; gap: 6px; padding: 8px;
   border: 1px dashed var(--border); border-radius: 10px; background: #f8fafc;
