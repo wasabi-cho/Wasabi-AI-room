@@ -1129,7 +1129,7 @@
 
   </style>
   <link rel="stylesheet" href="board-private.css?v=9" />
-  <link rel="stylesheet" href="artifacts-private.css?v=5" />
+  <link rel="stylesheet" href="artifacts-private.css?v=6" />
 </head>
 <body>
   <header>
@@ -1509,9 +1509,10 @@
       <div class="rev-field-row">
         <label class="rev-field">상태 구분
           <select id="artifactAddStage">
-            <option value="confirm">중간 컨펌</option>
-            <option value="done">완료</option>
+            <option value="progress">진행중</option>
+            <option value="confirm">컨펌</option>
             <option value="hold">보류</option>
+            <option value="done">완료</option>
           </select>
         </label>
         <label class="rev-field">아이콘 (이모지, 선택)
@@ -1556,7 +1557,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="board-private.js?v=10"></script>
-  <script src="artifacts-private.js?v=6"></script>
+  <script src="artifacts-private.js?v=7"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
     let currentRole = "ceo";

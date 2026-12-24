@@ -10,25 +10,29 @@
   var CEO_EMAIL = "chows74@gmail.com";
   var TIFA_EMAIL = "tifa@wasabi-room.local";
   var DATA_PATH = "revenue/artifacts";
+  var PREVIEWS_PATH = DATA_PATH + "/previews";
   var FOLDER_URL = "https://github.com/wasabi-cho/last-parcel-work";
   var FOLDER_LABEL = "🐙 GitHub 작업 저장소 열기";
 
   var STAGES = [
-    { key: "confirm", label: "중간 컨펌" },
-    { key: "done", label: "완료" },
-    { key: "hold", label: "보류" }
+    { key: "progress", label: "진행중" },
+    { key: "confirm", label: "컨펌" },
+    { key: "hold", label: "보류" },
+    { key: "done", label: "완료" }
   ];
-  var STAGE_LABEL = { confirm: "중간 컨펌", done: "승인(완료)", hold: "보류" };
-  var STAGE_ORDER = { confirm: 0, done: 1, hold: 2 };
-  var STAGE_ICON_DOT = { confirm: "🟠", done: "🟢", hold: "⚪" };
+  var STAGE_LABEL = { progress: "진행중", confirm: "컨펌", done: "완료", hold: "보류" };
+  var STAGE_ORDER = { progress: 0, confirm: 1, hold: 2, done: 3 };
+  var STAGE_ICON_DOT = { progress: "🔵", confirm: "🟠", done: "🟢", hold: "⚪" };
 
   var auth = null, db = null, opts = {};
   var user = null, role = "none";
   var items = null;      // null = 아직 불러오지 않음
   var meta = {};
-  var stageFilter = "all";
+  var stageFilter = "progress";
   var listeners = [];
   var bound = false;
+  var previewCache = {};   // key -> { state: "loading"|"ok"|"error", dataUrl, caption, w, h }
+  var lightboxEl = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -74,7 +78,7 @@
 
   function stageOf(it) {
     var s = it && it.stage;
-    return (s === "done" || s === "hold" || s === "confirm") ? s : "confirm";
+    return (s === "progress" || s === "done" || s === "hold" || s === "confirm") ? s : "confirm";
   }
 
   function showNotice(text) {
@@ -190,6 +194,148 @@
     return rows ? '<div class="art-links">' + rows + '</div>' : "";
   }
 
+  // ---------- 카드 내부 이미지 미리보기 (로그인 후 지연 로드 · 세션 캐시) ----------
+  function previewsOf(v) {
+    var arr = (v && Array.isArray(v.previews)) ? v.previews : [];
+    return arr.filter(function (p) {
+      return p && typeof p === "object" && /^[A-Za-z0-9_-]{1,80}$/.test(String(p.key || ""));
+    }).map(function (p) {
+      return { key: String(p.key), caption: String(p.caption || "") };
+    });
+  }
+
+  function previewsBlockHtml(v) {
+    var ps = previewsOf(v);
+    if (!ps.length) return "";
+    return '<div class="art-previews" data-art-count="' + ps.length + '">' + ps.map(function (p) {
+      var alt = p.caption || "이미지 미리보기";
+      return '<button type="button" class="art-preview" data-art-preview-key="' + escAttr(p.key) + '" data-art-preview-caption="' + escAttr(p.caption) + '" aria-label="' + escAttr((p.caption ? p.caption + " " : "") + "크게 보기") + '">' +
+          '<span class="art-preview-frame">' +
+            '<span class="art-preview-placeholder">미리보기 불러오는 중…</span>' +
+            '<img class="art-preview-img" data-art-preview-img="' + escAttr(p.key) + '" alt="' + escAttr(alt) + '" decoding="async" />' +
+            '<span class="art-preview-chip">🔍 눌러서 확대</span>' +
+          '</span>' +
+          (p.caption ? '<span class="art-preview-caption">' + escHtml(p.caption) + '</span>' : "") +
+        '</button>';
+    }).join("") + '</div>';
+  }
+
+  function applyPreviewToEls(key) {
+    var c = previewCache[key];
+    var btns = document.querySelectorAll("#artifactsGrid [data-art-preview-key]");
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      if (btn.getAttribute("data-art-preview-key") !== key) continue;
+      var img = btn.querySelector("[data-art-preview-img]");
+      if (c && c.state === "ok" && c.dataUrl) {
+        if (img && img.getAttribute("src") !== c.dataUrl) img.src = c.dataUrl;
+        btn.classList.add("loaded");
+        btn.classList.remove("failed");
+      } else if (c && c.state === "error") {
+        btn.classList.add("failed");
+        var ph = btn.querySelector(".art-preview-placeholder");
+        if (ph) ph.textContent = "미리보기를 불러오지 못했어요";
+      }
+    }
+  }
+
+  function ensurePreview(key) {
+    if (previewCache[key]) return; // loading · ok · error 상태는 재요청하지 않는다
+    previewCache[key] = { state: "loading" };
+    if (!db) { previewCache[key] = { state: "error" }; return; }
+    db.ref(PREVIEWS_PATH + "/" + key).once("value").then(function (snap) {
+      var v = snap.val();
+      if (v && typeof v === "object" && typeof v.dataUrl === "string" && /^data:image\//.test(v.dataUrl)) {
+        previewCache[key] = {
+          state: "ok", dataUrl: v.dataUrl, caption: v.caption || "",
+          w: Number(v.w) || 0, h: Number(v.h) || 0
+        };
+      } else {
+        previewCache[key] = { state: "error" };
+      }
+      applyPreviewToEls(key);
+    }).catch(function (err) {
+      console.error("artifact preview read error:", err);
+      previewCache[key] = { state: "error" };
+      applyPreviewToEls(key);
+    });
+  }
+
+  function hydratePreviews() {
+    if (!db || !user || role === "none") return;
+    var imgs = document.querySelectorAll("#artifactsGrid [data-art-preview-img]");
+    var seen = {};
+    for (var i = 0; i < imgs.length; i++) {
+      var key = imgs[i].getAttribute("data-art-preview-img") || "";
+      if (!key || seen[key]) continue;
+      seen[key] = true;
+      applyPreviewToEls(key);
+      ensurePreview(key);
+    }
+  }
+
+  // ---------- 전체화면 라이트박스 (탭 확대 · 배경/ESC/✕ 닫기) ----------
+  function onLightboxKey(e) {
+    if (e.key === "Escape" || e.key === "Esc") {
+      e.preventDefault();
+      closeLightbox();
+    }
+  }
+
+  function ensureLightbox() {
+    if (lightboxEl) return lightboxEl;
+    var el = document.createElement("div");
+    el.className = "art-lightbox";
+    el.id = "artLightbox";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-label", "이미지 확대 보기");
+    el.hidden = true;
+    el.innerHTML =
+      '<button type="button" class="art-lightbox-close" aria-label="닫기">✕</button>' +
+      '<div class="art-lightbox-stage"><img class="art-lightbox-img" alt="" decoding="async" /></div>' +
+      '<div class="art-lightbox-caption"></div>';
+    el.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t) return;
+      if (t === el || (t.classList && (t.classList.contains("art-lightbox-stage") || t.classList.contains("art-lightbox-close")))) {
+        closeLightbox();
+      }
+    });
+    document.body.appendChild(el);
+    lightboxEl = el;
+    return el;
+  }
+
+  function openLightbox(src, caption, alt) {
+    if (!src) return;
+    var el = ensureLightbox();
+    var img = el.querySelector(".art-lightbox-img");
+    if (img) { img.src = src; img.alt = alt || caption || "확대 이미지"; }
+    var cap = el.querySelector(".art-lightbox-caption");
+    if (cap) cap.textContent = caption || "";
+    el.hidden = false;
+    document.body.classList.add("art-lightbox-open");
+    document.addEventListener("keydown", onLightboxKey);
+  }
+
+  function closeLightbox() {
+    if (!lightboxEl || lightboxEl.hidden) return;
+    lightboxEl.hidden = true;
+    document.body.classList.remove("art-lightbox-open");
+    document.removeEventListener("keydown", onLightboxKey);
+  }
+
+  function openPreviewFromButton(btn) {
+    var key = btn.getAttribute("data-art-preview-key") || "";
+    var c = previewCache[key];
+    var img = btn.querySelector("[data-art-preview-img]");
+    var src = (c && c.state === "ok" && c.dataUrl) || (img && (img.currentSrc || img.src)) || "";
+    if (!src) return;
+    var caption = btn.getAttribute("data-art-preview-caption") || (c && c.caption) || "";
+    openLightbox(src, caption, img ? img.alt : caption);
+  }
+
   function versionListOf(c) {
     return (c && Array.isArray(c.versions))
       ? c.versions.filter(function (v) { return v && typeof v === "object"; })
@@ -206,7 +352,7 @@
     var isLatest = idx === 0;
     var detail = v.statusDetail ? '<p class="art-ver-detail">' + escHtml(String(v.statusDetail)) + '</p>' : "";
     var checkPoint = checkPointHtml({ checkPoint: v.checkPoint, title: c.title, desc: v.desc, statusDetail: v.statusDetail });
-    var body = detail + checkPoint + descHtml(v.desc) + linksBlockHtml(v.links) + reviewHtml(review) +
+    var body = detail + checkPoint + descHtml(v.desc) + previewsBlockHtml(v) + linksBlockHtml(v.links) + reviewHtml(review) +
       (isLatest ? editorHtml(c, review, vId) : "");
     return '<details class="art-ver' + (isLatest ? " art-ver-latest" : "") + '" data-art-ver-id="' + escAttr(vId) + '"' + (isLatest ? " open" : "") + '>' +
       '<summary>' +
@@ -275,10 +421,10 @@
     var box = $("artifactFilter");
     if (!box) return;
     var list = itemsList();
-    var counts = { all: list.length, confirm: 0, done: 0, hold: 0 };
+    var counts = { progress: 0, confirm: 0, hold: 0, done: 0 };
     list.forEach(function (it) { counts[stageOf(it)]++; });
-    var defs = [{ key: "all", label: "전체" }].concat(STAGES);
-    box.innerHTML = defs.map(function (d) {
+    // 상단 필터는 진행중(기본) · 컨펌 · 보류 · 완료 4개 탭만 둔다 (전체 없음)
+    box.innerHTML = STAGES.map(function (d) {
       var active = stageFilter === d.key;
       return '<button type="button" class="art-filter-btn' + (active ? " active" : "") + '" role="tab" aria-selected="' + (active ? "true" : "false") + '" data-stage-filter="' + escAttr(d.key) + '">' +
         escHtml(d.label) + ' <span class="art-filter-count">' + (counts[d.key] || 0) + '</span></button>';
@@ -316,8 +462,14 @@
     renderFolderBtn();
     var all = itemsList();
     var list = all.filter(function (it) { return stageFilter === "all" || stageOf(it) === stageFilter; });
-    grid.innerHTML = list.length ? list.map(cardHtml).join("")
-      : '<div class="board-empty">' + (all.length ? "이 상태의 산출물이 없어요" : "아직 등록된 산출물이 없어요") + '</div>';
+    if (list.length) {
+      grid.innerHTML = list.map(cardHtml).join("");
+    } else if (stageFilter === "progress" && all.length) {
+      grid.innerHTML = '<div class="board-empty art-empty-progress">현재 작업 중인 항목이 없습니다.<br>컨펌 탭을 확인해 주세요.</div>';
+    } else {
+      grid.innerHTML = '<div class="board-empty">' + (all.length ? "이 상태의 산출물이 없어요" : "아직 등록된 산출물이 없어요") + '</div>';
+    }
+    hydratePreviews();
   }
 
   // ===================== 인증 상태 & 데이터 리스너 =====================
@@ -327,18 +479,25 @@
   }
 
   function attachListeners() {
-    var ref = db.ref(DATA_PATH);
-    var cb = ref.on("value", function (snap) {
-      var v = snap.val() || {};
-      meta = v.meta || {};
-      items = v.items || {};
+    // 이미지 미리보스(previews)는 목록 리스너에 딸려오지 않게 items·meta만 듣고, 미리보기는 지연 로드한다.
+    var itemsRef = db.ref(DATA_PATH + "/items");
+    var itemsCb = itemsRef.on("value", function (snap) {
+      items = snap.val() || {};
       render();
     }, function (err) {
       console.error("artifacts read error:", err);
       var grid = $("artifactsGrid");
       if (grid) grid.innerHTML = '<div class="board-empty">산출물을 불러오지 못했어요. 권한을 확인해 주세요.</div>';
     });
-    listeners.push(function () { ref.off("value", cb); });
+    listeners.push(function () { itemsRef.off("value", itemsCb); });
+
+    var metaRef = db.ref(DATA_PATH + "/meta");
+    var metaCb = metaRef.on("value", function (snap) {
+      meta = snap.val() || {};
+    }, function (err) {
+      console.error("artifacts meta read error:", err);
+    });
+    listeners.push(function () { metaRef.off("value", metaCb); });
   }
 
   function clearDom() {
@@ -384,6 +543,8 @@
     if (!user) {
       role = "none";
       items = null;
+      previewCache = {};
+      closeLightbox();
       clearDom();
       refreshUi();
       return;
@@ -671,7 +832,7 @@
       filterBox.addEventListener("click", function (e) {
         var btn = e.target.closest("[data-stage-filter]");
         if (!btn) return;
-        stageFilter = btn.getAttribute("data-stage-filter") || "all";
+        stageFilter = btn.getAttribute("data-stage-filter") || "progress";
         render();
       });
     }
@@ -679,6 +840,12 @@
     var grid = $("artifactsGrid");
     if (grid) {
       grid.addEventListener("click", function (e) {
+        var pv = e.target.closest ? e.target.closest("[data-art-preview-key]") : null;
+        if (pv) {
+          e.preventDefault();
+          openPreviewFromButton(pv);
+          return;
+        }
         var btn = e.target.closest("[data-art-action]");
         if (!btn) return;
         e.preventDefault();
