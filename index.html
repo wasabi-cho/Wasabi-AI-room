@@ -1018,6 +1018,27 @@
     .msg.ceo .reply-btn { color: #94a3b8; }
     .msg.summary .reply-btn { color: #7c3aed; opacity: 0.85; }
 
+    /* ---- 보라 취합 말풍선 대표님 결정 버튼 (✅ 승인 / ⏸ 보류 / ✕ 취소) ---- */
+    .msg.summary.has-sum-decision { align-items: stretch; }
+    .msg.summary.has-sum-decision .bubble { width: 100%; }
+    .sum-decision-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 100%; margin-top: 8px; white-space: normal; }
+    .sum-decision-row.is-item { margin-top: 6px; margin-bottom: 6px; }
+    .sum-decision-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 36px; padding: 0 4px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.15; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .sum-decision-row.is-item .sum-decision-btn { min-height: 34px; font-size: 13.5px; }
+    .sum-decision-btn.approve { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+    .sum-decision-btn.hold { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+    .sum-decision-btn.cancel { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+    .sum-decision-btn.approve:active { background: #d1fae5; }
+    .sum-decision-btn.hold:active { background: #f1f5f9; }
+    .sum-decision-btn.cancel:active { background: #fee2e2; }
+    .sum-decision-btn:disabled { opacity: 0.55; cursor: default; }
+    .sum-decision-badge { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 100%; min-height: 34px; margin-top: 8px; padding: 4px 8px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 14px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+    .sum-decision-badge.approved { background: #d1fae5; border-color: #6ee7b7; color: #047857; }
+    .sum-decision-badge.hold { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+    .sum-decision-badge.canceled { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+    .sum-decision-fallback { margin-top: 6px; }
+    .sum-decision-fallback-label { font-size: 13px; font-weight: 700; color: #4c1d95; line-height: 1.35; margin-bottom: 2px; }
+
     /* quoted reply */
     .quote-ref { display: block; width: 100%; text-align: left; background: rgba(15, 23, 42, 0.05); border: none; border-left: 3px solid #94a3b8; border-radius: 7px; padding: 4px 8px; margin-bottom: 6px; cursor: pointer; font-family: inherit; }
     .quote-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; font-weight: 700; color: #475569; line-height: 1.35; white-space: nowrap; overflow: hidden; }
@@ -1950,6 +1971,8 @@
         m.image ? m.image.length : 0,
         JSON.stringify(m.reactions || {}),
         JSON.stringify(m.decision || null),
+        JSON.stringify(m.decisions || null),
+        JSON.stringify(m.decisionMap || null),
         JSON.stringify(m.ack || null),
         JSON.stringify(m.replyTo || null),
         JSON.stringify(m.tags || null),
@@ -2131,13 +2154,146 @@
       </button>`;
     }
 
-    function messageContentHtml(msg) {
+    function messageContentHtml(msg, msgId) {
       const { title, conclusion, body } = splitMessageContent(msg.text || "");
       let html = "";
       if (title) html += `<div class="long-title">${escapeHtml(title)}</div>`;
       if (conclusion) html += `<div class="long-conclusion"><span class="concl-tag">결론</span>${escapeHtml(conclusion)}</div>`;
       if (body) {
-        html += `<div class="long-body"><span class="msg-text">${escapeHtml(body)}</span></div>`;
+        const itemsHtml = isSummaryDecisionTarget(msg) ? summaryBodyWithItemsHtml(msg, msgId, body) : null;
+        if (itemsHtml != null) html += `<div class="long-body">${itemsHtml}</div>`;
+        else html += `<div class="long-body"><span class="msg-text">${escapeHtml(body)}</span></div>`;
+      }
+      return html;
+    }
+
+    // ---- 보라 취합 말풍선 대표님 결정 버튼 (✅ 승인 / ⏸ 보류 / ✕ 취소) ----
+    const SUMMARY_DECISION_META = {
+      approved: { badge: "✅ 대표님 승인 완료", itemBadge: "✅ 승인 완료", verb: "승인했습니다", toast: "승인으로 기록했어요" },
+      hold: { badge: "⏸ 대표님 보류", itemBadge: "⏸ 보류", verb: "보류합니다", toast: "보류로 기록했어요" },
+      canceled: { badge: "✕ 대표님 취소", itemBadge: "✕ 취소", verb: "취소합니다", toast: "취소로 기록했어요" }
+    };
+    const SUMMARY_DECISION_BUTTONS = [
+      { status: "approved", text: "✅ 승인" },
+      { status: "hold", text: "⏸ 보류" },
+      { status: "canceled", text: "✕ 취소" }
+    ];
+    const summaryDecisionBusy = new Set(); // 저장 중인 결정 키("msgId" 또는 "msgId::항목id") — 중복 클릭 방지
+
+    // 버튼 대상: 보라색 취합 말풍선(kind === "summary")만. CEO 메시지는 제외.
+    function isSummaryDecisionTarget(msg) {
+      return !!msg && typeof msg === "object" && msg.kind === "summary" && (msg.role || "") !== "ceo";
+    }
+    function summaryDecisionItems(msg) {
+      if (!msg || !Array.isArray(msg.decisions)) return [];
+      const seen = new Set();
+      const items = [];
+      for (const raw of msg.decisions) {
+        const id = raw && typeof raw === "object" ? String(raw.id == null ? "" : raw.id).trim() : String(raw == null ? "" : raw).trim();
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        const label = raw && typeof raw === "object" && raw.label != null ? String(raw.label).trim() : "";
+        items.push({ id: id, label: label });
+      }
+      return items;
+    }
+    // 단일 결정: m.decision 문자열 우선, 기존 확인 카드 결정(객체 choice)도 같은 의미로 매핑해 중복 결정을 막는다.
+    function singleSummaryDecision(msg) {
+      if (!msg) return "";
+      const d = msg.decision;
+      if (typeof d === "string" && SUMMARY_DECISION_META[d]) return d;
+      if (d && typeof d === "object") {
+        if (d.choice === "approve") return "approved";
+        if (d.choice === "hold") return "hold";
+        if (d.choice === "reject") return "canceled";
+      }
+      return "";
+    }
+    function itemSummaryDecision(msg, itemId) {
+      const map = msg && msg.decisionMap && typeof msg.decisionMap === "object" ? msg.decisionMap : null;
+      const rec = map ? map[itemId] : null;
+      const status = rec && typeof rec === "object" ? rec.status : "";
+      return SUMMARY_DECISION_META[status] ? status : "";
+    }
+    function summaryDecisionButtonsHtml(msgId, itemId) {
+      const busyKey = itemId != null ? `${msgId}::${itemId}` : msgId;
+      const busy = summaryDecisionBusy.has(busyKey);
+      const btns = SUMMARY_DECISION_BUTTONS.map((b) => {
+        const label = b.text.replace(/^\S+\s+/, "");
+        return `<button type="button" class="sum-decision-btn ${b.status}" data-sum-decision="${b.status}" data-sum-msg="${escAttr(msgId)}"${itemId != null ? ` data-sum-item="${escAttr(itemId)}"` : ""}${busy ? " disabled" : ""} aria-label="${escAttr(label + (itemId != null ? " (" + itemId + "번 항목)" : ""))}">${b.text}</button>`;
+      }).join("");
+      return `<div class="sum-decision-row${itemId != null ? " is-item" : ""}" role="group" aria-label="${escAttr(itemId != null ? itemId + "번 항목 결정" : "대표님 결정")}">${btns}</div>`;
+    }
+    function summaryDecisionBadgeHtml(msgId, itemId, status) {
+      const meta = SUMMARY_DECISION_META[status];
+      const text = itemId != null ? meta.itemBadge : meta.badge;
+      return `<div class="sum-decision-badge ${status}" data-sum-badge="${status}" data-sum-msg="${escAttr(msgId)}"${itemId != null ? ` data-sum-item="${escAttr(itemId)}"` : ""} role="status">${text}</div>`;
+    }
+    function summarySingleDecisionHtml(msgId, msg) {
+      const status = singleSummaryDecision(msg);
+      return status ? summaryDecisionBadgeHtml(msgId, null, status) : summaryDecisionButtonsHtml(msgId, null);
+    }
+    function summaryItemDecisionHtml(msg, msgId, item) {
+      const status = itemSummaryDecision(msg, item.id);
+      return status ? summaryDecisionBadgeHtml(msgId, item.id, status) : summaryDecisionButtonsHtml(msgId, item.id);
+    }
+
+    // 본문에서 "1." "2." "3." 같은 최상위 번호 항목 블록의 시작·끝 줄을 찾는다.
+    function splitSummaryItemBlocks(lines) {
+      const blocks = [];
+      for (let i = 0; i < lines.length; i++) {
+        const m = /^(\d+)[.)]\s+/.exec(lines[i]);
+        if (m) blocks.push({ id: m[1], start: i });
+      }
+      for (let k = 0; k < blocks.length; k++) {
+        const limit = k + 1 < blocks.length ? blocks[k + 1].start : lines.length;
+        let end = blocks[k].start;
+        let i = blocks[k].start + 1;
+        let sawBlank = false;
+        while (i < limit) {
+          const ln = lines[i];
+          if (!ln.trim()) { sawBlank = true; i++; continue; }
+          // 빈 줄 뒤에 일반 문단이 시작되면(예: "대표님 확인: ...") 이 번호 항목은 끝난 것으로 본다.
+          if (sawBlank && !/^\s*(?:[-•·*]\s|\d+\)\s)/.test(ln)) break;
+          sawBlank = false;
+          end = i;
+          i++;
+        }
+        blocks[k].end = end;
+      }
+      return blocks;
+    }
+    // m.decisions가 있으면 각 번호 항목 블록 바로 아래에 개별 버튼/배지를 넣은 본문 HTML을 만든다.
+    function summaryBodyWithItemsHtml(msg, msgId, body) {
+      const items = summaryDecisionItems(msg);
+      if (!items.length) return null;
+      const lines = String(body || "").split("\n");
+      const blocks = splitSummaryItemBlocks(lines);
+      const byId = Object.create(null);
+      for (const b of blocks) { if (!(b.id in byId)) byId[b.id] = b; }
+      const inserts = [];
+      const unmatched = [];
+      for (const it of items) {
+        if (byId[it.id]) inserts.push({ line: byId[it.id].end, item: it });
+        else unmatched.push(it);
+      }
+      inserts.sort((a, b) => a.line - b.line);
+      let html = "";
+      let cur = 0;
+      for (const ins of inserts) {
+        let chunk = lines.slice(cur, ins.line + 1).join("\n");
+        if (cur > 0) chunk = chunk.replace(/^\n+/, "");
+        if (chunk) html += `<span class="msg-text">${escapeHtml(chunk)}</span>`;
+        html += summaryItemDecisionHtml(msg, msgId, ins.item);
+        cur = ins.line + 1;
+      }
+      if (cur < lines.length) {
+        let rest = lines.slice(cur).join("\n");
+        if (cur > 0) rest = rest.replace(/^\n+/, "");
+        if (rest) html += `<span class="msg-text">${escapeHtml(rest)}</span>`;
+      }
+      for (const it of unmatched) {
+        html += `<div class="sum-decision-fallback"><div class="sum-decision-fallback-label">${escapeHtml(it.label || (it.id + "번 항목"))}</div>${summaryItemDecisionHtml(msg, msgId, it)}</div>`;
       }
       return html;
     }
@@ -2513,6 +2669,76 @@
       }
     }
 
+    // ---- 4-2. 취합 말풍선 대표님 결정 저장 (leaf PATCH + 대표님 결정 1줄 POST) ----
+    async function handleSummaryDecision(msgId, itemId, status) {
+      if (!msgId || !SUMMARY_DECISION_META[status]) return;
+      const msg = loadedMessages.get(msgId);
+      if (!msg || !isSummaryDecisionTarget(msg)) return;
+      const items = summaryDecisionItems(msg);
+      if (itemId != null) {
+        if (!items.some((it) => it.id === itemId) || itemSummaryDecision(msg, itemId)) return;
+      } else {
+        if (items.length || singleSummaryDecision(msg)) return;
+      }
+      const busyKey = itemId != null ? `${msgId}::${itemId}` : msgId;
+      if (summaryDecisionBusy.has(busyKey)) return;
+      summaryDecisionBusy.add(busyKey);
+      document.querySelectorAll("#chatList .sum-decision-btn").forEach((b) => {
+        if (b.getAttribute("data-sum-msg") === msgId && (b.getAttribute("data-sum-item") || null) === itemId) b.disabled = true;
+      });
+      const meta = SUMMARY_DECISION_META[status];
+      const now = Date.now();
+      let patchUrl, postText;
+      if (itemId != null) {
+        const item = items.find((it) => it.id === itemId) || { id: itemId, label: "" };
+        patchUrl = `${DB_URL}/messages/${encodeURIComponent(msgId)}/decisionMap/${encodeURIComponent(itemId)}.json`;
+        postText = `[취합 결정 · ${itemId}번] ${meta.verb}.${item.label ? ` (${item.label})` : ""}`;
+      } else {
+        patchUrl = `${DB_URL}/messages/${encodeURIComponent(msgId)}.json`;
+        postText = `[취합 결정] ${meta.verb}. (원문: ${summaryHeadline(msg)})`;
+      }
+      try {
+        const res = await fetch(patchUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(itemId != null ? { status: status, decidedAt: now } : { decision: status, decidedAt: now })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } catch (err) {
+        console.error(err);
+        summaryDecisionBusy.delete(busyKey);
+        renderMessages();
+        showAttachToast("결정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
+      const cur = loadedMessages.get(msgId) || msg;
+      let next;
+      if (itemId != null) {
+        const map = Object.assign({}, cur.decisionMap && typeof cur.decisionMap === "object" ? cur.decisionMap : {});
+        map[itemId] = { status: status, decidedAt: now };
+        next = Object.assign({}, cur, { decisionMap: map });
+      } else {
+        next = Object.assign({}, cur, { decision: status, decidedAt: now });
+      }
+      loadedMessages.set(msgId, next);
+      summaryDecisionBusy.delete(busyKey);
+      renderMessages();
+      let posted = false;
+      try {
+        const res = await fetch(`${DB_URL}/messages.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: "ceo", sender: currentName || "완섭님", text: postText, ts: Date.now(), tags: messageTags(msg).slice() })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        posted = true;
+      } catch (err) {
+        console.error(err);
+      }
+      showAttachToast(posted ? meta.toast : "결정은 저장했지만 공방 알림 글은 올리지 못했어요.");
+      if (posted) pollNewMessages();
+    }
+
     // ---- 6. 마지막 읽은 곳 구분선 + 플로팅 pill ----
     function updateLastReadVisibility() {
       const btn = document.getElementById("lastReadBtn");
@@ -2593,6 +2819,12 @@
           if (replyBtn) { setReplyTarget(replyBtn.closest(".msg")); return; }
           const ref = e.target.closest(".quote-ref");
           if (ref) { e.preventDefault(); jumpToMessage(ref.getAttribute("data-jump")); return; }
+          const sumBtn = e.target.closest(".sum-decision-btn[data-sum-decision]");
+          if (sumBtn) {
+            if (sumBtn.disabled) return;
+            handleSummaryDecision(sumBtn.getAttribute("data-sum-msg"), sumBtn.getAttribute("data-sum-item") || null, sumBtn.getAttribute("data-sum-decision"));
+            return;
+          }
         });
       }
       const rc = document.getElementById("replyCancelBtn");
@@ -2687,6 +2919,7 @@
         div.setAttribute("data-msgid", msgId);
         div.setAttribute("data-tags", messageTags(msg).join(","));
         div.setAttribute("data-who", senderLabel(role, msg));
+        if (isSummaryDecisionTarget(msg)) div.classList.add("has-sum-decision");
         const icon = role === "ceo"
           ? "👑"
           : MEMBER_AVATARS[role]
@@ -2760,8 +2993,9 @@
           const imgHtml = msg.image ? `<img class="msg-img" src="${msg.image}" alt="첨부 이미지" onclick="event.stopPropagation();openImage(this.src)" />` : "";
           const quoteHtml = msg.replyTo ? quoteRefHtml(msg.replyTo) : "";
           const hasText = !!(msg.text && String(msg.text).trim());
-          const contentHtml = hasText ? messageContentHtml(msg) : "";
-          const bubbleInner = `${quoteHtml}${imgHtml}${contentHtml}<div class="bubble-foot"><button type="button" class="reply-btn" aria-label="이 글에 답글 달기">↩️ 답글</button></div>`;
+          const contentHtml = hasText ? messageContentHtml(msg, msgId) : "";
+          const singleDecisionHtml = isSummaryDecisionTarget(msg) && !summaryDecisionItems(msg).length ? summarySingleDecisionHtml(msgId, msg) : "";
+          const bubbleInner = `${quoteHtml}${imgHtml}${contentHtml}${singleDecisionHtml}<div class="bubble-foot"><button type="button" class="reply-btn" aria-label="이 글에 답글 달기">↩️ 답글</button></div>`;
           const actionsHtml = isCeo
             ? `<div class="msg-actions" data-msgid="${msgId}">
                  <button type="button" class="msg-action-btn" data-action="edit" aria-label="메시지 수정">수정</button>
