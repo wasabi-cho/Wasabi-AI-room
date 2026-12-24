@@ -1973,6 +1973,7 @@
         JSON.stringify(m.decision || null),
         JSON.stringify(m.decisions || null),
         JSON.stringify(m.decisionMap || null),
+        m.needsDecision === true ? 1 : 0,
         JSON.stringify(m.ack || null),
         JSON.stringify(m.replyTo || null),
         JSON.stringify(m.tags || null),
@@ -2180,9 +2181,19 @@
     ];
     const summaryDecisionBusy = new Set(); // 저장 중인 결정 키("msgId" 또는 "msgId::항목id") — 중복 클릭 방지
 
-    // 버튼 대상: 보라색 취합 말풍선(kind === "summary")만. CEO 메시지는 제외.
-    function isSummaryDecisionTarget(msg) {
+    // 버튼 대상: 보라색 취합 말풍선(kind === "summary") 중 다중 항목(m.decisions 존재) 또는 단일 결정 요청(m.needsDecision === true)만. CEO 메시지는 제외.
+    function isSummaryDecisionBubble(msg) {
       return !!msg && typeof msg === "object" && msg.kind === "summary" && (msg.role || "") !== "ceo";
+    }
+    function hasSummaryDecisions(msg) {
+      return !!msg && Array.isArray(msg.decisions) && msg.decisions.length > 0;
+    }
+    function isSummaryDecisionTarget(msg) {
+      return isSummaryDecisionBubble(msg) && (hasSummaryDecisions(msg) || msg.needsDecision === true);
+    }
+    // 결정 UI 표시 대상: 버튼 대상이거나 이미 저장된 m.decision 배지가 있는 보라 말풍선.
+    function hasSummaryDecisionUi(msg) {
+      return isSummaryDecisionBubble(msg) && (hasSummaryDecisions(msg) || msg.needsDecision === true || !!singleSummaryDecision(msg));
     }
     function summaryDecisionItems(msg) {
       if (!msg || !Array.isArray(msg.decisions)) return [];
@@ -2231,7 +2242,9 @@
     }
     function summarySingleDecisionHtml(msgId, msg) {
       const status = singleSummaryDecision(msg);
-      return status ? summaryDecisionBadgeHtml(msgId, null, status) : summaryDecisionButtonsHtml(msgId, null);
+      if (status) return summaryDecisionBadgeHtml(msgId, null, status);
+      if (msg && msg.needsDecision === true) return summaryDecisionButtonsHtml(msgId, null);
+      return "";
     }
     function summaryItemDecisionHtml(msg, msgId, item) {
       const status = itemSummaryDecision(msg, item.id);
@@ -2919,7 +2932,7 @@
         div.setAttribute("data-msgid", msgId);
         div.setAttribute("data-tags", messageTags(msg).join(","));
         div.setAttribute("data-who", senderLabel(role, msg));
-        if (isSummaryDecisionTarget(msg)) div.classList.add("has-sum-decision");
+        if (hasSummaryDecisionUi(msg)) div.classList.add("has-sum-decision");
         const icon = role === "ceo"
           ? "👑"
           : MEMBER_AVATARS[role]
@@ -2994,7 +3007,7 @@
           const quoteHtml = msg.replyTo ? quoteRefHtml(msg.replyTo) : "";
           const hasText = !!(msg.text && String(msg.text).trim());
           const contentHtml = hasText ? messageContentHtml(msg, msgId) : "";
-          const singleDecisionHtml = isSummaryDecisionTarget(msg) && !summaryDecisionItems(msg).length ? summarySingleDecisionHtml(msgId, msg) : "";
+          const singleDecisionHtml = isSummaryDecisionBubble(msg) && !hasSummaryDecisions(msg) ? summarySingleDecisionHtml(msgId, msg) : "";
           const bubbleInner = `${quoteHtml}${imgHtml}${contentHtml}${singleDecisionHtml}<div class="bubble-foot"><button type="button" class="reply-btn" aria-label="이 글에 답글 달기">↩️ 답글</button></div>`;
           const actionsHtml = isCeo
             ? `<div class="msg-actions" data-msgid="${msgId}">
