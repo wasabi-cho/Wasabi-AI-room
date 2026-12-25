@@ -13,6 +13,7 @@
   var PREVIEWS_PATH = DATA_PATH + "/previews";
   var FOLDER_URL = "https://github.com/wasabi-cho/last-parcel-work";
   var FOLDER_LABEL = "🐙 GitHub 작업 저장소 열기";
+  var CHAT_DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
 
   var STAGES = [
     { key: "progress", label: "진행중" },
@@ -30,6 +31,8 @@
     done: "완료로 옮겼어요"
   };
   var REVISION_SAVED_TOAST = "수정 요청 저장 · 진행중으로 이동됨";
+  var APPROVED_SAVED_TOAST = "✅ 승인 저장 · 완료로 이동됨";
+  var NOTICE_FAIL_TOAST = "{action}은 저장됐지만 공방 알림은 못 올렸어요";
 
   var auth = null, db = null, opts = {};
   var user = null, role = "none";
@@ -42,6 +45,7 @@
   var lightboxEl = null;
   var toastEl = null;
   var toastTimer = null;
+  var actionLocks = {};   // 승인·수정 요청 저장 중복 클릭 방지
 
   function $(id) { return document.getElementById(id); }
 
@@ -211,7 +215,7 @@
       }
       html += '<div class="art-revision-box" data-art-revision="' + key + '" hidden>' +
           '<label class="art-revision-label">수정 요청 메모' +
-            '<textarea class="art-revision-input" rows="2" maxlength="300" placeholder="예: 카드 문구를 더 짧게 다듬어 주세요">' + escHtml(existing) + '</textarea>' +
+            '<textarea class="art-revision-input" rows="2" placeholder="예: 카드 문구를 더 짧게 다듬어 주세요">' + escHtml(existing) + '</textarea>' +
           '</label>' +
           '<div class="art-revision-actions">' +
             '<button type="button" class="btn-sm" data-art-action="revision-cancel" data-art-id="' + id + '"' + verAttr + '>취소</button>' +
@@ -628,6 +632,50 @@
     attachListeners();
   }
 
+  // ===================== 공방 채팅 자동 알림 (컨펌 승인 · 수정 요청) =====================
+  function chatTagFor(text) {
+    var t = String(text || "");
+    if (/마지막\s*택배|추리게임|v4/i.test(t)) return "게임";
+    if (/KDP|아마존|꿀단지/i.test(t)) return "책";
+    if (/완짜랩|티스토리|계산기/i.test(t)) return "완짜랩";
+    return "운영";
+  }
+
+  function versionNameOf(it, vIdx) {
+    if (vIdx < 0) return "";
+    var v = versionListOf(it)[vIdx];
+    if (!v) return "";
+    return String(v.label || v.title || "").trim();
+  }
+
+  // 예) ✏️ [컨펌 수정 요청] 아마존 KDP (표지 시안 2종 · 1화 v2)\n{코멘트 원문}
+  function confirmNoticeText(kind, it, vIdx, comment) {
+    var title = String((it && it.title) || "").trim() || "(제목 없음)";
+    var ver = versionNameOf(it, vIdx);
+    var head = (kind === "approved" ? "✅ [컨펌 승인] " : "✏️ [컨펌 수정 요청] ") +
+      title + (ver ? " (" + ver + ")" : "");
+    var c = String(comment || "").trim();
+    return c ? head + "\n" + c : head;
+  }
+
+  // 공방 채팅(messages.json) POST. role tifa 는 공방 새 글 모니터의 자동 응답 대상이 아니라
+  // 알림 글 때문에 AI 답장·비용이 생기지 않는다. 실패 시 예외를 던지고 호출부에서 토스트만 띄운다.
+  async function postConfirmNotice(text) {
+    var res = await fetch(CHAT_DB_URL + "/messages.json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        role: "tifa",
+        sender: "티파 · 알림",
+        text: String(text || ""),
+        ts: Date.now(),
+        tags: [chatTagFor(text)]
+      })
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return true;
+  }
+
   // ===================== 카드 액션 (승인 · 수정 요청 · 삭제) =====================
   function revisionBoxFor(key) {
     var boxes = document.querySelectorAll(".art-revision-box");
@@ -693,23 +741,38 @@
     }
 
     if (action === "approve") {
-      var now = Date.now();
-      var approved = { decision: "approved", comment: "", by: user.email || "", at: now };
-      var upA = {};
-      if (vIdx >= 0) {
-        upA["versions/" + vIdx + "/stage"] = "done";
-        upA["versions/" + vIdx + "/review"] = approved;
-        upA["versions/" + vIdx + "/updatedAt"] = now;
-      }
-      if (vIdx < 0 || isLatestVer) {
-        upA.stage = "done";
-        upA.updatedAt = now;
-        upA.review = approved;
-      }
+      if (actionLocks["approve:" + key]) return;
+      actionLocks["approve:" + key] = true;
       try {
-        await ref.update(upA);
-      } catch (err) {
-        alert("승인 상태를 저장하지 못했어요: " + (err && err.message ? err.message : err));
+        var now = Date.now();
+        var approved = { decision: "approved", comment: "", by: user.email || "", at: now };
+        var upA = {};
+        if (vIdx >= 0) {
+          upA["versions/" + vIdx + "/stage"] = "done";
+          upA["versions/" + vIdx + "/review"] = approved;
+          upA["versions/" + vIdx + "/updatedAt"] = now;
+        }
+        if (vIdx < 0 || isLatestVer) {
+          upA.stage = "done";
+          upA.updatedAt = now;
+          upA.review = approved;
+        }
+        try {
+          await ref.update(upA);
+        } catch (err) {
+          alert("승인 상태를 저장하지 못했어요: " + (err && err.message ? err.message : err));
+          return;
+        }
+        showArtToast(APPROVED_SAVED_TOAST);
+        // 컨펌 저장은 이미 성공 — 공방 알림이 실패해도 토스트 안내만 남긴다
+        try {
+          await postConfirmNotice(confirmNoticeText("approved", it, vIdx, ""));
+        } catch (err) {
+          console.error("confirm notice post error:", err);
+          showArtToast(NOTICE_FAIL_TOAST.replace("{action}", "승인"));
+        }
+      } finally {
+        delete actionLocks["approve:" + key];
       }
       return;
     }
@@ -733,35 +796,48 @@
     }
 
     if (action === "revision-save") {
-      var box3 = revisionBoxFor(key);
-      if (!box3) return;
-      var input = box3.querySelector(".art-revision-input");
-      var comment = String(input ? input.value : "").trim();
-      if (!comment) {
-        alert("수정 요청 내용을 한 줄 적어 주세요.");
-        if (input) input.focus();
-        return;
-      }
-      if (comment.length > 300) comment = comment.slice(0, 300);
-      var now2 = Date.now();
-      var revised = { decision: "revision", comment: comment, by: user.email || "", at: now2 };
-      var upR = {};
-      // 수정 요청을 저장하면 카드를 컨펌 → 진행중으로 함께 옮긴다 (컨펌 탭에서 즉시 내려감)
-      if (vIdx >= 0) {
-        upR["versions/" + vIdx + "/stage"] = "progress";
-        upR["versions/" + vIdx + "/review"] = revised;
-        upR["versions/" + vIdx + "/updatedAt"] = now2;
-      }
-      if (vIdx < 0 || isLatestVer) {
-        upR.stage = "progress";
-        upR.updatedAt = now2;
-        upR.review = revised;
-      }
+      if (actionLocks["revision-save:" + key]) return;
+      actionLocks["revision-save:" + key] = true;
       try {
-        await ref.update(upR);
+        var box3 = revisionBoxFor(key);
+        if (!box3) return;
+        var input = box3.querySelector(".art-revision-input");
+        var comment = String(input ? input.value : "").trim();
+        if (!comment) {
+          alert("수정 요청 내용을 한 줄 적어 주세요.");
+          if (input) input.focus();
+          return;
+        }
+        var now2 = Date.now();
+        var revised = { decision: "revision", comment: comment, by: user.email || "", at: now2 };
+        var upR = {};
+        // 수정 요청을 저장하면 카드를 컨펌 → 진행중으로 함께 옮긴다 (컨펌 탭에서 즉시 내려감)
+        if (vIdx >= 0) {
+          upR["versions/" + vIdx + "/stage"] = "progress";
+          upR["versions/" + vIdx + "/review"] = revised;
+          upR["versions/" + vIdx + "/updatedAt"] = now2;
+        }
+        if (vIdx < 0 || isLatestVer) {
+          upR.stage = "progress";
+          upR.updatedAt = now2;
+          upR.review = revised;
+        }
+        try {
+          await ref.update(upR);
+        } catch (err) {
+          alert("수정 요청을 저장하지 못했어요: " + (err && err.message ? err.message : err));
+          return;
+        }
         showArtToast(REVISION_SAVED_TOAST);
-      } catch (err) {
-        alert("수정 요청을 저장하지 못했어요: " + (err && err.message ? err.message : err));
+        // 컨펌 저장은 이미 성공 — 공방 알림이 실패해도 토스트 안내만 남긴다
+        try {
+          await postConfirmNotice(confirmNoticeText("revision", it, vIdx, comment));
+        } catch (err) {
+          console.error("confirm notice post error:", err);
+          showArtToast(NOTICE_FAIL_TOAST.replace("{action}", "수정 요청"));
+        }
+      } finally {
+        delete actionLocks["revision-save:" + key];
       }
     }
   }
