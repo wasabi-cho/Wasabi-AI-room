@@ -31,7 +31,7 @@
     done: "완료로 옮겼어요"
   };
   var REVISION_SAVED_TOAST = "수정 요청 저장 · 진행중으로 이동됨";
-  var APPROVED_SAVED_TOAST = "✅ 승인 저장 · 완료로 이동됨";
+  var APPROVED_SAVED_TOAST = "✅ 승인 저장 · 진행중으로 이동됨";
   var NOTICE_FAIL_TOAST = "{action}은 저장됐지만 공방 알림은 못 올렸어요";
 
   var auth = null, db = null, opts = {};
@@ -604,7 +604,7 @@
     }
     if ($("artifactsHint")) {
       $("artifactsHint").textContent = (user && isEditor())
-        ? "컨펌 카드의 ‘승인’은 완료로, ‘수정 요청’은 진행중으로 옮겨요 · ‘보류’·‘완료’ 버튼으로 직접 옮길 수도 있어요"
+        ? "컨펌 카드의 ‘승인’·‘수정 요청’은 진행중으로 옮겨요 · ‘보류’·‘완료’ 버튼으로 직접 옮길 수도 있어요"
         : "";
     }
     if (!isEditor()) closeAddModal();
@@ -747,13 +747,14 @@
         var now = Date.now();
         var approved = { decision: "approved", comment: "", by: user.email || "", at: now };
         var upA = {};
+        // 승인하면 카드를 컨펌 → 진행중으로 옮긴다 (완료는 ‘완료’ 버튼으로만)
         if (vIdx >= 0) {
-          upA["versions/" + vIdx + "/stage"] = "done";
+          upA["versions/" + vIdx + "/stage"] = "progress";
           upA["versions/" + vIdx + "/review"] = approved;
           upA["versions/" + vIdx + "/updatedAt"] = now;
         }
         if (vIdx < 0 || isLatestVer) {
-          upA.stage = "done";
+          upA.stage = "progress";
           upA.updatedAt = now;
           upA.review = approved;
         }
