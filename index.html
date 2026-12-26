@@ -1078,6 +1078,13 @@
     .msg.claude .long-body { color: inherit; }
     .msg.summary .long-body { color: #3b0764; }
 
+    /* ---- 자동 링크 (http/https) : 노란·보라·다크 말풍선 모두에서 읽히게 ---- */
+    .msg-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 2px; word-break: break-all; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
+    .msg.ceo .msg-link { color: #bfdbfe; }
+    .msg.ceo .long-conclusion .msg-link { color: #4c1d95; }
+    .msg.summary .msg-link { color: #6d28d9; }
+    .msg.summary .long-conclusion .msg-link { color: #6d28d9; }
+
     /* ---- 6. 마지막 읽은 곳 구분선 + 플로팅 pill ---- */
     .unread-divider { display: flex; align-items: center; gap: 7px; margin: 2px 0; flex-shrink: 0; scroll-margin-top: 8px; font-size: 12.5px; font-weight: 800; color: #dc2626; }
     .unread-divider::before, .unread-divider::after { content: none; }
@@ -2155,6 +2162,78 @@
       </button>`;
     }
 
+    // ---- 메시지 본문 URL 자동 링크화 (http/https만 · 텍스트 노드에서 DOM <a> 생성 → XSS 없음) ----
+    const MSG_URL_RE = /https?:\/\/[^\s<>"']+/gi;
+    function stripTrailingUrlPunct(raw) {
+      let url = String(raw || "");
+      let tail = "";
+      while (url.length) {
+        const ch = url.charAt(url.length - 1);
+        if (/[.,;:!?…]/.test(ch)) { tail = ch + tail; url = url.slice(0, -1); continue; }
+        if (ch === ")" || ch === "]" || ch === "}") {
+          const open = ch === ")" ? "(" : ch === "]" ? "[" : "{";
+          const opens = url.split(open).length - 1;
+          const closes = url.split(ch).length - 1;
+          if (closes > opens) { tail = ch + tail; url = url.slice(0, -1); continue; }
+        }
+        break;
+      }
+      return { url: url, tail: tail };
+    }
+    function safeHttpUrl(candidate) {
+      let parsed;
+      try { parsed = new URL(candidate); } catch (err) { return ""; }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+      if (!parsed.hostname) return "";
+      return parsed.href;
+    }
+    // 텍스트 노드 하나를 (텍스트 + <a>) 노드들로 교체. 만든 링크 수를 돌려준다.
+    function linkifyTextNode(node) {
+      const text = node.nodeValue || "";
+      if (!/https?:\/\//i.test(text)) return 0;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      let added = 0;
+      let m;
+      MSG_URL_RE.lastIndex = 0;
+      while ((m = MSG_URL_RE.exec(text)) !== null) {
+        const parts = stripTrailingUrlPunct(m[0]);
+        const href = safeHttpUrl(parts.url);
+        if (!href) continue;
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const a = document.createElement("a");
+        a.className = "msg-link";
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = parts.url;
+        frag.appendChild(a);
+        if (parts.tail) frag.appendChild(document.createTextNode(parts.tail));
+        last = m.index + m[0].length;
+        added++;
+      }
+      if (!added) return 0;
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+      return added;
+    }
+    // 말풍선 하나 안의 본문 텍스트 노드(.long-title/.long-conclusion/.msg-text)만 링크화. 이미 만든 <a> 안은 건너뛴다.
+    function linkifyMessageContent(root) {
+      if (!root || !root.querySelectorAll) return 0;
+      let total = 0;
+      root.querySelectorAll(".long-title, .long-conclusion, .msg-text").forEach((container) => {
+        const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+        const textNodes = [];
+        let n;
+        while ((n = walker.nextNode())) {
+          if (n.parentNode && n.parentNode.closest && n.parentNode.closest("a.msg-link")) continue;
+          if (n.nodeValue && /https?:\/\//i.test(n.nodeValue)) textNodes.push(n);
+        }
+        textNodes.forEach((t) => { total += linkifyTextNode(t); });
+      });
+      return total;
+    }
+
     function messageContentHtml(msg, msgId) {
       const { title, conclusion, body } = splitMessageContent(msg.text || "");
       let html = "";
@@ -3022,6 +3101,7 @@
             ${reactRowHtml}
             <div class="react-picker" id="picker-${msgId}">${pickerHtml}</div>
           `;
+          linkifyMessageContent(div);
           const bubbleEl = div.querySelector(".bubble");
           let pressTimer = null;
           const openPick = () => openPicker(msgId);
@@ -3706,26 +3786,35 @@
       if (!query || !query.trim()) return;
       const re = new RegExp(escapeRegExp(query), "gi");
       document.querySelectorAll("#chatList .msg-text").forEach((el) => {
-        const raw = el.textContent || "";
-        re.lastIndex = 0;
-        if (!re.test(raw)) return;
-        re.lastIndex = 0;
-        const frag = document.createDocumentFragment();
-        let last = 0;
-        let m;
-        while ((m = re.exec(raw)) !== null) {
-          if (m[0].length === 0) { re.lastIndex++; continue; }
-          if (m.index > last) frag.appendChild(document.createTextNode(raw.slice(last, m.index)));
-          const mark = document.createElement("mark");
-          mark.className = "search-hit";
-          mark.textContent = m[0];
-          frag.appendChild(mark);
-          searchMatches.push(mark);
-          last = m.index + m[0].length;
+        // 자동 링크(<a class="msg-link">) 안은 건드리지 않고 텍스트 노드 단위로 하이라이트한다
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+        const textNodes = [];
+        let n;
+        while ((n = walker.nextNode())) {
+          if (n.parentNode && n.parentNode.closest && n.parentNode.closest("a.msg-link")) continue;
+          textNodes.push(n);
         }
-        if (last < raw.length) frag.appendChild(document.createTextNode(raw.slice(last)));
-        el.textContent = "";
-        el.appendChild(frag);
+        textNodes.forEach((textNode) => {
+          const raw = textNode.nodeValue || "";
+          re.lastIndex = 0;
+          if (!re.test(raw)) return;
+          re.lastIndex = 0;
+          const frag = document.createDocumentFragment();
+          let last = 0;
+          let m;
+          while ((m = re.exec(raw)) !== null) {
+            if (m[0].length === 0) { re.lastIndex++; continue; }
+            if (m.index > last) frag.appendChild(document.createTextNode(raw.slice(last, m.index)));
+            const mark = document.createElement("mark");
+            mark.className = "search-hit";
+            mark.textContent = m[0];
+            frag.appendChild(mark);
+            searchMatches.push(mark);
+            last = m.index + m[0].length;
+          }
+          if (last < raw.length) frag.appendChild(document.createTextNode(raw.slice(last)));
+          textNode.parentNode.replaceChild(frag, textNode);
+        });
       });
     }
 
