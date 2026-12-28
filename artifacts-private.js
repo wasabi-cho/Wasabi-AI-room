@@ -22,16 +22,61 @@
     { key: "hold", label: "보류" },
     { key: "done", label: "산출물" }
   ];
-  var STAGE_LABEL = { idea: "아이디어", progress: "진행중", confirm: "컨펌 대기", done: "산출물", hold: "보류", trash: "휴지통" };
-  var STAGE_SHORT = { idea: "아이디어", progress: "진행중", confirm: "컨펌", done: "산출물", hold: "보류" };
+  // QA 보완 3: stage 누락·정의 외 값은 '컨펌 대기'로 합산하지 않고 '미분류/확인 필요'로 분리한다.
+  var UNCLASSIFIED = "unclassified";
+  var STAGE_LABEL = { idea: "아이디어", progress: "진행중", confirm: "컨펌 대기", done: "산출물", hold: "보류", trash: "휴지통", unclassified: "미분류/확인 필요" };
+  var STAGE_SHORT = { idea: "아이디어", progress: "진행중", confirm: "컨펌", done: "산출물", hold: "보류", unclassified: "미분류" };
   var STAGE_KEYS = ["idea", "progress", "confirm", "done", "hold"]; // 상세 모달 상태 이동 버튼 순서
-  var STAGE_ORDER = { progress: 0, confirm: 1, hold: 2, done: 3, idea: 4 };
-  var STAGE_ICON_DOT = { idea: "💡", progress: "🔵", confirm: "🟠", done: "🟢", hold: "⚪", trash: "🗑" };
+  var STAGE_ORDER = { progress: 0, confirm: 1, hold: 2, done: 3, idea: 4, unclassified: 5 };
+  var STAGE_ICON_DOT = { idea: "💡", progress: "🔵", confirm: "🟠", done: "🟢", hold: "⚪", trash: "🗑", unclassified: "❓" };
+  // QA 보완 1·2: CEO 전용/잠금 차단 안내문
+  var CEO_ONLY_APPROVE_MSG = "승인은 대표님(CEO) 계정에서만 할 수 있어요. 관리자(티파)는 컨펌 상정까지만 가능해요.";
+  var CEO_ONLY_REVISION_MSG = "수정 요청은 대표님(CEO) 계정에서만 할 수 있어요. 관리자(티파)는 컨펌 상정까지만 가능해요.";
+  var LOCKED_MOVE_MSG = "🔒 대표님이 잠근 카드는 대표님(CEO)만 상태를 옮길 수 있어요.";
+  var LOCKED_EDIT_MSG = "🔒 대표님이 잠근 카드는 대표님(CEO)만 편집·잠금 해제할 수 있어요.";
+  var CEO_ONLY_LOCK_MSG = "잠금 설정·해제는 대표님(CEO) 전용이에요.";
   var MOVE_TOAST = { progress: "진행중으로 옮겼어요", confirm: "컨펌 대기로 옮겼어요", hold: "보류로 옮겼어요", done: "산출물로 옮겼어요" };
   var REVISION_SAVED_TOAST = "수정 요청 저장 · 진행중으로 이동됨";
   var APPROVED_SAVED_TOAST = "✅ 승인 저장 · 진행중으로 이동됨";
   var NOTICE_FAIL_TOAST = "{action}은 저장됐지만 공방 알림은 못 올렸어요";
   var IDEA_CATEGORIES = ["책", "게임", "광고", "도구", "기타"];
+
+  // ===== v3 (2026-12-29): 산출물 접힘 · 종류 탭 · 검색 · 보관 정책 · 진행중 4건 시드 =====
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  var ARCHIVE_DAYS = 90;          // 완료 90일 이상 → '지난 자료/보관함' 접기 구역 (자동 영구삭제 없음)
+  var TRASH_CANDIDATE_DAYS = 30;  // 휴지통 30일 이상 → '삭제 후보' 배지 표시만 (영구삭제는 대표님 승인 없이 불가)
+  var KIND_TABS = [
+    { key: "all", label: "전체" },
+    { key: "game", label: "게임" },
+    { key: "book", label: "책" },
+    { key: "ad", label: "광고" },
+    { key: "etc", label: "기타" }
+  ];
+  var KIND_BY_KEY = { game: "게임", book: "책", ad: "광고", etc: "기타" };
+  // 진행중 4건 시드 정의 — progress-seed.json 과 같은 내용(JSON이 단일 원본, 여기엔 동일 내용을 내장).
+  // 편집자(대표님·관리자 티파) 버튼을 눌렀을 때만 1회 실행 · 자동 쓰기 없음.
+  var PROGRESS_SEED = [
+    { key: "game_ep02", id: "art_last_parcel", aliases: ["art_last_parcel"], label: "게임 2화",
+      title: "게임 2화 · 〈마지막 택배〉 EP.02 〈불 꺼진 사진관〉", icon: "🎮", category: "게임",
+      owner: "완두콩", statusDetail: "덱이 구현 확인 대기",
+      next: "덱이 구현 확인 → v1.1 통합 패치본 검수",
+      desc: "EP.02 〈불 꺼진 사진관〉 v1.1 통합 패치 명세 저장 완료 · 덱이 구현 확인 대기" },
+    { key: "book_1", id: "art_kdp", aliases: ["art_kdp"], label: "서적 1권",
+      title: "서적 1권 · 아마존 KDP 〈Small Clues, Warm Hearts〉", icon: "📚", category: "책",
+      owner: "뽀송이", statusDetail: "KDP 등록 전 최종 검수",
+      next: "아마존 등록 확인 뒤 산출물로 이동",
+      desc: "아마존 KDP 1권 · KDP 등록 전 최종 검수 (등록 가이드 QA 수정)" },
+    { key: "book_2_prep", id: "art_kdp_book2_prep", aliases: ["art_kdp_book2_prep", "art_book2_prep"], label: "서적 2권 준비",
+      title: "서적 2권 준비", icon: "📘", category: "책",
+      owner: "뽀송이", statusDetail: "자료조사/방향성",
+      next: "2번째 책 자료조사 · 방향성 정리",
+      desc: "KDP 2번째 책 준비 — 자료조사·방향성 검토 단계" },
+    { key: "wanzzalab_4", id: "art_wanzzalab_ep04", aliases: ["art_wanzzalab_ep04", "art_wanzzalab_4"], label: "완짜랩 4호",
+      title: "완짜랩 4호 · HEIC·WEBP 변환 도구", icon: "🧰", category: "광고",
+      owner: "티파", statusDetail: "HEIC·WEBP 변환 도구 준비",
+      next: "HEIC·WEBP 변환 도구 준비 → 검수 → 12/31(목) 발행 목표",
+      desc: "완짜랩 4호 HEIC·WEBP 변환 도구 (뚝딱 도구함) 준비" }
+  ];
 
   var auth = null, db = null, opts = {};
   var user = null, role = "none";
@@ -46,6 +91,16 @@
   var toastEl = null;
   var toastTimer = null;
   var actionLocks = {};   // 승인·수정 요청·상태 이동 저장 중복 클릭 방지
+  var lastDenial = null; // 마지막 차단 안내(차단 사유 기록 · 검증용)
+  // v3: 접힘 카드 펼침 상태 · 산출물 종류 탭 · 검색 · 시드/복원 결과
+  var expandedCards = {};   // id -> true (접었다 펴도 유지 · 기본은 접힘)
+  var doneKind = "all";     // 산출물 종류 탭: all | game | book | ad | etc
+  var outSearchOpen = false; // 산출물 검색창 열림 여부
+  var outSearchQuery = "";   // 산출물 검색어
+  var seedBusy = false;
+  var restoreBusy = false;
+  var lastSeedResult = null;
+  var lastRestoreResult = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -79,11 +134,20 @@
     if (em === TIFA_EMAIL) return "tifa";
     return "none";
   }
+  function isCEO() { return role === "ceo"; }
   function isEditor() { return role === "ceo" || role === "tifa"; }
+  // QA 보완 2: locked:true 기록은 비-CEO(티파·기타 편집자)에게 잠김(이동·편집·해제 불가).
+  function isLockedBlocked(c) { return isLocked(c) && !isCEO(); }
   function actorLabel() {
     if (role === "ceo") return "대표님";
     if (role === "tifa") return "관리자(티파)";
     return (user && user.email) || "알 수 없음";
+  }
+  // QA 보완 1·2: 클라이언트 가드 차단 — 쓰기 0건, 안내 메시지만 표시·기록. (Firebase 서버 규칙은 미확인)
+  function denyAction(action, message) {
+    lastDenial = { action: String(action || ""), message: String(message || ""), role: role, email: (user && user.email) || "", at: Date.now() };
+    showArtToast(message);
+    return false;
   }
 
   function pad2(n) { return String(n).padStart(2, "0"); }
@@ -105,16 +169,115 @@
     return STAGE_LABEL[k] || String(k);
   }
 
-  // 기존 데이터 호환: stage 가 없으면 예전과 같이 confirm 으로 본다. idea 포함.
+  // QA 보완 3: stage 가 없거나(null/undefined) 정의 외 값이면 confirm 으로 합산하지 않고 "unclassified"(미분류/확인 필요)로 분리한다.
   function stageOf(it) {
     var s = it && it.stage;
-    return (s === "progress" || s === "done" || s === "hold" || s === "confirm" || s === "idea") ? s : "confirm";
+    if (s === "progress" || s === "done" || s === "hold" || s === "confirm" || s === "idea") return s;
+    return UNCLASSIFIED;
   }
+  // 되돌리기(Undo)용: 미분류는 저장 stage 를 지워(null) 원래 누락 상태로 되돌린다.
+  function stageWriteValue(s) { return (s === UNCLASSIFIED || !s) ? null : s; }
   function isDeleted(it) { return !!(it && it.deleted === true); }
   function isLocked(it) { return !!(it && it.locked === true); }
   function categoryOf(it) {
     var c = it && it.category ? String(it.category).trim() : "";
     return c;
+  }
+
+  // ===== v3: 산출물 종류 자동 판별 + 수동 category 필드 지원 =====
+  function normKind(v) {
+    var s = String(v || "").trim().toLowerCase();
+    if (!s) return "";
+    if (/게임|game|마지막\s*택배|last[- ]?parcel|steam|스팀|itch/.test(s)) return "game";
+    if (/책|도서|서적|book|kdp|아마존|amazon|epub|원고|내지/.test(s)) return "book";
+    if (/광고|ad|완짜랩|티스토리|tistory|adsense|애드센스|유튜브|youtube|블로그/.test(s)) return "ad";
+    if (/기타|도구|etc|tool/.test(s)) return "etc";
+    return "";
+  }
+  function kindTextFor(c) {
+    var parts = [c.title, c.desc, c.statusDetail, c.memo, c.source, c.icon];
+    (Array.isArray(c.links) ? c.links : []).forEach(function (l) { if (l) parts.push(l.label, l.url); });
+    versionListOf(c).forEach(function (v) {
+      if (!v) return;
+      parts.push(v.label, v.title, v.desc, v.statusDetail, v.checkPoint);
+      (Array.isArray(v.links) ? v.links : []).forEach(function (l) { if (l) parts.push(l.label, l.url); });
+    });
+    return parts.filter(Boolean).join(" ");
+  }
+  // 수동 category 필드가 있으면 최우선(알려진 값만) → 없으면 제목·설명·버전·링크로 자동 판별 → 기본 기타
+  function kindKeyOf(it) {
+    var manual = normKind(categoryOf(it));
+    if (manual) return manual;
+    var text = kindTextFor(it || {});
+    if (/마지막\s*택배|last[- ]?parcel|게임|game\b|EP\.?\s*0?\d|스팀|steam|itch/i.test(text)) return "game";
+    if (/KDP|아마존|amazon|도서|서적|원고|내지|표지|epub|출판|책/i.test(text)) return "book";
+    if (/완짜랩|티스토리|tistory|AdSense|애드센스|YouTube|유튜브|블로그/i.test(text)) return "ad";
+    return "etc";
+  }
+  function kindLabelOf(it) { return KIND_BY_KEY[kindKeyOf(it)] || "기타"; }
+
+  // ===== v3: 완료일 · 보관 정책(자동 영구삭제 없음) =====
+  function doneDateOf(it) {
+    if (!it) return 0;
+    if (Number(it.doneAt)) return Number(it.doneAt);
+    if (it.review && typeof it.review === "object" && Number(it.review.at)) return Number(it.review.at);
+    var vs = versionListOf(it);
+    if (vs.length && vs[0] && vs[0].review && Number(vs[0].review.at)) return Number(vs[0].review.at);
+    return Number(it.updatedAt || it.createdAt || 0) || 0;
+  }
+  function isArchivedDone(it) {
+    if (!it || isDeleted(it) || stageOf(it) !== "done") return false;
+    var t = doneDateOf(it);
+    return !!t && (Date.now() - t) >= ARCHIVE_DAYS * DAY_MS;
+  }
+  function isTrashCandidate(it) {
+    if (!isDeleted(it)) return false;
+    var t = Number(it.deletedAt || it.updatedAt || 0);
+    return !!t && (Date.now() - t) >= TRASH_CANDIDATE_DAYS * DAY_MS;
+  }
+  function daysSince(ts) {
+    var t = Number(ts) || 0;
+    if (!t) return 0;
+    return Math.max(0, Math.floor((Date.now() - t) / DAY_MS));
+  }
+  function latestVersionLabelOf(it) {
+    var vs = versionListOf(it);
+    if (vs.length && vs[0]) return String(vs[0].label || vs[0].title || "버전 1");
+    return it && it.version ? String(it.version) : "—";
+  }
+  function mainLinkOf(it) {
+    if (!it) return null;
+    var arr = Array.isArray(it.links) ? it.links : [];
+    if (!arr.length) {
+      var vs = versionListOf(it);
+      if (vs.length && Array.isArray(vs[0].links)) arr = vs[0].links;
+    }
+    for (var i = 0; i < arr.length; i++) {
+      var l = arr[i];
+      if (!l || typeof l !== "object") continue;
+      var fileId = /^[A-Za-z0-9_-]{10,}$/.test(String(l.fileId || "")) ? String(l.fileId) : "";
+      var url = safeUrl(l.url) || (fileId ? driveViewUrl(fileId) : "");
+      if (url) return { label: String(l.label || "대표 링크"), url: url };
+    }
+    return null;
+  }
+
+  // ===== v3: 산출물 검색 — 제목·내용·파일명·버전 =====
+  function searchHaystackOf(it) {
+    var parts = [it.title, it.desc, it.statusDetail, it.next, it.checkPoint, it.memo, it.source, it.owner, it.category, it.version, it.progressLabel];
+    (Array.isArray(it.links) ? it.links : []).forEach(function (l) { if (l) parts.push(l.label, l.url, l.fileId); });
+    versionListOf(it).forEach(function (v) {
+      if (!v) return;
+      parts.push(v.label, v.title, v.desc, v.statusDetail, v.checkPoint, v.date, v.id);
+      (Array.isArray(v.links) ? v.links : []).forEach(function (l) { if (l) parts.push(l.label, l.url, l.fileId); });
+      (Array.isArray(v.previews) ? v.previews : []).forEach(function (p) { if (p) parts.push(p.caption); });
+    });
+    return parts.filter(function (x) { return x != null && x !== ""; }).map(function (x) { return String(x); }).join(" \n ").toLowerCase();
+  }
+  function matchesOutQuery(it, q) {
+    var s = String(q || "").trim().toLowerCase();
+    if (!s) return true;
+    return searchHaystackOf(it).indexOf(s) !== -1;
   }
 
   function showNotice(text) {
@@ -189,19 +352,27 @@
       return live.filter(function (it) { return stageOf(it) === "idea"; })
         .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
     }
+    if (filter === "done") {
+      // v3: 산출물은 최신순(완료일 ↓ · 없으면 updatedAt ↓ → createdAt ↓)
+      return live.filter(function (it) { return stageOf(it) === "done"; })
+        .sort(function (a, b) {
+          return (doneDateOf(b) - doneDateOf(a)) || ((b.updatedAt || 0) - (a.updatedAt || 0)) || ((b.createdAt || 0) - (a.createdAt || 0));
+        });
+    }
     return live.filter(function (it) { return stageOf(it) === filter; });
   }
 
   function workCounts() {
     var all = itemsList();
     var live = all.filter(function (it) { return !isDeleted(it); });
-    var c = { progress: 0, done: 0, idea: 0, hold: 0, confirm: 0, trash: 0 };
+    var c = { progress: 0, done: 0, idea: 0, hold: 0, confirm: 0, trash: 0, unclassified: 0 };
     live.forEach(function (it) {
       var st = stageOf(it);
       if (st === "progress" || st === "confirm") c.progress++;
       else if (st === "done") c.done++;
       else if (st === "idea") c.idea++;
       else if (st === "hold") c.hold++;
+      else c.unclassified++; // QA 보완 3: stage 누락·정의 외 값은 컨펌 대기 카운트에 합산하지 않는다
       if (st === "confirm") c.confirm++; // 단일 원본 레코드(카드 1개) 기준 — 버전 수와 무관
     });
     c.trash = all.length - live.length;
@@ -241,12 +412,28 @@
   }
 
   // 현재 상태를 제외한 상태 이동 버튼(1탭 이동). targets 로 일부만 고를 수 있다.
+  // QA 보완 2: locked:true 카드는 대표님(CEO)만 이동할 수 있다 → 비-CEO에게는 비활성(disabled)으로 내려준다.
   function moveButtonsHtml(c, curStage, targets) {
     var list = targets || STAGES.map(function (s) { return s.key; }).filter(function (k) { return k !== curStage; });
+    var blocked = isLockedBlocked(c);
     return list.map(function (k) {
-      return '<button type="button" class="card-action-btn act-move move-' + escAttr(k) + '" data-art-action="move" data-art-id="' + escAttr(c.id) + '" data-art-stage="' + escAttr(k) + '">' +
+      return '<button type="button" class="card-action-btn act-move move-' + escAttr(k) + '" data-art-action="move" data-art-id="' + escAttr(c.id) + '" data-art-stage="' + escAttr(k) + '"' +
+        (blocked ? ' disabled aria-disabled="true" title="🔒 대표님이 잠근 카드는 대표님(CEO)만 이동할 수 있어요"' : '') + '>' +
         escHtml(STAGE_ICON_DOT[k] + " " + STAGE_SHORT[k]) + '</button>';
     }).join("");
+  }
+  // QA 보완 2: locked:true 카드는 비-CEO에게 삭제(휴지통) 버튼도 비활성.
+  function deleteBtnHtml(c, label) {
+    var blocked = isLockedBlocked(c);
+    return '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + escAttr(c.id) + '"' +
+      (blocked ? ' disabled aria-disabled="true" title="🔒 대표님이 잠근 카드는 대표님(CEO)만 편집할 수 있어요"' : '') + '>' + escHtml(label) + '</button>';
+  }
+  function lockedGuardNoteHtml(c) {
+    if (!isLockedBlocked(c)) return "";
+    return '<div class="w2-lock-note art-lock-note" data-testid="locked-guard-note">🔒 대표님이 잠근 카드 — 상태 이동·잠금 해제·편집은 대표님(CEO)만 할 수 있어요</div>';
+  }
+  function ceoOnlyNoteHtml() {
+    return '<div class="art-ceo-only-note" data-testid="ceo-only-note">🔒 ‘승인’·‘수정 요청’은 대표님(CEO) 전용이에요 — 관리자(티파)는 컨펌 상정과 상태 이동까지만 가능해요</div>';
   }
 
   // 컨펌 승인·수정 요청은 컨펌받을 내용이 있는 confirm 카드(와 그 안의 confirm 최신 버전)에만 둔다.
@@ -267,34 +454,45 @@
     if (vk && !confirmable) return ""; // 이전 버전 · 비-confirm 프로젝트 카드 최신 버전은 버튼 없음
 
     if (confirmable) {
-      var approveTxt = vk ? (approved ? "✅ 승인됨" : "✅ 컨펌 승인") : (approved ? "✅ 승인됨" : "✅ 승인");
-      var requestTxt = vk ? "↩️ 수정 요청" : "✏️ 수정 요청";
-      var html = '<div class="art-actions' + (vk ? " art-ver-actions" : "") + ' art-action-grid">' +
-          '<button type="button" class="card-action-btn act-approve" data-art-action="approve" data-art-id="' + id + '"' + verAttr + (approved ? " disabled" : "") + '>' + approveTxt + '</button>' +
-          '<button type="button" class="card-action-btn act-hold" data-art-action="request" data-art-id="' + id + '"' + verAttr + '>' + requestTxt + '</button>' +
-          moveButtonsHtml(c, cardStage, ["hold", "done"]) +
-        '</div>';
-      if (!vk) {
-        html += '<div class="art-actions art-card-actions">' +
-          '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + id + '">휴지통으로</button>' +
-        '</div>';
+      // QA 보완 1: 승인·수정 요청 버튼/메모는 대표님(CEO)에게만 렌더한다. 비-CEO 편집자에게는 안내만.
+      var html = "";
+      if (isCEO()) {
+        var approveTxt = vk ? (approved ? "✅ 승인됨" : "✅ 컨펌 승인") : (approved ? "✅ 승인됨" : "✅ 승인");
+        var requestTxt = vk ? "↩️ 수정 요청" : "✏️ 수정 요청";
+        html += '<div class="art-actions' + (vk ? " art-ver-actions" : "") + ' art-action-grid">' +
+            '<button type="button" class="card-action-btn act-approve" data-art-action="approve" data-art-id="' + id + '"' + verAttr + (approved ? " disabled" : "") + '>' + approveTxt + '</button>' +
+            '<button type="button" class="card-action-btn act-hold" data-art-action="request" data-art-id="' + id + '"' + verAttr + '>' + requestTxt + '</button>' +
+            moveButtonsHtml(c, cardStage, ["hold", "done"]) +
+          '</div>';
+      } else {
+        html += ceoOnlyNoteHtml() +
+          '<div class="art-actions' + (vk ? " art-ver-actions" : "") + ' art-action-grid">' +
+            moveButtonsHtml(c, cardStage, ["hold", "done"]) +
+          '</div>';
       }
-      html += '<div class="art-revision-box" data-art-revision="' + key + '" hidden>' +
-          '<label class="art-revision-label">수정 요청 메모' +
-            '<textarea class="art-revision-input" rows="2" placeholder="예: 카드 문구를 더 짧게 다듬어 주세요">' + escHtml(existing) + '</textarea>' +
-          '</label>' +
-          '<div class="art-revision-actions">' +
-            '<button type="button" class="btn-sm" data-art-action="revision-cancel" data-art-id="' + id + '"' + verAttr + '>취소</button>' +
-            '<button type="button" class="card-action-btn act-approve" data-art-action="revision-save" data-art-id="' + id + '"' + verAttr + '>수정 요청 남기기</button>' +
-          '</div>' +
-        '</div>';
+      html += lockedGuardNoteHtml(c);
+      if (!vk) {
+        html += '<div class="art-actions art-card-actions">' + deleteBtnHtml(c, "휴지통으로") + '</div>';
+      }
+      if (isCEO()) {
+        html += '<div class="art-revision-box" data-art-revision="' + key + '" hidden>' +
+            '<label class="art-revision-label">수정 요청 메모' +
+              '<textarea class="art-revision-input" rows="2" placeholder="예: 카드 문구를 더 짧게 다듬어 주세요">' + escHtml(existing) + '</textarea>' +
+            '</label>' +
+            '<div class="art-revision-actions">' +
+              '<button type="button" class="btn-sm" data-art-action="revision-cancel" data-art-id="' + id + '"' + verAttr + '>취소</button>' +
+              '<button type="button" class="card-action-btn act-approve" data-art-action="revision-save" data-art-id="' + id + '"' + verAttr + '>수정 요청 남기기</button>' +
+            '</div>' +
+          '</div>';
+      }
       return html;
     }
 
     // 단일 카드 중 비-confirm 카드: 상태 이동 버튼만 (+ 휴지통)
     return '<div class="art-actions art-move-row">' + moveButtonsHtml(c, cardStage) + '</div>' +
+      lockedGuardNoteHtml(c) +
       '<div class="art-actions art-card-actions">' +
-        '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + id + '">휴지통으로</button>' +
+        deleteBtnHtml(c, "휴지통으로") +
       '</div>';
   }
 
@@ -325,12 +523,15 @@
     return rows ? '<div class="art-links">' + rows + '</div>' : "";
   }
 
-  function v2BadgesHtml(c, st) {
+  function v2BadgesHtml(c, st, skipCat) {
     var html = "";
     if (isLocked(c)) html += '<span class="w2-mini-badge lock" data-testid="lock-badge">🔒 직원 자동 업데이트 잠금</span>';
     var cat = categoryOf(c);
-    if (cat) html += '<span class="w2-mini-badge cat">' + escHtml(cat) + '</span>';
+    if (cat && !skipCat) html += '<span class="w2-mini-badge cat">' + escHtml(cat) + '</span>';
+    if (c && c.progressLabel && !isDeleted(c)) html += '<span class="w2-mini-badge prog-label" data-testid="progress-label">🎯 ' + escHtml(String(c.progressLabel)) + '</span>';
     if (isDeleted(c)) html += '<span class="w2-mini-badge trash" data-testid="trash-badge">🗑 휴지통 · 복구 가능</span>';
+    // v3: 휴지통 30일 이상 → '삭제 후보' 배지 표시만 (영구삭제는 대표님 승인 없이 불가 · 자동 삭제 없음)
+    if (isDeleted(c) && isTrashCandidate(c)) html += '<span class="w2-mini-badge trash-cand" data-testid="trash-candidate-badge">🕒 삭제 후보 · ' + daysSince(c.deletedAt || c.updatedAt) + '일 경과</span>';
     return html;
   }
 
@@ -500,30 +701,109 @@
     '</details>';
   }
 
-  // 아이디어 전용 카드 (버전·링크 없는 간단한 원본 기록)
+  // v3: 접힘 카드 공통 래퍼 — 기본 접힘(펼침 상태는 expandedCards 맵으로 유지, 다시 접어도 탭·검색·필터 유지)
+  function collapseWrapHtml(c, st, headInnerHtml, alwaysHtml, bodyHtml, extraClass) {
+    var open = !!expandedCards[c.id];
+    var bodyId = "artDetail-" + String(c.id);
+    return '<article class="art-card art-collapsible ' + (extraClass || "") + ' stage-' + escAttr(st) + (open ? " is-expanded" : "") + '" data-art-id="' + escAttr(c.id) + '" data-w2-stage="' + escAttr(st) + '" data-collapsed="' + (open ? "false" : "true") + '">' +
+      '<div class="art-card-top art-collapse-head" data-art-toggle="' + escAttr(c.id) + '" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="' + escAttr(bodyId) + '">' +
+        headInnerHtml +
+        '<span class="art-collapse-caret" aria-hidden="true">' + (open ? "▾" : "▸") + '</span>' +
+      '</div>' +
+      (alwaysHtml || "") +
+      '<div class="art-collapse-body" id="' + escAttr(bodyId) + '" data-art-body="' + escAttr(c.id) + '"' + (open ? "" : " hidden") + '>' + bodyHtml + '</div>' +
+    '</article>';
+  }
+
+  // v3: 산출물 접힘 요약 — 제목 / 종류 / 버전 / 상태 / 완료일 / 대표 링크
+  function doneSummaryHeadInnerHtml(c) {
+    var st = stageOf(c);
+    var icon = c.icon ? escHtml(String(c.icon)) : "📦";
+    var title = escHtml(String(c.title || "(제목 없음)"));
+    var kindLabel = kindLabelOf(c);
+    var ver = escHtml(latestVersionLabelOf(c));
+    var doneAt = fmtDate(doneDateOf(c));
+    var link = mainLinkOf(c);
+    var linkHtml = link
+      ? '<a class="w2-sum-link" data-testid="main-link" href="' + escAttr(link.url) + '" target="_blank" rel="noopener noreferrer">🔗 ' + escHtml(link.label) + ' ↗</a>'
+      : '<span class="w2-sum-nolink">대표 링크 없음</span>';
+    return '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
+      '<div class="art-title-wrap w2-sum-wrap">' +
+        '<h3 class="art-title">' + title + '</h3>' +
+        '<div class="art-badges w2-sum-badges">' +
+          '<span class="art-stage stage-' + escAttr(st) + '">' + escHtml(STAGE_ICON_DOT[st] + " " + stageLabel(st)) + '</span>' +
+          '<span class="w2-mini-badge kind" data-testid="kind-badge">' + escHtml(kindLabel) + '</span>' +
+          v2BadgesHtml(c, st, true) +
+        '</div>' +
+        '<div class="w2-sum-meta">' +
+          '<span class="w2-sum-ver" data-testid="summary-version">버전 ' + ver + '</span>' +
+          '<span class="w2-sum-done" data-testid="summary-done-date">완료 ' + escHtml(doneAt || "—") + '</span>' +
+          linkHtml +
+        '</div>' +
+      '</div>';
+  }
+
+  // v3: 보류 접힘 요약 — 제목/배지 + 보류 이유·재개 조건 한 줄은 항상 노출
+  function holdHeadInnerHtml(c) {
+    var st = stageOf(c);
+    var icon = c.icon ? escHtml(String(c.icon)) : "📦";
+    var title = escHtml(String(c.title || "(제목 없음)"));
+    return '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
+      '<div class="art-title-wrap">' +
+        '<h3 class="art-title">' + title + '</h3>' +
+        '<div class="art-badges">' +
+          '<span class="art-stage stage-' + escAttr(st) + '">' + escHtml(STAGE_ICON_DOT[st] + " " + stageLabel(st)) + '</span>' +
+          v2BadgesHtml(c, st) +
+        '</div>' +
+      '</div>';
+  }
+  function holdOneLineHtml(c) {
+    var reason = c.holdReason ? String(c.holdReason) : "미기재";
+    var resume = c.resumeCondition ? String(c.resumeCondition) : "미정";
+    return '<div class="w2-hold-oneline" data-testid="hold-oneline">' +
+      '<b>보류 이유</b> ' + escHtml(reason) + ' <span class="w2-hold-sep">·</span> <b>재개 조건</b> ' + escHtml(resume) +
+    '</div>';
+  }
+
+  // 진행중 카드의 진행 현황(담당 · 상태 · 다음 행동) — 대표님 수정 의견 1 · 완두콩 QA 기준 1
+  function progressInfoHtml(c) {
+    if (stageOf(c) !== "progress" || isDeleted(c)) return "";
+    var owner = c.owner ? String(c.owner) : "미정";
+    var status = c.statusDetail ? String(c.statusDetail) : "—";
+    var next = c.next ? String(c.next) : "—";
+    return '<div class="w2-prog-info" data-testid="progress-info">' +
+      '<div class="w2-prog-row"><span class="w2-pk">담당</span><span class="w2-pv" data-testid="progress-owner">' + escHtml(owner) + '</span></div>' +
+      '<div class="w2-prog-row"><span class="w2-pk">상태</span><span class="w2-pv" data-testid="progress-status">' + escHtml(status) + '</span></div>' +
+      '<div class="w2-prog-row"><span class="w2-pk">다음 행동</span><span class="w2-pv" data-testid="progress-next">' + escHtml(next) + '</span></div>' +
+    '</div>';
+  }
+
+  // 아이디어 전용 카드 (버전·링크 없는 간단한 원본 기록) — v3: 기본 접힘
   function ideaCardHtml(c) {
     var del = isDeleted(c);
     var icon = c.icon ? escHtml(String(c.icon)) : "💡";
     var title = escHtml(String(c.title || "(제목 없음)"));
+    var head = '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
+      '<div class="art-title-wrap">' +
+        '<h3 class="art-title">' + title + '</h3>' +
+        '<div class="art-badges">' +
+          '<span class="art-stage stage-' + (del ? "trash" : "idea") + '">' + escHtml(del ? "🗑 휴지통" : STAGE_ICON_DOT.idea + " 아이디어") + '</span>' +
+          v2BadgesHtml(c, "idea") +
+        '</div>' +
+      '</div>';
     var memo = c.memo ? '<p class="art-desc w2-idea-memo">' + escHtml(String(c.memo)) + '</p>' : "";
     var detail = c.statusDetail ? '<p class="w2-idea-next">' + escHtml(String(c.statusDetail)) + '</p>' : "";
     var src = c.source ? '<span class="w2-idea-src">출처 · ' + escHtml(String(c.source)) + '</span>' : "";
     var created = c.createdAt ? '<span class="w2-idea-src">등록 ' + escHtml(fmtDate(c.createdAt)) + '</span>' : "";
-    return '<article class="art-card stage-idea w2-idea-card' + (del ? " is-deleted" : "") + '" data-art-id="' + escAttr(c.id) + '" data-w2-stage="idea">' +
-      '<div class="art-card-top">' +
-        '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
-        '<div class="art-title-wrap">' +
-          '<h3 class="art-title">' + title + '</h3>' +
-          '<div class="art-badges">' +
-            '<span class="art-stage stage-' + (del ? "trash" : "idea") + '">' + escHtml(del ? "🗑 휴지통" : STAGE_ICON_DOT.idea + " 아이디어") + '</span>' +
-            v2BadgesHtml(c, "idea") +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-      memo + detail +
+    var body = memo + detail +
       '<div class="w2-idea-meta">' + created + src + '</div>' +
-      '<button type="button" class="w2-card-open-btn" data-w2-open="' + escAttr(c.id) + '">상세 · 상태 이동 ›</button>' +
-    '</article>';
+      '<button type="button" class="w2-card-open-btn" data-w2-open="' + escAttr(c.id) + '">상세 · 상태 이동 ›</button>';
+    if (del) {
+      // 휴지통의 아이디어 카드는 접지 않고 그대로 보여 준다
+      return '<article class="art-card stage-idea w2-idea-card is-deleted" data-art-id="' + escAttr(c.id) + '" data-w2-stage="idea">' +
+        '<div class="art-card-top">' + head + '</div>' + body + '</article>';
+    }
+    return collapseWrapHtml(c, "idea", head, "", body, "w2-idea-card");
   }
 
   function cardHtml(c) {
@@ -533,7 +813,8 @@
     var del = isDeleted(c);
     var icon = c.icon ? escHtml(String(c.icon)) : "📦";
     var title = escHtml(String(c.title || "(제목 없음)"));
-    var detail = c.statusDetail ? '<span class="art-status-detail">' + escHtml(String(c.statusDetail)) + '</span>' : "";
+    // v3: 진행중 카드는 '진행 현황' 블록(담당·상태·다음 행동)으로 보여 주므로 배지 옆 상태 문구는 생략
+    var detail = (st !== "progress" && c.statusDetail) ? '<span class="art-status-detail">' + escHtml(String(c.statusDetail)) + '</span>' : "";
     var checkPoint = checkPointHtml(c);
     var desc = descHtml(c.desc);
     var linksHtml = linksBlockHtml(c.links);
@@ -553,14 +834,13 @@
       if (isEditor() && !del) {
         if (st === "confirm" && stageOf(versions[0]) === "confirm") {
           // 컨펌 카드: 승인·수정 요청·보류·산출물 버튼은 최신 버전 액션 영역 안에 있고, 카드 하단엔 휴지통만
-          editor = '<div class="art-actions art-card-actions">' +
-            '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + escAttr(c.id) + '">프로젝트 삭제</button>' +
-          '</div>';
+          editor = '<div class="art-actions art-card-actions">' + deleteBtnHtml(c, "프로젝트 삭제") + '</div>';
         } else {
           // 비-confirm 프로젝트 카드: 상태 이동 버튼만 (+ 휴지통)
           editor = '<div class="art-actions art-move-row">' + moveButtonsHtml(c, st) + '</div>' +
+            lockedGuardNoteHtml(c) +
             '<div class="art-actions art-card-actions">' +
-              '<button type="button" class="card-action-btn act-delete" data-art-action="delete" data-art-id="' + escAttr(c.id) + '">프로젝트 삭제</button>' +
+              deleteBtnHtml(c, "프로젝트 삭제") +
             '</div>';
         }
       }
@@ -568,6 +848,17 @@
       reviewBlock = reviewHtml(review);
       editor = editorHtml(c, review);
     }
+    var bodyRest = checkPoint + desc + linksHtml + versionsHtml + reviewBlock + editor +
+      '<button type="button" class="w2-card-open-btn" data-w2-open="' + escAttr(c.id) + '">상세 · 상태 이동 ›</button>';
+
+    // v3: 산출물(done)·보류(hold) 카드는 기본 접힘 카드로 — 클릭하면 상세가 펼쳐진다
+    if (!del && st === "done") {
+      return collapseWrapHtml(c, st, doneSummaryHeadInnerHtml(c), "", bodyRest, versions.length ? "has-versions" : "");
+    }
+    if (!del && st === "hold") {
+      return collapseWrapHtml(c, st, holdHeadInnerHtml(c), holdOneLineHtml(c), bodyRest, versions.length ? "has-versions" : "");
+    }
+
     return '<article class="art-card stage-' + escAttr(st) + (versions.length ? " has-versions" : "") + (del ? " is-deleted" : "") + '" data-art-id="' + escAttr(c.id) + '" data-w2-stage="' + escAttr(st) + '">' +
       '<div class="art-card-top">' +
         '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
@@ -580,13 +871,8 @@
           '</div>' +
         '</div>' +
       '</div>' +
-      checkPoint +
-      desc +
-      linksHtml +
-      versionsHtml +
-      reviewBlock +
-      editor +
-      '<button type="button" class="w2-card-open-btn" data-w2-open="' + escAttr(c.id) + '">상세 · 상태 이동 ›</button>' +
+      progressInfoHtml(c) +
+      bodyRest +
     '</article>';
   }
 
@@ -606,12 +892,22 @@
   // 작업 탭 상단 sticky: 컨펌 대기 N건 · 휴지통 N · 4필터 카운트 · 탭 배지
   function renderWorkHeader() {
     var hasData = !!(user && role !== "none" && items !== null);
-    var counts = hasData ? workCounts() : { progress: 0, done: 0, idea: 0, hold: 0, confirm: 0, trash: 0 };
+    var counts = hasData ? workCounts() : { progress: 0, done: 0, idea: 0, hold: 0, confirm: 0, trash: 0, unclassified: 0 };
 
     var confirmCount = $("confirmCount");
     var trashCount = $("trashCount");
     if (confirmCount) confirmCount.textContent = String(counts.confirm);
     if (trashCount) trashCount.textContent = String(counts.trash);
+
+    // QA 보완 3: 미분류/확인 필요 배지 — 컨펌 대기 카운트와 분리 표시
+    var ucCount = $("unclassifiedCount");
+    if (ucCount) ucCount.textContent = String(counts.unclassified);
+    var ucBtn = $("unclassifiedJumpBtn");
+    if (ucBtn) {
+      ucBtn.hidden = !(hasData && (counts.unclassified > 0 || workFilter === UNCLASSIFIED));
+      ucBtn.classList.toggle("active", workFilter === UNCLASSIFIED);
+      ucBtn.setAttribute("aria-pressed", workFilter === UNCLASSIFIED ? "true" : "false");
+    }
 
     var badge = $("tabWorkBadge");
     if (badge) {
@@ -654,10 +950,85 @@
         idea: '아이디어 <span class="w2-sub">제작·비용 승인 아님</span>',
         hold: '보류 <span class="w2-sub">이유 · 재개 조건</span>',
         confirm: '컨펌 대기 목록 <span class="w2-sub">단일 원본 레코드 기준 · 중복·일반 글 제외</span>',
+        unclassified: '미분류/확인 필요 <span class="w2-sub">stage 없음 · 정의 외 값 · 대표님 확인 필요</span>',
         trash: '휴지통 <span class="w2-sub">복구 가능</span>'
       };
       vl.innerHTML = labelMap[workFilter] || "";
     }
+
+    // ===== v3: 진행중 4건 시드 · 과거 아이디어 복원 버튼 (편집자 대표님/티파에게만) =====
+    var seedBtn = $("seedProgressBtn");
+    if (seedBtn) {
+      var stt = {};
+      var pendingSeed = 0;
+      if (hasData && isEditor()) {
+        stt = progressSeedStatus();
+        PROGRESS_SEED.forEach(function (sd) { if (stt[sd.key] !== "applied") pendingSeed++; });
+      }
+      var showSeed = hasData && isEditor() && workFilter === "progress" && pendingSeed > 0;
+      seedBtn.hidden = !showSeed;
+      seedBtn.disabled = !!seedBusy;
+      seedBtn.setAttribute("data-pending", String(pendingSeed));
+      seedBtn.textContent = pendingSeed === PROGRESS_SEED.length ? "🎯 진행중 4건 시드" : ("🎯 진행중 시드 · 남은 " + pendingSeed + "건");
+    }
+    var restoreBtn = $("restoreIdeasBtn");
+    if (restoreBtn) {
+      var showRestore = hasData && isEditor() && workFilter === "idea";
+      restoreBtn.hidden = !showRestore;
+      restoreBtn.disabled = !!restoreBusy;
+    }
+    // ===== v3: 산출물 도구줄(종류 탭 · 검색) =====
+    renderOutputTools(hasData);
+    // ===== v3: 휴지통 정책 안내 =====
+    var tNote = $("trashPolicyNote");
+    if (tNote) tNote.hidden = !(hasData && workFilter === "trash");
+  }
+
+  // v3: 산출물 도구줄(종류 탭 · 검색 · 결과 수) 갱신
+  function doneAllLive() { return filterWorkList(itemsList(), "done"); }
+
+  function renderOutputTools(hasData) {
+    var tools = $("outputTools");
+    if (!tools) return;
+    var isDone = hasData && workFilter === "done";
+    tools.hidden = !isDone;
+    if (!isDone) return;
+    var base = doneAllLive();
+    var kindCounts = { all: base.length, game: 0, book: 0, ad: 0, etc: 0 };
+    base.forEach(function (it) { kindCounts[kindKeyOf(it)] = (kindCounts[kindKeyOf(it)] || 0) + 1; });
+    var tabsEl = $("outputKindTabs");
+    if (tabsEl) {
+      var tabBtns = tabsEl.querySelectorAll("[data-kind]");
+      for (var i = 0; i < tabBtns.length; i++) {
+        var k = tabBtns[i].getAttribute("data-kind");
+        var on = k === doneKind;
+        tabBtns[i].classList.toggle("active", on);
+        tabBtns[i].setAttribute("aria-selected", on ? "true" : "false");
+        var cnt = tabBtns[i].querySelector(".w2-kcount");
+        if (cnt) cnt.textContent = String(kindCounts[k] || 0);
+      }
+    }
+    var kindFiltered = base.filter(function (it) { return doneKind === "all" || kindKeyOf(it) === doneKind; });
+    var searched = kindFiltered.filter(function (it) { return matchesOutQuery(it, outSearchQuery); });
+    var arc = searched.filter(isArchivedDone).length;
+    var rc = $("outputResultCount");
+    if (rc) {
+      var q = outSearchQuery.trim();
+      if (q) rc.textContent = "‘" + q + "’ 검색 결과 " + searched.length + "건" + (arc ? " · 보관함 " + arc + "건 포함" : "") + " · 최신순";
+      else rc.textContent = "총 " + searched.length + "건" + (arc ? " · 보관함 " + arc + "건 포함" : "") + " · 최신순";
+    }
+    var tgl = $("outputSearchToggle");
+    if (tgl) {
+      tgl.classList.toggle("active", outSearchOpen);
+      tgl.setAttribute("aria-expanded", outSearchOpen ? "true" : "false");
+      tgl.textContent = outSearchOpen ? "🔍 검색 닫기" : "🔍 검색";
+    }
+    var box = $("outputSearchBox");
+    if (box) box.hidden = !outSearchOpen;
+    var inp = $("outputSearchInput");
+    if (inp && inp.value !== outSearchQuery) inp.value = outSearchQuery;
+    var clr = $("outputSearchClear");
+    if (clr) clr.hidden = !outSearchQuery;
   }
 
   function render() {
@@ -674,21 +1045,50 @@
       return;
     }
     renderFolderBtn();
-    var list = filterWorkList(itemsList(), workFilter);
-    if (list.length) {
+    var scrollBox = $("artifactsView");
+    var keepScroll = scrollBox ? scrollBox.scrollTop : 0;
+    var all = itemsList();
+    var list = filterWorkList(all, workFilter);
+    if (workFilter === "done") {
+      // 종류 탭 → 검색 → 지난 자료(완료 90일 이상) 분리 · 정렬은 최신순(doneDateOf 내림차순)
+      if (doneKind !== "all") list = list.filter(function (it) { return kindKeyOf(it) === doneKind; });
+      list = list.filter(function (it) { return matchesOutQuery(it, outSearchQuery); });
+      var cur = list.filter(function (it) { return !isArchivedDone(it); });
+      var old = list.filter(isArchivedDone);
+      var html = "";
+      if (cur.length) html += cur.map(cardHtml).join("");
+      if (old.length) {
+        // 검색 중이면 보관함도 자동으로 펼쳐 검색 결과를 보여 준다
+        var openArc = !!outSearchQuery.trim();
+        html += '<details class="w2-archive" id="archiveSection" data-testid="archive-section"' + (openArc ? " open" : "") + '>' +
+          '<summary>🗄 지난 자료/보관함 <b>' + old.length + '</b>건 <span class="w2-archive-sub">완료 90일 이상 · 자동 삭제 없음 · 검색 가능</span></summary>' +
+          '<div class="art-grid w2-archive-grid">' + old.map(cardHtml).join("") + '</div>' +
+        '</details>';
+      }
+      if (!list.length) {
+        var q0 = outSearchQuery.trim();
+        html = q0
+          ? '<div id="workEmpty" class="w2-empty"><b>검색 결과가 없어요</b>‘' + escHtml(q0) + '’ 와 일치하는 산출물이 없어요.</div>'
+          : '<div id="workEmpty" class="w2-empty"><b>산출물이 없어요</b>' + (doneKind === "all" ? '확정된 산출물이 여기에 모여요.' : '‘' + escHtml(KIND_BY_KEY[doneKind] || "") + '’ 종류의 산출물이 없어요.') + '</div>';
+      }
+      grid.innerHTML = html;
+    } else if (list.length) {
       grid.innerHTML = list.map(cardHtml).join("");
     } else {
       var emptyMap = {
-        progress: ['진행중 항목이 없어요', '아이디어를 진행중으로 옮겨 보세요.'],
+        progress: ['진행중 항목이 없어요', '편집자(대표님·티파)는 위의 “🎯 진행중 4건 시드” 버튼으로 게임 2화 · 서적 1권 · 서적 2권 준비 · 완짜랩 4호를 채울 수 있어요.'],
         done: ['산출물이 없어요', '확정된 산출물이 여기에 모여요.'],
-        idea: ['아이디어가 없어요', '채팅에서 “아이디어로 보내기” 또는 “+ 아이디어”로 추가해 보세요.'],
+        idea: ['아이디어가 없어요', '채팅에서 “아이디어로 보내기” 또는 “+ 아이디어”로 추가해 보세요. 이전 보드 데이터는 “🕘 과거 아이디어 불러오기”로 복원할 수 있어요.'],
         hold: ['보류 항목이 없어요', '보류 카드는 이유와 재개 조건을 표시해요.'],
         confirm: ['컨펌 대기 항목이 없어요', '대표님 결정을 기다리는 항목만 여기에 표시돼요.'],
+        unclassified: ['미분류/확인 필요 항목이 없어요', '상태값(stage)이 없거나 정의 외 값인 카드만 여기에 따로 표시돼요.'],
         trash: ['휴지통이 비어 있어요', '삭제한 항목은 여기서 복구할 수 있어요.']
       };
       var em = emptyMap[workFilter] || ['항목이 없어요', ''];
       grid.innerHTML = '<div id="workEmpty" class="w2-empty"><b>' + escHtml(em[0]) + '</b>' + escHtml(em[1]) + '</div>';
     }
+    // 접힘/펼침·검색 중 스크롤 위치 유지
+    if (scrollBox) scrollBox.scrollTop = keepScroll;
     hydratePreviews();
   }
 
@@ -751,7 +1151,9 @@
     }
     if ($("artifactsHint")) {
       $("artifactsHint").textContent = (user && isEditor())
-        ? "컨펌 카드의 ‘승인’·‘수정 요청’은 진행중으로 옮겨요 · ‘보류’·‘산출물’ 버튼으로 직접 옮길 수도 있어요"
+        ? (isCEO()
+            ? "대표님 전용: 컨펌 카드의 ‘승인’·‘수정 요청’은 진행중으로 옮겨요 · ‘보류’·‘산출물’ 버튼으로 직접 옮길 수도 있어요"
+            : "관리자(티파): 컨펌 상정·상태 이동까지만 가능해요 · ‘승인’·‘수정 요청’과 잠금 설정·해제는 대표님(CEO) 전용이에요")
         : "";
     }
     if (!isEditor()) { closeAddModal(); closeIdeaModal(); }
@@ -877,10 +1279,13 @@
   // ===================== 상태 이동 · 승인 · 수정 요청 · 휴지통 · Undo =====================
   // 원본 1건을 다른 상태로 옮긴다(복제 없음). 대표님이 직접 바꾸면 locked=true (직원 자동 업데이트 잠금).
   async function changeStage(id, to) {
-    if (!isEditor() || !db || !id) return;
+    if (!db || !id) return;
+    if (!isEditor()) { denyAction("move", "편집 권한이 없어요. 대표님·관리자(티파)만 작업을 옮길 수 있어요."); return; }
     if (STAGE_KEYS.indexOf(to) === -1) return;
     var it = findItem(id);
     if (!it || isDeleted(it) || stageOf(it) === to) return;
+    // QA 보완 2: locked:true 기록의 상태 이동은 대표님(CEO)만.
+    if (isLocked(it) && !isCEO()) { denyAction("move-locked", LOCKED_MOVE_MSG); return; }
     var lockKey = "stage:" + id;
     if (actionLocks[lockKey]) return;
     actionLocks[lockKey] = true;
@@ -916,9 +1321,12 @@
   }
 
   async function undoRecord(id) {
-    if (!isEditor() || !db || !id) return;
+    if (!db || !id) return;
+    if (!isEditor()) { denyAction("undo", "편집 권한이 없어요. 대표님·관리자(티파)만 되돌릴 수 있어요."); return; }
     var it = findItem(id);
     if (!it) return;
+    // QA 보완 2: locked:true 기록은 대표님만 되돌리기(편집) 가능.
+    if (isLocked(it) && !isCEO()) { denyAction("undo-locked", LOCKED_EDIT_MSG); return; }
     var undo = undoOf(it);
     if (!undo.length) return;
     var lockKey = "undo:" + id;
@@ -931,16 +1339,16 @@
       var curStage = stageOf(it);
       var curLabel = curDel ? "휴지통" : stageLabel(curStage);
       var nextDel = !!snap.deleted;
-      var nextStage = (STAGE_KEYS.indexOf(snap.stage) !== -1) ? snap.stage : curStage;
+      var nextStage = (STAGE_KEYS.indexOf(snap.stage) !== -1 || snap.stage === UNCLASSIFIED) ? snap.stage : curStage;
       var nextLabel = nextDel ? "휴지통" : stageLabel(nextStage);
       var hist = historyOf(it);
       hist.push({ at: now, actor: actorLabel(), from: curDel ? "trash" : curStage, to: nextDel ? "trash" : nextStage, note: "되돌리기(Undo)" });
-      var up = { stage: nextStage, locked: !!snap.locked, deleted: nextDel, updatedAt: now, history: hist, undo: undo };
+      var up = { stage: stageWriteValue(nextStage), locked: !!snap.locked, deleted: nextDel, updatedAt: now, history: hist, undo: undo };
       if (nextDel) { up.deletedAt = snap.deletedAt || now; } else { up.deletedAt = null; }
       if (Object.prototype.hasOwnProperty.call(snap, "review")) up.review = snap.review || null;
       var vs = versionListOf(it);
       if (vs.length && snap.v0) {
-        up["versions/0/stage"] = snap.v0.stage;
+        up["versions/0/stage"] = stageWriteValue(snap.v0.stage);
         up["versions/0/review"] = snap.v0.review || null;
       }
       await commitItem(id, up);
@@ -955,9 +1363,12 @@
   // 휴지통 이동(복구 가능 · 데이터 삭제 아님). opts.noClose=true 면 모달을 유지한다.
   async function trashRecord(id, opts) {
     opts = opts || {};
-    if (!isEditor() || !db || !id) return false;
+    if (!db || !id) return false;
+    if (!isEditor()) { denyAction("trash", "편집 권한이 없어요. 대표님·관리자(티파)만 휴지통으로 옮길 수 있어요."); return false; }
     var it = findItem(id);
     if (!it || isDeleted(it)) return false;
+    // QA 보완 2: locked:true 기록은 대표님만 편집(휴지통 이동) 가능.
+    if (isLocked(it) && !isCEO()) { denyAction("trash-locked", LOCKED_EDIT_MSG); return false; }
     var lockKey = "trash:" + id;
     if (actionLocks[lockKey]) return false;
     actionLocks[lockKey] = true;
@@ -980,9 +1391,12 @@
   }
 
   async function restoreRecord(id) {
-    if (!isEditor() || !db || !id) return;
+    if (!db || !id) return;
+    if (!isEditor()) { denyAction("restore", "편집 권한이 없어요. 대표님·관리자(티파)만 복구할 수 있어요."); return; }
     var it = findItem(id);
     if (!it || !isDeleted(it)) return;
+    // QA 보완 2: locked:true 기록은 대표님만 복구(편집) 가능.
+    if (isLocked(it) && !isCEO()) { denyAction("restore-locked", LOCKED_EDIT_MSG); return; }
     var lockKey = "restore:" + id;
     if (actionLocks[lockKey]) return;
     actionLocks[lockKey] = true;
@@ -1001,7 +1415,9 @@
   }
 
   async function toggleLock(id) {
-    if (!isEditor() || !db || !id) return;
+    if (!db || !id) return;
+    // QA 보완 2: 잠금 설정·해제는 대표님(CEO) 전용.
+    if (!isCEO()) { denyAction("toggle-lock", CEO_ONLY_LOCK_MSG); return; }
     var it = findItem(id);
     if (!it || isDeleted(it)) return;
     var lockKey = "lock:" + id;
@@ -1041,9 +1457,13 @@
   }
 
   async function handleAction(id, action, verKey, nextStage) {
-    if (!isEditor() || !db || !id) return;
+    if (!db || !id) return;
+    if (!isEditor()) { denyAction(action, "편집 권한이 없어요. 대표님·관리자(티파)만 작업할 수 있어요."); return; }
     var it = findItem(id);
     if (!it) return;
+    // QA 보완 1: 승인·수정 요청은 대표님(CEO) 전용 — 비-CEO는 쓰기 0건으로 즉시 차단.
+    if (action === "approve" && !isCEO()) { denyAction("approve", CEO_ONLY_APPROVE_MSG); return; }
+    if ((action === "request" || action === "revision-save" || action === "revision-cancel") && !isCEO()) { denyAction("revision", CEO_ONLY_REVISION_MSG); return; }
     var vk = verKey ? String(verKey) : "";
     var vIdx = vk ? versionIndexFor(it, vk) : -1;
     if (vk && vIdx < 0) return;
@@ -1054,6 +1474,7 @@
 
     if (action === "delete") {
       if (vk) return; // 이전 버전은 읽기 전용
+      if (isLocked(it) && !isCEO()) { denyAction("trash-locked", LOCKED_EDIT_MSG); return; }
       var vCount = versionListOf(it).length;
       var delMsg = vCount
         ? name + "프로젝트 카드를 휴지통으로 옮길까요?\n포함된 버전 " + vCount + "개가 함께 휴지통으로 가고, 작업 탭 > 휴지통에서 복구할 수 있어요."
@@ -1236,6 +1657,7 @@
   function detailHtml(r) {
     var isDel = isDeleted(r);
     var st = stageOf(r);
+    var lockBlocked = isLockedBlocked(r);
     var vs = versionListOf(r);
     var latestLabel = vs.length ? String(vs[0].label || vs[0].title || "버전 1") : String(r.version || "—");
     var badges = [];
@@ -1268,18 +1690,29 @@
         '<div><b>재개 조건</b>' + escHtml(String(r.resumeCondition || "미정")) + '</div>' +
       '</div>';
     }
+    if (st === UNCLASSIFIED && !isDel) {
+      html += '<div class="w2-card-hold w2-uc-note" data-testid="unclassified-detail-note">' +
+        '<div><b>⚠ 미분류/확인 필요</b> 상태값(stage)이 없거나 정의 외 값이에요. 아래 상태 이동으로 대표님이 분류해 주세요.</div>' +
+      '</div>';
+    }
 
     if (!isDel) {
       html += '<div class="w2-modal-sec">' +
         '<div class="w2-sec-title">상태 이동 <span class="w2-sec-hint">대표님이 직접 바꾸면 직원 자동 업데이트가 잠겨요</span></div>' +
         '<div class="w2-state-grid">' +
           STAGE_KEYS.map(function (s) {
-            return '<button type="button" class="w2-state-btn' + (st === s ? " current" : "") + '" data-w2-status="' + s + '"' + (st === s ? " disabled aria-disabled=\"true\"" : "") + '>' + escHtml(STAGE_LABEL[s]) + '</button>';
+            var curBtn = st === s;
+            var dis = curBtn || lockBlocked;
+            return '<button type="button" class="w2-state-btn' + (curBtn ? " current" : "") + (lockBlocked && !curBtn ? " is-locked-blocked" : "") + '" data-w2-status="' + s + '"' + (dis ? " disabled aria-disabled=\"true\"" : "") + (lockBlocked && !curBtn ? ' title="🔒 대표님이 잠근 카드는 대표님(CEO)만 이동할 수 있어요"' : "") + '>' + escHtml(STAGE_LABEL[s]) + '</button>';
           }).join("") +
         '</div>' +
         '<div class="w2-lock-note">' + (isLocked(r)
-          ? '🔒 직원 자동 업데이트 잠금 상태예요 (대표님 수동 변경). <button type="button" id="w2UnlockBtn" class="w2-link-btn" data-testid="unlock-btn">잠금 해제</button>'
-          : '직원 자동 업데이트 허용 중 — 대표님이 상태를 바꾸면 잠금이 켜져요.') + '</div>' +
+          ? '🔒 직원 자동 업데이트 잠금 상태예요 (대표님 수동 변경). ' + (isCEO()
+              ? '<button type="button" id="w2UnlockBtn" class="w2-link-btn" data-testid="unlock-btn">잠금 해제</button>'
+              : '대표님(CEO)만 잠금 해제·상태 이동을 할 수 있어요.')
+          : (isCEO()
+              ? '직원 자동 업데이트 허용 중 — 대표님이 상태를 바꾸면 잠금이 켜져요.'
+              : '직원 자동 업데이트 허용 중 — 잠금 설정·해제는 대표님(CEO) 전용이에요.')) + '</div>' +
       '</div>';
     } else {
       html += '<div class="w2-modal-sec"><div class="w2-sec-title">휴지통</div>' +
@@ -1288,10 +1721,10 @@
 
     var undoLen = undoOf(r).length;
     html += '<div class="w2-modal-actions">' +
-      '<button type="button" id="w2UndoBtn" class="w2-btn-outline" data-testid="undo-btn"' + (undoLen ? "" : " disabled") + '>↶ 되돌리기 (Undo)</button>' +
+      '<button type="button" id="w2UndoBtn" class="w2-btn-outline" data-testid="undo-btn"' + ((undoLen && !lockBlocked) ? "" : " disabled") + '>↶ 되돌리기 (Undo)</button>' +
       (isDel
-        ? '<button type="button" id="w2RestoreBtn" class="w2-btn-primary" data-testid="restore-btn">♻ 휴지통에서 복구</button>'
-        : '<button type="button" id="w2TrashBtn" class="w2-btn-danger" data-testid="trash-btn">🗑 휴지통으로</button>') +
+        ? '<button type="button" id="w2RestoreBtn" class="w2-btn-primary" data-testid="restore-btn"' + (lockBlocked ? ' disabled aria-disabled="true"' : '') + '>♻ 휴지통에서 복구</button>'
+        : '<button type="button" id="w2TrashBtn" class="w2-btn-danger" data-testid="trash-btn"' + (lockBlocked ? ' disabled aria-disabled="true"' : '') + '>🗑 휴지통으로</button>') +
     '</div>';
 
     html += '<div class="w2-modal-sec">' +
@@ -1332,6 +1765,197 @@
     var max = 0;
     itemsList().forEach(function (it) { if (typeof it.order === "number" && it.order > max) max = it.order; });
     return max + 1;
+  }
+
+  // ===================== v3: 진행중 4건 시드 (명시적 1회 버튼 · 비파괴 머지 · 멱등) =====================
+  function seedTargetOf(sd) {
+    var map = items || {};
+    if (map[sd.id] && typeof map[sd.id] === "object") return sd.id;
+    var al = sd.aliases || [];
+    for (var i = 0; i < al.length; i++) {
+      if (map[al[i]] && typeof map[al[i]] === "object") return al[i];
+    }
+    return sd.id;
+  }
+  // key -> "applied"(이미 시드됨) | "reuse"(기존 ID 재사용 머지 대상) | "new"(새로 생성) | "locked"(비-CEO가 잠긴 기존 카드라 건너뜀)
+  function progressSeedStatus() {
+    var res = {};
+    PROGRESS_SEED.forEach(function (sd) {
+      var tid = seedTargetOf(sd);
+      var it = findItem(tid);
+      if (!it) { res[sd.key] = "new"; return; }
+      if (it.progressSeed === sd.key) { res[sd.key] = "applied"; return; }
+      if (isLocked(it) && !isCEO()) { res[sd.key] = "locked"; return; }
+      res[sd.key] = "reuse";
+    });
+    return res;
+  }
+  async function runProgressSeed(opts) {
+    opts = opts || {};
+    if (!db) return { ok: false, error: "DB_NOT_READY" };
+    if (!isEditor()) { denyAction("progress-seed", "진행중 4건 시드는 대표님·관리자(티파)만 실행할 수 있어요."); return { ok: false, error: "forbidden" }; }
+    if (seedBusy) return { ok: false, error: "busy" };
+    seedBusy = true;
+    try {
+      var now = Date.now();
+      var stt = progressSeedStatus();
+      var up = {};
+      var ord = nextOrder();
+      var result = { created: [], merged: [], skippedLocked: [], alreadyApplied: [] };
+      PROGRESS_SEED.forEach(function (sd) {
+        var tid = seedTargetOf(sd);
+        var it = findItem(tid);
+        if (stt[sd.key] === "applied") { result.alreadyApplied.push(sd.label); return; }
+        if (stt[sd.key] === "locked") { result.skippedLocked.push(sd.label); return; }
+        if (!it) {
+          ord += 1;
+          up[tid] = {
+            title: sd.title, stage: "progress", icon: sd.icon, category: sd.category,
+            owner: sd.owner, statusDetail: sd.statusDetail, next: sd.next, desc: sd.desc,
+            progressLabel: sd.label, progressSeed: sd.key,
+            source: "작업 > 진행중 4건 시드",
+            order: ord, createdAt: now, updatedAt: now, locked: false, deleted: false,
+            history: [{ at: now, actor: actorLabel(), from: "", to: "progress", note: "진행중 4건 시드 · " + sd.label }],
+            undo: []
+          };
+          result.created.push(sd.label);
+        } else {
+          // 비파괴 머지: 제목·버전·링크·설명·기존 이력은 보존하고 진행 현황 필드만 갱신
+          var hist = historyOf(it);
+          hist.push({ at: now, actor: actorLabel(), from: stageOf(it), to: "progress", note: "진행중 4건 시드 머지 · 담당/상태/다음 행동 갱신" });
+          up[tid + "/stage"] = "progress";
+          up[tid + "/owner"] = sd.owner;
+          up[tid + "/statusDetail"] = sd.statusDetail;
+          up[tid + "/next"] = sd.next;
+          up[tid + "/progressLabel"] = sd.label;
+          up[tid + "/progressSeed"] = sd.key;
+          up[tid + "/updatedAt"] = now;
+          up[tid + "/history"] = hist;
+          if (!it.category) up[tid + "/category"] = sd.category;
+          if (Array.isArray(it.versions) && it.versions.length) up[tid + "/versions/0/stage"] = "progress";
+          result.merged.push(sd.label);
+        }
+      });
+      if (Object.keys(up).length) await db.ref(DATA_PATH + "/items").update(up);
+      lastSeedResult = result;
+      render();
+      if (!opts.silent) {
+        if (result.created.length || result.merged.length) {
+          showArtToast("진행중 4건 시드 완료 · 신규 " + result.created.length + " · 재사용 " + result.merged.length + (result.skippedLocked.length ? " · 잠김 건너뜀 " + result.skippedLocked.length : ""));
+        } else if (result.skippedLocked.length) {
+          showArtToast("잠긴 카드 " + result.skippedLocked.length + "건은 대표님(CEO)만 갱신할 수 있어요");
+        } else {
+          showArtToast("이미 진행중 4건 시드가 적용돼 있어요");
+        }
+      }
+      return { ok: true, result: result };
+    } catch (err) {
+      console.error("progress seed error:", err);
+      return { ok: false, error: String((err && err.message) || err) };
+    } finally { seedBusy = false; }
+  }
+
+  // ===================== v3: 개편 이전 아이디어(옛 보드 board/cards) 복원 =====================
+  // 원본 카드 ID·제목·내용·날짜·상태를 그대로 보존한다. stage 는 항상 "idea" — 원래 상태는 legacyStatus 에 원문 보존(임의로 confirm 처리 안 함).
+  function legacyCardToIdea(cid, card, now, ord) {
+    var summary = (card && card.summary && typeof card.summary === "object") ? card.summary : {};
+    var memoParts = [];
+    function addP(label, v) { if (v != null && String(v).trim()) memoParts.push(label + ": " + String(v).trim()); }
+    addP("설명", summary.what || card.desc);
+    addP("첫 확인", summary.firstCheck);
+    addP("다음", card.next);
+    addP("대표님 할 일", card.ceo_todo);
+    addP("담당", card.owner);
+    addP("가격", card.price);
+    addP("기간", card.duration);
+    addP("난이도", card.difficulty);
+    var legacyStatus = (card && card.status != null && String(card.status).trim()) ? String(card.status).trim() : null;
+    var probe = { title: card.title, desc: summary.what || "", statusDetail: card.next || "" };
+    var kk = kindKeyOf(probe);
+    var catKo = KIND_BY_KEY[kk] || "기타";
+    return {
+      title: String(card.title || "(제목 없음)"),
+      stage: "idea",
+      category: catKo,
+      icon: "💡",
+      memo: memoParts.join("\n"),
+      source: "이전 보드 복원 · board/cards/" + cid,
+      statusDetail: "복원된 이전 보드 안건 · 원래 상태: " + (legacyStatus || "미기록"),
+      legacyStatus: legacyStatus,
+      legacyStatusUnknown: legacyStatus === null,
+      restoredFrom: "board/cards/" + cid,
+      restoredAt: now,
+      legacyId: cid,
+      legacyOwner: card.owner || null,
+      legacyNext: card.next || null,
+      legacyCeoToDo: card.ceo_todo || null,
+      createdAt: Number(card.createdAt) || now,
+      legacyUpdatedAt: Number(card.updatedAt) || null,
+      updatedAt: now,
+      order: ord,
+      locked: false,
+      deleted: false,
+      history: [{ at: now, actor: actorLabel(), from: "", to: "idea", note: "개편 이전 보드 카드 복원 · 원래 상태: " + (legacyStatus || "미기록") + " (confirm 으로 임의 변환 안 함)" }],
+      undo: []
+    };
+  }
+  async function restoreLegacyIdeas(opts) {
+    opts = opts || {};
+    if (!db) return { ok: false, error: "DB_NOT_READY" };
+    if (!isEditor()) { denyAction("restore-ideas", "과거 아이디어 복원은 대표님·관리자(티파)만 할 수 있어요."); return { ok: false, error: "forbidden" }; }
+    if (restoreBusy) return { ok: false, error: "busy" };
+    restoreBusy = true;
+    try {
+      var snap = await db.ref("board/cards").once("value");
+      var cards = snap.val() || {};
+      var cids = Object.keys(cards).filter(function (cid) {
+        return cards[cid] && typeof cards[cid] === "object" && !Array.isArray(cards[cid]);
+      });
+      var now = Date.now();
+      var up = {};
+      var ord = nextOrder();
+      var restored = [], skipped = [];
+      var map = items || {};
+      cids.forEach(function (cid) {
+        if (map[cid] && typeof map[cid] === "object") { skipped.push(cid); return; } // 원본 ID가 이미 있으면 중복 복원하지 않음
+        ord += 1;
+        up[cid] = legacyCardToIdea(cid, cards[cid], now, ord);
+        restored.push(cid);
+      });
+      if (Object.keys(up).length) await db.ref(DATA_PATH + "/items").update(up);
+      lastRestoreResult = { total: cids.length, restored: restored, skipped: skipped };
+      render();
+      if (!opts.silent) {
+        if (restored.length) showArtToast("과거 아이디어 " + restored.length + "건 복원 · 건너뜀 " + skipped.length + "건(이미 있음)");
+        else showArtToast(cids.length ? ("복원할 새 아이디어 없음 · 이미 " + skipped.length + "건 있음") : "복원할 이전 보드 카드가 없어요");
+      }
+      return { ok: true, result: lastRestoreResult };
+    } catch (err) {
+      console.error("legacy idea restore error:", err);
+      return { ok: false, error: String((err && err.message) || err) };
+    } finally { restoreBusy = false; }
+  }
+
+  // ===================== v3: 접힘 카드 펼침/접기 (선택 탭·검색어·필터·스크롤 유지) =====================
+  function setCardExpanded(card, expanded) {
+    if (!card) return;
+    var id = card.getAttribute("data-art-id");
+    var body = card.querySelector(".art-collapse-body");
+    var head = card.querySelector("[data-art-toggle]");
+    if (body) body.hidden = !expanded;
+    card.classList.toggle("is-expanded", expanded);
+    card.setAttribute("data-collapsed", expanded ? "false" : "true");
+    if (head) head.setAttribute("aria-expanded", expanded ? "true" : "false");
+    var caret = card.querySelector(".art-collapse-caret");
+    if (caret) caret.textContent = expanded ? "▾" : "▸";
+    if (id) {
+      if (expanded) expandedCards[id] = true;
+      else delete expandedCards[id];
+    }
+  }
+  function toggleCardExpanded(card) {
+    if (!card) return;
+    setCardExpanded(card, !card.classList.contains("is-expanded"));
   }
 
   async function addIdea(payload) {
@@ -1499,6 +2123,9 @@
       history: [{ at: now, actor: actorLabel(), from: "", to: stage, note: "산출물 추가" }],
       undo: []
     };
+    // v3: 종류 수동 지정(선택) — 비우면 자동 판별(kindKeyOf)
+    var manualCat = addVal("artifactAddCategory");
+    if (manualCat && ["게임", "책", "광고", "기타"].indexOf(manualCat) !== -1) item.category = manualCat;
     var saveBtn = $("artifactAddSaveBtn");
     if (saveBtn) saveBtn.disabled = true;
     showAddError("");
@@ -1598,7 +2225,70 @@
       workFilter = chip.getAttribute("data-filter") || "progress";
       rerenderWork();
     });
+    // QA 보완 3: 미분류/확인 필요 배지 → 그룹 보기 토글
+    if ($("unclassifiedJumpBtn")) $("unclassifiedJumpBtn").addEventListener("click", function () {
+      workFilter = (workFilter === UNCLASSIFIED) ? "progress" : UNCLASSIFIED;
+      rerenderWork();
+    });
     if ($("addIdeaBtn")) $("addIdeaBtn").addEventListener("click", openIdeaModal);
+
+    // ---- v3: 진행중 4건 시드 버튼 (명시적 1회 · 편집자) ----
+    if ($("seedProgressBtn")) $("seedProgressBtn").addEventListener("click", async function () {
+      if (!isEditor() || seedBusy) return;
+      var stt = progressSeedStatus();
+      var nNew = 0, nReuse = 0, nLocked = 0;
+      PROGRESS_SEED.forEach(function (sd) {
+        if (stt[sd.key] === "new") nNew++;
+        else if (stt[sd.key] === "reuse") nReuse++;
+        else if (stt[sd.key] === "locked") nLocked++;
+      });
+      if (!nNew && !nReuse && !nLocked) { showArtToast("이미 진행중 4건 시드가 적용돼 있어요"); return; }
+      var msg = "작업 > 진행중 4건을 시드할까요?\n\n" +
+        PROGRESS_SEED.map(function (sd) {
+          var s = stt[sd.key];
+          return "· " + sd.label + (s === "new" ? " (신규)" : s === "reuse" ? " (기존 ID 재사용)" : s === "locked" ? " (잠김 · CEO만)" : " (이미 적용)");
+        }).join("\n") +
+        "\n\n신규 " + nNew + "건 · 기존 ID 재사용 " + nReuse + "건" + (nLocked ? " · 잠김 건너뜀 " + nLocked + "건" : "") +
+        "\n기존 카드는 제목·버전·링크를 그대로 두고 담당/상태/다음 행동만 갱신해요. 1회성입니다.";
+      if (!window.confirm(msg)) return;
+      await runProgressSeed();
+    });
+    // ---- v3: 과거 아이디어(옐 보드) 복원 버튼 ----
+    if ($("restoreIdeasBtn")) $("restoreIdeasBtn").addEventListener("click", async function () {
+      if (!isEditor() || restoreBusy) return;
+      if (!window.confirm("개편 이전 보드(board/cards)의 안건을 아이디어로 복원할까요?\n원본 ID·제목·내용·날짜·상태를 그대로 보존하고, 이미 있는 ID는 건너뜁니다. (임의로 컨펌 처리하지 않음)")) return;
+      await restoreLegacyIdeas();
+    });
+
+    // ---- v3: 산출물 종류 탭 ----
+    var kindTabs = $("outputKindTabs");
+    if (kindTabs) kindTabs.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-kind]");
+      if (!b) return;
+      doneKind = b.getAttribute("data-kind") || "all";
+      rerenderWork();
+    });
+
+    // ---- v3: 산출물 검색 토글 · 입력 · 지우기 ----
+    if ($("outputSearchToggle")) $("outputSearchToggle").addEventListener("click", function () {
+      outSearchOpen = !outSearchOpen;
+      if (!outSearchOpen) outSearchQuery = "";
+      render();
+      if (outSearchOpen) {
+        var inp0 = $("outputSearchInput");
+        if (inp0) setTimeout(function () { try { inp0.focus(); } catch (e) {} }, 20);
+      }
+    });
+    if ($("outputSearchInput")) $("outputSearchInput").addEventListener("input", function (e) {
+      outSearchQuery = String((e && e.target && e.target.value) || "");
+      render();
+    });
+    if ($("outputSearchClear")) $("outputSearchClear").addEventListener("click", function () {
+      outSearchQuery = "";
+      var inp1 = $("outputSearchInput");
+      if (inp1) { inp1.value = ""; try { inp1.focus(); } catch (e) {} }
+      render();
+    });
 
     // ---- 작업 카드 클릭: 상세/상태 이동 모달 · 기존 카드 액션 버튼 ----
     var grid = $("artifactsGrid");
@@ -1608,6 +2298,14 @@
         if (pv) {
           e.preventDefault();
           openPreviewFromButton(pv);
+          return;
+        }
+        // v3: 접힘 카드 머리(요약) 클릭 → 펼침/접기 (대표 링크·버튼은 기본 동작)
+        var tg = e.target.closest ? e.target.closest("[data-art-toggle]") : null;
+        if (tg) {
+          if (e.target.closest("a, button, input, textarea, select")) return;
+          e.preventDefault();
+          toggleCardExpanded(tg.closest(".art-card"));
           return;
         }
         var btn = e.target.closest("[data-art-action]");
@@ -1625,6 +2323,14 @@
         if (e.target.closest("a, summary, details, input, textarea, select, label, img, video")) return;
         var card = e.target.closest(".art-card");
         if (card) openModal(card.getAttribute("data-art-id"));
+      });
+      // v3: 키보드 Enter/Space 로도 접힘 카드 펼침/접기
+      grid.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
+        var tg = e.target.closest ? e.target.closest("[data-art-toggle]") : null;
+        if (!tg) return;
+        e.preventDefault();
+        toggleCardExpanded(tg.closest(".art-card"));
       });
     }
 
@@ -1680,6 +2386,32 @@
     // 채팅 탭 "아이디어로 보내기" 등에서 호출 — 작업 > 아이디어에 원본 1건 등록
     addIdea: addIdea,
     canEdit: function () { return isEditor() && !!db && !!user; },
-    getWorkFilter: function () { return workFilter; }
+    // QA 보완 1: 승인·수정 요청은 CEO 계정 + 로그인 상태에서만.
+    canApprove: function () { return isCEO() && !!db && !!user; },
+    isCEO: isCEO,
+    getRole: function () { return role; },
+    getWorkFilter: function () { return workFilter; },
+    getLastDenial: function () { return lastDenial; },
+    // QA 보완 1·2: 직접 호출 가드 검증용 핸들러 노출. (클라이언트 가드는 서버 규칙 대체가 아님 — 서버 규칙 미확인)
+    handleAction: handleAction,
+    changeStage: changeStage,
+    undoRecord: undoRecord,
+    trashRecord: trashRecord,
+    restoreRecord: restoreRecord,
+    toggleLock: toggleLock,
+    // v3: 진행중 4건 시드 · 옘 아이디어 복원 · 산출물 종류/보관 판정 (검증·직접 호출용)
+    runProgressSeed: runProgressSeed,
+    progressSeedStatus: progressSeedStatus,
+    restoreLegacyIdeas: restoreLegacyIdeas,
+    kindKeyOf: kindKeyOf,
+    kindLabelOf: kindLabelOf,
+    doneDateOf: doneDateOf,
+    isArchivedDone: isArchivedDone,
+    isTrashCandidate: isTrashCandidate,
+    getDoneKind: function () { return doneKind; },
+    getOutSearchQuery: function () { return outSearchQuery; },
+    getExpandedCards: function () { return Object.keys(expandedCards); },
+    getLastSeedResult: function () { return lastSeedResult; },
+    getLastRestoreResult: function () { return lastRestoreResult; }
   };
 })();
