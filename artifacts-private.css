@@ -4,9 +4,12 @@
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
+  padding: 0 0 calc(24px + env(safe-area-inset-bottom));
   width: 100%;
+  box-sizing: border-box;
 }
+#artifactsView .board-wrap { padding: 0 14px; box-sizing: border-box; }
+#artifactsContent > .board-head { margin-top: 12px; }
 body.view-artifacts #artifactsView { display: block; }
 body.view-artifacts .members,
 body.view-artifacts #chatList,
@@ -267,3 +270,118 @@ details.art-ver .art-ver-actions { margin-top: 2px; padding-top: 8px; }
 }
 .art-lightbox-close:active { background: rgba(51, 65, 85, 0.92); }
 body.art-lightbox-open #artifactsView { overflow: hidden; }
+
+/* =========================================================
+   공방 3탭 v2 — 작업 탭 (sticky 컨펌 대기 · 4필터 · 상세 모달 · 아이디어)
+   ========================================================= */
+#artifactsView .art-card.is-deleted { opacity: 0.86; border-style: dashed; }
+.art-card.stage-idea { border-top-color: #6366f1; }
+.art-stage.stage-idea { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; }
+.art-stage.stage-trash { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+.w2-mini-badge { font-size: 11.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); background: #f8fafc; color: #475569; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.w2-mini-badge.confirm { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.w2-mini-badge.lock { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; }
+.w2-mini-badge.cat { background: #f8fafc; }
+.w2-mini-badge.trash { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+.w2-work-sticky { position: sticky; top: 0; z-index: 7; background: var(--bg); padding: 10px 0 8px; }
+.w2-work-toprow { display: flex; gap: 8px; align-items: stretch; }
+.w2-confirm-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; text-align: left; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 12px; padding: 9px 11px; cursor: pointer; color: #78350f; font-family: inherit; font-size: 14px; font-weight: 800; letter-spacing: -0.2px; box-shadow: 0 1px 2px rgba(245,158,11,.12); white-space: nowrap; overflow: hidden; }
+.w2-confirm-btn .w2-cnum { font-size: 16px; font-weight: 900; color: #b45309; }
+.w2-confirm-btn .w2-confirm-sub { margin-left: auto; font-size: 11px; font-weight: 600; color: #b45309; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.w2-confirm-btn.active { background: #f59e0b; color: #fff; }
+.w2-confirm-btn.active .w2-cnum, .w2-confirm-btn.active .w2-confirm-sub { color: #fff; }
+.w2-confirm-btn .w2-confirm-ic { font-size: 14px; }
+.w2-trash-btn { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: #4e5968; font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 0 10px; border-radius: 12px; cursor: pointer; white-space: nowrap; }
+.w2-trash-btn.active { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+.w2-filters { display: flex; gap: 5px; margin-top: 8px; }
+.w2-filter-chip { flex: 1 1 0; min-width: 0; height: 32px; border: 1px solid var(--border); background: var(--surface); border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; color: #4e5968; cursor: pointer; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0 3px; }
+.w2-filter-chip .w2-fcount { font-size: 10.5px; color: var(--sub); font-weight: 700; }
+.w2-filter-chip.active { background: #e8f0fe; border-color: #93c5fd; color: #1d4ed8; }
+.w2-filter-chip.active .w2-fcount { color: #1d4ed8; }
+.w2-work-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; min-height: 28px; }
+.w2-work-viewlabel { font-size: 12.5px; font-weight: 700; color: #374151; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w2-work-viewlabel .w2-sub { font-weight: 500; color: var(--sub); font-size: 11px; margin-left: 4px; }
+.w2-btn-sm { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 700; padding: 6px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.w2-btn-sm:active { background: #f1f3f5; }
+.w2-card-open-btn { display: block; width: 100%; margin-top: 2px; border: 1px dashed #d7dce1; background: #fafbfc; color: #64748b; font-family: inherit; font-size: 12px; font-weight: 700; padding: 7px 8px; border-radius: 9px; cursor: pointer; text-align: right; }
+.w2-card-open-btn:active { background: #f1f5f9; }
+.w2-empty { text-align: center; padding: 30px 12px; color: var(--sub); font-size: 13px; line-height: 1.6; }
+.w2-empty b { display: block; color: #374151; font-size: 14px; margin-bottom: 4px; }
+.w2-work-foot { margin-top: 12px; background: var(--surface); border: 1px dashed #d7dce1; border-radius: 12px; padding: 10px 12px; font-size: 11.5px; color: var(--sub); line-height: 1.65; }
+.w2-work-foot .w2-wf-title { font-size: 11px; font-weight: 800; color: #64748b; letter-spacing: .2px; margin-bottom: 3px; }
+.w2-work-foot .w2-wf-item { overflow-wrap: anywhere; }
+.w2-folder-btn { margin-top: 8px; margin-left: 0; font-size: 13px; padding: 7px 10px; }
+
+/* idea card */
+.w2-idea-memo { white-space: pre-wrap; }
+.w2-idea-next { margin: 0; font-size: 12.5px; line-height: 1.45; color: #475569; overflow-wrap: anywhere; }
+.w2-idea-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: #94a3b8; }
+.w2-idea-src { overflow-wrap: anywhere; }
+
+/* 상세 모달 */
+.w2-modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+.w2-modal-backdrop[hidden] { display: none !important; }
+.w2-modal { background: #fff; width: 100%; max-width: 520px; max-height: 88dvh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; box-shadow: 0 -8px 30px rgba(0,0,0,.18); overflow: hidden; }
+@media (min-width: 700px) { .w2-modal-backdrop { align-items: center; padding: 24px; } .w2-modal { border-radius: 18px; max-height: 86vh; } }
+.w2-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.w2-modal-title-wrap { min-width: 0; }
+.w2-modal-title-wrap h2 { font-size: 16px; font-weight: 800; line-height: 1.35; letter-spacing: -0.2px; overflow-wrap: anywhere; margin: 0; }
+.w2-modal-sub { font-size: 11.5px; color: var(--sub); padding: 2px 0 0; }
+.w2-modal-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.w2-icon-btn { flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border); background: #fff; color: #4e5968; font-size: 14px; cursor: pointer; }
+.w2-modal-body { padding: 12px 16px 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.w2-info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+.w2-info-grid > div { min-width: 0; }
+.w2-info-grid .w2-k { display: block; font-size: 10.5px; color: var(--sub); margin-bottom: 1px; }
+.w2-info-grid .w2-v { font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere; }
+.w2-detail-block { margin-top: 10px; background: #f8fafc; border: 1px solid #eef1f4; border-radius: 10px; padding: 8px 10px; }
+.w2-detail-k { font-size: 10.5px; font-weight: 800; color: #64748b; margin-bottom: 2px; }
+.w2-detail-v { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.w2-card-hold { margin-top: 8px; padding: 7px 8px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 9px; font-size: 12px; line-height: 1.5; color: #475569; overflow-wrap: anywhere; }
+.w2-card-hold div + div { margin-top: 2px; }
+.w2-card-hold b { color: #334155; margin-right: 4px; }
+.w2-modal-sec { margin-top: 14px; }
+.w2-sec-title { font-size: 12.5px; font-weight: 800; color: #374151; margin-bottom: 7px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; }
+.w2-sec-hint { font-size: 10.5px; font-weight: 500; color: var(--sub); }
+.w2-state-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.w2-state-btn { border: 1px solid var(--border); background: #fff; border-radius: 8px; font-family: inherit; font-size: 11px; font-weight: 700; padding: 9px 1px; cursor: pointer; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w2-state-btn.current { background: #f1f5f9; color: #94a3b8; cursor: default; border-style: dashed; }
+.w2-state-btn[data-w2-status="done"]:not(.current) { border-color: #86efac; color: #166534; background: #f0fdf4; }
+.w2-state-btn[data-w2-status="confirm"]:not(.current) { border-color: #fcd34d; color: #92400e; background: #fffbeb; }
+.w2-state-btn[data-w2-status="hold"]:not(.current) { border-color: #cbd5e1; color: #475569; }
+.w2-state-btn[data-w2-status="idea"]:not(.current) { border-color: #a5b4fc; color: #3730a3; background: #eef2ff; }
+.w2-lock-note { margin-top: 7px; font-size: 11.5px; color: #475569; line-height: 1.5; overflow-wrap: anywhere; }
+.w2-link-btn { border: none; background: none; color: #2563eb; font-weight: 700; font-size: 11.5px; text-decoration: underline; cursor: pointer; padding: 0; font-family: inherit; }
+.w2-modal-actions { display: flex; gap: 7px; margin-top: 14px; flex-wrap: wrap; }
+.w2-btn-outline { flex: 1; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-family: inherit; font-size: 13px; font-weight: 700; padding: 10px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.w2-btn-outline:disabled { opacity: .45; cursor: not-allowed; }
+.w2-btn-danger { flex: 1; border: 1px solid #fca5a5; background: #fef2f2; color: #b91c1c; font-family: inherit; font-size: 13px; font-weight: 700; padding: 10px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.w2-btn-primary { flex: 1; border: none; background: var(--ceo); color: #fff; font-family: inherit; font-size: 13px; font-weight: 700; padding: 10px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.w2-btn-primary:disabled { opacity: .5; }
+.w2-history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.w2-history-list li { border: 1px solid #eef1f4; background: #fafbfc; border-radius: 9px; padding: 7px 9px; }
+.w2-history-list li.w2-history-empty { color: var(--sub); font-size: 11.5px; text-align: center; }
+.w2-h-top { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--sub); }
+.w2-h-top b { color: #374151; font-weight: 700; }
+.w2-h-flow { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; }
+.w2-h-from { background: #f1f5f9; border-radius: 5px; padding: 1px 5px; color: #475569; font-weight: 700; }
+.w2-h-to { background: #e0f2fe; border-radius: 5px; padding: 1px 5px; color: #0369a1; font-weight: 700; }
+.w2-h-arrow { color: #94a3b8; font-weight: 700; }
+.w2-h-same { background: #f1f5f9; border-radius: 5px; padding: 1px 5px; color: #475569; font-weight: 700; }
+.w2-h-note { color: var(--sub); font-size: 11px; }
+
+/* 아이디어 등록 폼 */
+.w2-idea-form { padding: 12px 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.w2-idea-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #374151; }
+.w2-idea-form input, .w2-idea-form select, .w2-idea-form textarea { width: 100%; box-sizing: border-box; border: 1px solid #d5dae0; border-radius: 9px; padding: 9px 10px; font-size: 16px; color: var(--text); background: #fff; outline: none; font-family: inherit; }
+.w2-idea-form textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
+.w2-idea-form input:focus, .w2-idea-form select:focus, .w2-idea-form textarea:focus { border-color: #94a3b8; }
+.w2-notice-box { font-size: 12px; line-height: 1.5; color: #92400e; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 9px; padding: 8px 10px; }
+.w2-form-err { font-size: 12px; color: #b91c1c; font-weight: 700; }
+
+@media (max-width: 350px) {
+  .w2-confirm-btn .w2-confirm-sub { display: none; }
+  .w2-state-btn { font-size: 10px; }
+}

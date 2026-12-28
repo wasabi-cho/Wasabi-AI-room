@@ -1155,9 +1155,26 @@
     body.view-board #confirmStrip, body.view-board #filterBar, body.view-board #pinnedNotice,
     body.view-artifacts #confirmStrip, body.view-artifacts #filterBar, body.view-artifacts #pinnedNotice { display: none !important; }
 
+    /* ===== 공방 3탭 v2 — 상단 탭 배지 · 채팅 입력창 '아이디어로 보내기' ===== */
+    .room-tab#tabWork { display: inline-flex; align-items: center; gap: 4px; }
+    .tab-badge { min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: #f59e0b; color: #fff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; line-height: 1; font-variant-numeric: tabular-nums; }
+    .tab-badge.zero { background: #cbd5e1; color: #475569; }
+    .room-tab.active .tab-badge { box-shadow: 0 0 0 2px rgba(255,255,255,.28); }
+    .room-tab.active .tab-badge.zero { background: #64748b; color: #e2e8f0; }
+    .w2-idea-row { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
+    .w2-btn-idea { flex-shrink: 0; border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; font-family: inherit; font-weight: 700; font-size: 12.5px; padding: 6px 10px; border-radius: 9px; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+    .w2-btn-idea:active { background: #fef3c7; }
+    .w2-btn-idea:disabled { opacity: .5; }
+    .w2-idea-hint { font-size: 11px; color: var(--sub); line-height: 1.25; flex: 1; min-width: 0; white-space: normal; word-break: keep-all; }
+    @media (max-width: 360px) {
+      .room-tab .tab-emoji { display: none; }
+      .w2-idea-hint { font-size: 10.5px; }
+    }
+
   </style>
   <link rel="stylesheet" href="board-private.css?v=10" />
-  <link rel="stylesheet" href="artifacts-private.css?v=8" />
+  <link rel="stylesheet" href="artifacts-private.css?v=9" />
+  <link rel="stylesheet" href="revenue-private.css?v=1" />
 </head>
 <body>
   <header>
@@ -1168,9 +1185,10 @@
     <div class="header-tools">
       <button type="button" class="search-toggle" id="searchToggle" aria-label="대화 내용 검색" aria-expanded="false" onclick="toggleSearch()">🔍</button>
       <nav class="header-tabs" role="tablist" aria-label="화면 전환">
-        <button type="button" class="room-tab active" id="tabChat" role="tab" aria-selected="true" onclick="switchView('chat')">💬 채팅</button>
-        <button type="button" class="room-tab" id="tabBoard" role="tab" aria-selected="false" onclick="switchView('board')">🗂️ 보드</button>
-        <button type="button" class="room-tab" id="tabArtifacts" role="tab" aria-selected="false" onclick="switchView('artifacts')">📦 컨펌/산출물</button>
+        <button type="button" class="room-tab active" id="tabChat" role="tab" aria-selected="true" onclick="switchView('chat')"><span class="tab-emoji">💬 </span>채팅</button>
+        <button type="button" class="room-tab" id="tabBoard" role="tab" aria-selected="false" hidden onclick="switchView('board')"><span class="tab-emoji">🗂️ </span>보드</button>
+        <button type="button" class="room-tab" id="tabWork" role="tab" aria-selected="false" onclick="switchView('work')"><span class="tab-emoji">🗂️ </span>작업<span class="tab-badge zero" id="tabWorkBadge" data-testid="work-tab-badge" aria-label="컨펌 대기 건수" hidden>0</span></button>
+        <button type="button" class="room-tab" id="tabRevenue" role="tab" aria-selected="false" onclick="switchView('revenue')"><span class="tab-emoji">💰 </span>수익</button>
       </nav>
     </div>
   </header>
@@ -1315,8 +1333,8 @@
       <div id="artifactsGate" class="board-gate">
         <div class="gate-card">
           <div class="gate-lock" aria-hidden="true">🔒</div>
-          <h2 class="gate-title">대표님 전용 산출물</h2>
-          <p class="gate-sub">3인 팀이 만든 결과물과 링크는 로그인한 허용 계정에만 보여요.</p>
+          <h2 class="gate-title">대표님 전용 작업</h2>
+          <p class="gate-sub">작업·아이디어·산출물은 로그인한 허용 계정에만 보여요.</p>
           <button type="button" id="artifactsGoogleBtn" class="google-btn">
             <svg class="g-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
               <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
@@ -1342,7 +1360,7 @@
         <div class="gate-card">
           <div class="gate-lock" aria-hidden="true">🚫</div>
           <h2 class="gate-title">열람 권한이 없는 계정입니다</h2>
-          <p class="gate-sub">산출물은 대표님과 티파만 볼 수 있어요. 허용된 계정으로 다시 로그인해 주세요.</p>
+          <p class="gate-sub">작업·산출물은 대표님과 티파만 볼 수 있어요. 허용된 계정으로 다시 로그인해 주세요.</p>
           <p class="board-user" id="artifactsDeniedEmail"></p>
           <button type="button" class="outline-btn" id="artifactsDeniedLogoutBtn">로그아웃</button>
         </div>
@@ -1350,7 +1368,7 @@
 
       <div id="artifactsContent" hidden>
         <div class="board-head">
-          <h2>📦 공방 컨펌/산출물</h2>
+          <h2>🗂️ 작업</h2>
           <div class="board-head-right">
             <button type="button" class="card-add-btn" id="artifactAddBtn" hidden>+ 산출물 추가</button>
             <span class="board-role-tag" id="artifactsRoleTag"></span>
@@ -1358,14 +1376,218 @@
             <button type="button" class="btn-sm" id="artifactsLogoutBtn">로그아웃</button>
           </div>
         </div>
-        <div class="art-topbar">
-          <div class="art-filter" id="artifactFilter" role="tablist" aria-label="산출물 상태 필터"></div>
-          <a class="art-folder-btn" id="artFolderBtn" href="https://github.com/wasabi-cho/last-parcel-work" target="_blank" rel="noopener noreferrer" hidden>🐙 GitHub 작업 저장소 열기</a>
+        <div class="w2-work-sticky" id="workSticky">
+          <div class="w2-work-toprow">
+            <button type="button" id="confirmJumpBtn" class="w2-confirm-btn" data-testid="confirm-jump" aria-pressed="false">
+              <span class="w2-confirm-ic" aria-hidden="true">◎</span>
+              <span>컨펌 대기 <b class="w2-cnum" id="confirmCount" data-testid="confirm-count">0</b>건</span>
+              <span class="w2-confirm-sub">대표님 결정만 남았어요</span>
+            </button>
+            <button type="button" id="trashToggleBtn" class="w2-trash-btn" data-testid="trash-toggle" aria-pressed="false">🗑 휴지통 <span id="trashCount" data-testid="trash-count">0</span></button>
+          </div>
+          <div class="w2-filters" id="workFilters" role="group" aria-label="작업 필터">
+            <button type="button" class="w2-filter-chip" data-filter="progress" aria-pressed="true">진행중 <span class="w2-fcount" data-count="progress">0</span></button>
+            <button type="button" class="w2-filter-chip" data-filter="done" aria-pressed="false">산출물 <span class="w2-fcount" data-count="done">0</span></button>
+            <button type="button" class="w2-filter-chip" data-filter="idea" aria-pressed="false">아이디어 <span class="w2-fcount" data-count="idea">0</span></button>
+            <button type="button" class="w2-filter-chip" data-filter="hold" aria-pressed="false">보류 <span class="w2-fcount" data-count="hold">0</span></button>
+          </div>
+          <div class="w2-work-toolbar">
+            <div class="w2-work-viewlabel" id="workViewLabel"></div>
+            <button type="button" id="addIdeaBtn" class="w2-btn-sm" data-testid="add-idea-btn">+ 아이디어</button>
+          </div>
         </div>
         <div class="art-grid" id="artifactsGrid">
-          <div class="board-empty">산출물을 불러오는 중…</div>
+          <div class="board-empty">작업을 불러오는 중…</div>
         </div>
         <p class="board-hint" id="artifactsHint"></p>
+        <div class="w2-work-foot" aria-label="작업 탭 규칙">
+          <div class="w2-wf-title">작업 탭 규칙</div>
+          <div class="w2-wf-item">▫ 원본 1개 레코드가 상태에 따라 이동만 해요 — 복제 없음</div>
+          <div class="w2-wf-item">▫ 카드를 누르면 상태 이동 · 되돌리기(Undo) · 휴지통(복구 가능) · 변경 이력</div>
+          <div class="w2-wf-item">▫ 대표님이 직접 바꾸면 🔒 직원 자동 업데이트 잠금</div>
+          <a class="art-folder-btn w2-folder-btn" id="artFolderBtn" href="https://github.com/wasabi-cho/last-parcel-work" target="_blank" rel="noopener noreferrer" hidden>🐙 GitHub 작업 저장소 열기</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="revenueView" aria-label="수익">
+    <div class="board-wrap">
+      <div id="revenueGate" class="board-gate" data-testid="revenue-lock-gate">
+        <div class="gate-card">
+          <div class="gate-lock" aria-hidden="true">🔒</div>
+          <h2 class="gate-title">대표님 전용 수익</h2>
+          <p class="gate-sub">수익 탭은 대표님 계정으로 로그인했을 때만 보여요. 비인증·뷰어 계정에는 금액이 표시되지 않아요.</p>
+          <button type="button" id="revenueGoogleBtn" class="google-btn">
+            <svg class="g-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+              <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+              <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+              <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+            </svg>
+            <span>Google로 로그인 (대표님)</span>
+          </button>
+          <p id="revenueLoginNotice" class="notice" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <div id="revenueDenied" class="board-gate" hidden>
+        <div class="gate-card">
+          <div class="gate-lock" aria-hidden="true">🔒</div>
+          <h2 class="gate-title">대표님 전용 수익</h2>
+          <p class="gate-sub">이 계정에서는 수익 금액을 볼 수 없어요. 대표님 계정으로 로그인해 주세요.</p>
+          <p class="board-user" id="revenueDeniedEmail"></p>
+          <button type="button" class="outline-btn" id="revenueDeniedLogoutBtn">로그아웃</button>
+        </div>
+      </div>
+
+      <div id="revenueContent" hidden>
+        <div class="board-head">
+          <h2>💰 수익</h2>
+          <div class="board-head-right">
+            <span class="board-role-tag" id="revenueRoleTag">대표님</span>
+            <span class="board-user" id="revenueUserEmail"></span>
+            <button type="button" class="btn-sm" id="revenueLogoutBtn">로그아웃</button>
+          </div>
+        </div>
+        <div class="rev-in">
+          <div class="lock-banner" data-testid="revenue-lock-banner">
+            <div class="lock-ic" aria-hidden="true">🔒</div>
+            <div>
+              <b>대표님 전용 — 로그인한 대표님 계정에만 표시 · 공용 DB 민감정보 저장 금지</b>
+              <p>실제 금액·계좌번호·세금 문서·API 키는 저장하지 않아요. 플랫폼 정산 연결 전 항목은 0원 대신 미연결/미확인으로 표시해요.</p>
+            </div>
+          </div>
+
+          <div class="rev-summary" aria-label="수익 요약">
+            <div class="sum-card">
+              <div class="sum-lbl">이번 달 확정 수익</div>
+              <div class="sum-val" data-testid="sum-confirmed">미연결/미확인</div>
+              <div class="sum-sub">정산 연동 전 · 금액 미확인</div>
+            </div>
+            <div class="sum-card">
+              <div class="sum-lbl">실입금</div>
+              <div class="sum-val" data-testid="sum-deposit">미연결/미확인</div>
+              <div class="sum-sub">입금 내역 연동 전</div>
+            </div>
+            <div class="sum-card">
+              <div class="sum-lbl">제작비</div>
+              <div class="sum-val" data-testid="sum-cost">미연결/미확인</div>
+              <div class="sum-sub">비용 장부 연동 전</div>
+            </div>
+          </div>
+          <div class="rev-legend">
+            <span class="unlinked-chip">미연결/미확인</span> = 플랫폼 정산이 아직 연결되지 않아 금액을 확인할 수 없음. 연결 전에는 금액을 0으로 적지 않고 미연결/미확인으로 표시해요. 판매량·방문자 지표는 실제 돈과 분리된 회색 박스에 표시해요.
+          </div>
+
+          <div class="rev-groups">
+            <!-- 책 -->
+            <section class="rev-group" data-group="book" aria-label="책 수익">
+              <div class="group-head"><span aria-hidden="true">📚</span><h2>책</h2><span class="group-sub">KDP · Google Play Books</span></div>
+
+              <div class="platform-card" data-platform="kdp">
+                <div class="p-head"><h3>Amazon KDP</h3><span class="unlinked-chip">미연결</span></div>
+                <div class="money-row">
+                  <div class="money-cell"><span class="k">이번 달 확정 수익</span><span class="v">미연결/미확인</span></div>
+                  <div class="money-cell"><span class="k">실입금</span><span class="v">미연결/미확인</span></div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-title">지표 (돈 아님)</div>
+                  <div class="metric-row"><span>판매량</span><span class="mv">미연결</span></div>
+                  <div class="metric-row"><span>페이지 읽기 (KENP)</span><span class="mv">미연결</span></div>
+                </div>
+                <div class="acct-note"><b>수취 계좌 후보</b> Wise / Payoneer — 계정 가입 후 Getting Paid 화면에서 확인중</div>
+              </div>
+
+              <div class="platform-card" data-platform="gpb">
+                <div class="p-head"><h3>Google Play Books</h3><span class="unlinked-chip">미연결</span></div>
+                <div class="money-row">
+                  <div class="money-cell"><span class="k">이번 달 확정 수익</span><span class="v">미연결/미확인</span></div>
+                  <div class="money-cell"><span class="k">실입금</span><span class="v">미연결/미확인</span></div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-title">지표 (돈 아님)</div>
+                  <div class="metric-row"><span>판매량</span><span class="mv">미연결</span></div>
+                </div>
+                <div class="acct-note"><b>수취 계좌 후보</b> 수익화 시점에 확인 — 정산 계좌 미확인</div>
+              </div>
+            </section>
+
+            <!-- 게임 -->
+            <section class="rev-group" data-group="game" aria-label="게임 수익">
+              <div class="group-head"><span aria-hidden="true">🎮</span><h2>게임</h2><span class="group-sub">itch.io · Steam</span></div>
+
+              <div class="platform-card" data-platform="itch">
+                <div class="p-head"><h3>itch.io</h3><span class="unlinked-chip">미연결</span></div>
+                <div class="money-row">
+                  <div class="money-cell"><span class="k">이번 달 확정 수익</span><span class="v">미연결/미확인</span></div>
+                  <div class="money-cell"><span class="k">실입금</span><span class="v">미연결/미확인</span></div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-title">지표 (돈 아님)</div>
+                  <div class="metric-row"><span>다운로드 · 판매</span><span class="mv">미연결</span></div>
+                  <div class="metric-row"><span>방문자</span><span class="mv">미연결</span></div>
+                </div>
+                <div class="acct-note"><b>수취 계좌 후보</b> PayPal / Payoneer (Collected by itch.io 출금 기준) · Wise 직접 등록은 미확인</div>
+              </div>
+
+              <div class="platform-card" data-platform="steam">
+                <div class="p-head"><h3>Steam</h3><span class="unlinked-chip">미연결</span></div>
+                <div class="money-row">
+                  <div class="money-cell"><span class="k">이번 달 확정 수익</span><span class="v">미연결/미확인</span></div>
+                  <div class="money-cell"><span class="k">실입금</span><span class="v">미연결/미확인</span></div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-title">지표 (돈 아님)</div>
+                  <div class="metric-row"><span>위시리스트</span><span class="mv">미연결</span></div>
+                  <div class="metric-row"><span>판매량</span><span class="mv">미연결</span></div>
+                </div>
+                <div class="acct-note"><b>수취 계좌 후보</b> 미국 ACH 또는 해외 USD SWIFT — 한국 외화통장도 후보</div>
+              </div>
+            </section>
+
+            <!-- 광고 -->
+            <section class="rev-group" data-group="ad" aria-label="광고 수익">
+              <div class="group-head"><span aria-hidden="true">📢</span><h2>광고</h2><span class="group-sub">티스토리 · YouTube 분리</span></div>
+
+              <div class="platform-card" data-platform="tistory">
+                <div class="p-head"><h3>티스토리 완짜랩</h3><span class="unlinked-chip">미연결</span></div>
+                <div class="money-row">
+                  <div class="money-cell"><span class="k">이번 달 확정 수익</span><span class="v">미연결/미확인</span></div>
+                  <div class="money-cell"><span class="k">실입금</span><span class="v">미연결/미확인</span></div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-title">지표 (돈 아님)</div>
+                  <div class="metric-row"><span>방문자</span><span class="mv">미연결</span></div>
+                  <div class="metric-row"><span>페이지뷰</span><span class="mv">미연결</span></div>
+                </div>
+                <div class="acct-note"><b>수취 계좌 후보</b> AdSense — 국내 은행 외화통장(SWIFT)</div>
+              </div>
+
+              <div class="platform-card" data-platform="youtube">
+                <div class="p-head"><h3>YouTube</h3><span class="unlinked-chip">미연결</span></div>
+                <div class="money-row">
+                  <div class="money-cell"><span class="k">이번 달 확정 수익</span><span class="v">미연결/미확인</span></div>
+                  <div class="money-cell"><span class="k">실입금</span><span class="v">미연결/미확인</span></div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-title">지표 (돈 아님)</div>
+                  <div class="metric-row"><span>조회수</span><span class="mv">미연결</span></div>
+                  <div class="metric-row"><span>구독자</span><span class="mv">미연결</span></div>
+                </div>
+                <div class="acct-note"><b>수취 계좌 후보</b> AdSense — 국내 은행 외화통장(SWIFT) · 지급 프로필 국가와 은행 국가 일치</div>
+              </div>
+
+              <div class="platform-card alt" data-platform="ad-total">
+                <div class="p-head"><h3>광고 합산</h3><span class="p-tag">분리 후 별도 합산</span></div>
+                <div class="money-row">
+                  <div class="money-cell" style="grid-column: 1 / -1;"><span class="k">티스토리 완짜랩 + YouTube 합산</span><span class="v">미연결/미확인</span></div>
+                </div>
+                <div class="acct-note"><b>메모</b> 두 채널은 분리 표시하고, 합산은 이 줄에서만 계산해요. 현재 둘 다 미연결이라 합산 확인 불가.</div>
+              </div>
+            </section>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -1392,6 +1614,10 @@
         <button type="button" class="attach-btn" title="이미지 첨부" onclick="document.getElementById('imgInput').click()">📷</button>
         <textarea id="msgInput" rows="1" placeholder="안건이나 의견을 입력하세요..."></textarea>
         <button class="send-btn" id="sendBtn" onclick="sendMessage()">전송</button>
+      </div>
+      <div class="w2-idea-row">
+        <button type="button" id="chatIdeaBtn" class="w2-btn-idea" data-testid="send-to-idea">💡 아이디어로 보내기</button>
+        <span class="w2-idea-hint">작업&gt;아이디어에 1건 등록 · 제작 승인 아님</span>
       </div>
     </div>
   </footer>
@@ -1538,9 +1764,9 @@
         <label class="rev-field">상태 구분
           <select id="artifactAddStage">
             <option value="progress">진행중</option>
-            <option value="confirm">컨펌</option>
+            <option value="confirm">컨펌 대기</option>
             <option value="hold">보류</option>
-            <option value="done">완료</option>
+            <option value="done">산출물 (완료)</option>
           </select>
         </label>
         <label class="rev-field">아이콘 (이모지, 선택)
@@ -1581,13 +1807,66 @@
     </form>
   </dialog>
 
+  <!-- 작업 상세/상태 이동 모달 (v2) -->
+  <div id="w2ModalBackdrop" class="w2-modal-backdrop" hidden>
+    <div id="w2Modal" class="w2-modal" role="dialog" aria-modal="true" aria-labelledby="w2ModalTitle">
+      <div class="w2-modal-head">
+        <div class="w2-modal-title-wrap">
+          <h2 id="w2ModalTitle"></h2>
+          <div id="w2ModalBadges" class="w2-modal-badges"></div>
+        </div>
+        <button type="button" id="w2ModalClose" class="w2-icon-btn" aria-label="상세 닫기">✕</button>
+      </div>
+      <div id="w2ModalBody" class="w2-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 아이디어 등록 모달 (v2) -->
+  <div id="w2IdeaBackdrop" class="w2-modal-backdrop" hidden>
+    <div id="w2IdeaModal" class="w2-modal" role="dialog" aria-modal="true" aria-labelledby="w2IdeaModalTitle">
+      <div class="w2-modal-head">
+        <div class="w2-modal-title-wrap">
+          <h2 id="w2IdeaModalTitle">아이디어 등록</h2>
+          <div class="w2-modal-sub">원본 1건으로 기록 · 작업 &gt; 아이디어에 표시</div>
+        </div>
+        <button type="button" id="w2IdeaClose" class="w2-icon-btn" aria-label="아이디어 등록 닫기">✕</button>
+      </div>
+      <form id="w2IdeaForm" class="w2-idea-form" novalidate>
+        <label>제목
+          <input id="w2IdeaTitle" type="text" maxlength="60" placeholder="예: 구독형 디자인 템플릿 판매" required />
+        </label>
+        <label>분류
+          <select id="w2IdeaCategory">
+            <option value="책">책</option>
+            <option value="게임">게임</option>
+            <option value="광고">광고</option>
+            <option value="도구">도구</option>
+            <option value="기타" selected>기타</option>
+          </select>
+        </label>
+        <label>원문 링크 / 메모
+          <textarea id="w2IdeaMemo" rows="3" placeholder="원문 링크나 참고 메모 (선택)"></textarea>
+        </label>
+        <div class="w2-notice-box">⚠ 제작·비용 승인 아님 — 아이디어 기록만 남깁니다. 제작·결제는 별도 승인 후 진행돼요.</div>
+        <div class="w2-form-err" id="w2IdeaErr" hidden></div>
+        <div class="w2-modal-actions" style="margin-top:0">
+          <button type="button" id="w2IdeaCancel" class="w2-btn-outline">취소</button>
+          <button type="submit" id="w2IdeaSubmit" class="w2-btn-primary">아이디어 등록</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="board-private.js?v=10"></script>
-  <script src="artifacts-private.js?v=11"></script>
+  <script src="artifacts-private.js?v=12"></script>
+  <script src="revenue-private.js?v=1"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";
+    // 기존 '보드' 탭은 삭제하지 않고 이 플래그로만 숨긴다(false = 3탭 채팅/작업/수익 운영).
+    const SHOW_LEGACY_BOARD = false;
     let currentRole = "ceo";
     let currentName = "완섭님";
     let pendingImages = [];
@@ -1825,6 +2104,43 @@
       sendMessage();
     });
     syncSendButton();
+
+    // ===================== 채팅 → 작업 > 아이디어로 보내기 (원본 1건 등록 · 제작 승인 아님) =====================
+    async function sendToIdea() {
+      const btn = document.getElementById("chatIdeaBtn");
+      if (!window.WasabiArtifacts || typeof WasabiArtifacts.addIdea !== "function") {
+        showAttachToast("작업 기능을 불러오지 못했어요");
+        return;
+      }
+      const raw = getCleanText();
+      if (!raw) {
+        showAttachToast("아이디어로 보낼 한 줄을 입력해 주세요");
+        input.focus();
+        return;
+      }
+      if (typeof WasabiArtifacts.canEdit === "function" && !WasabiArtifacts.canEdit()) {
+        showAttachToast("대표님 로그인 후 사용할 수 있어요 — 작업 탭에서 Google 로그인");
+        return;
+      }
+      const oneLine = raw.replace(/\s+/g, " ").trim();
+      const title = oneLine.length > 60 ? oneLine.slice(0, 60) : oneLine;
+      const memo = oneLine.length > 60 ? oneLine : "";
+      if (btn) btn.disabled = true;
+      try {
+        await WasabiArtifacts.addIdea({ title: title, category: "기타", memo: memo, source: "채팅 > 아이디어로 보내기" });
+        input.value = "";
+        input.style.height = "auto";
+        syncSendButton();
+        showAttachToast("아이디어 등록 · 제작 승인 아님");
+      } catch (err) {
+        console.error(err);
+        showAttachToast("아이디어를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+    const chatIdeaBtnEl = document.getElementById("chatIdeaBtn");
+    if (chatIdeaBtnEl) chatIdeaBtnEl.addEventListener("click", sendToIdea);
 
     // 멤버 칩 터치 → 입력창에 @이름 멘션을 넣고 포커스 (이미 맨 앞에 있으면 중복으로 넣지 않음)
     function insertMention(name) {
@@ -3689,24 +4005,35 @@
     let currentView = "chat";
 
     function switchView(view) {
-      const nextView = (view === "board" || view === "artifacts") ? view : "chat";
+      // v2 3탭: chat / work(기존 artifactsView 재사용) / revenue. 보드 탭은 SHOW_LEGACY_BOARD=true 일 때만.
+      const raw = view === "artifacts" ? "work" : view;
+      let nextView;
+      if (raw === "board") nextView = SHOW_LEGACY_BOARD ? "board" : "chat";
+      else if (raw === "work" || raw === "revenue") nextView = raw;
+      else nextView = "chat";
       if (nextView !== "chat" && searchOpen) closeSearch();
       currentView = nextView;
       document.body.classList.toggle("view-board", currentView === "board");
-      document.body.classList.toggle("view-artifacts", currentView === "artifacts");
+      document.body.classList.toggle("view-artifacts", currentView === "work");
+      document.body.classList.toggle("view-revenue", currentView === "revenue");
       const tabChat = document.getElementById("tabChat");
       const tabBoard = document.getElementById("tabBoard");
-      const tabArtifacts = document.getElementById("tabArtifacts");
+      const tabWork = document.getElementById("tabWork");
+      const tabRevenue = document.getElementById("tabRevenue");
       tabChat.classList.toggle("active", currentView === "chat");
-      tabBoard.classList.toggle("active", currentView === "board");
-      if (tabArtifacts) tabArtifacts.classList.toggle("active", currentView === "artifacts");
+      if (tabBoard) tabBoard.classList.toggle("active", currentView === "board");
+      if (tabWork) tabWork.classList.toggle("active", currentView === "work");
+      if (tabRevenue) tabRevenue.classList.toggle("active", currentView === "revenue");
       tabChat.setAttribute("aria-selected", currentView === "chat" ? "true" : "false");
-      tabBoard.setAttribute("aria-selected", currentView === "board" ? "true" : "false");
-      if (tabArtifacts) tabArtifacts.setAttribute("aria-selected", currentView === "artifacts" ? "true" : "false");
+      if (tabBoard) tabBoard.setAttribute("aria-selected", currentView === "board" ? "true" : "false");
+      if (tabWork) tabWork.setAttribute("aria-selected", currentView === "work" ? "true" : "false");
+      if (tabRevenue) tabRevenue.setAttribute("aria-selected", currentView === "revenue" ? "true" : "false");
       if (currentView === "board") {
         if (window.WasabiBoard) WasabiBoard.refresh();
-      } else if (currentView === "artifacts") {
+      } else if (currentView === "work") {
         if (window.WasabiArtifacts) WasabiArtifacts.refresh();
+      } else if (currentView === "revenue") {
+        if (window.WasabiRevenue) WasabiRevenue.refresh();
       } else {
         const list = document.getElementById("chatList");
         if (list) list.scrollTop = list.scrollHeight;
@@ -3747,6 +4074,7 @@
         boardAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
         WasabiBoard.init({ auth: boardAuth, db: boardDb });
         if (window.WasabiArtifacts) WasabiArtifacts.init({ auth: boardAuth, db: boardDb });
+        if (window.WasabiRevenue) WasabiRevenue.init({ auth: boardAuth, db: boardDb });
       } catch (err) {
         console.error("board init error:", err);
         if (notice) {
@@ -3955,6 +4283,10 @@
       });
     }
 
+    (function () {
+      const tb = document.getElementById("tabBoard");
+      if (tb) tb.hidden = !SHOW_LEGACY_BOARD;
+    })();
     bindRenewalUi();
     syncComposerHeight();
     if (window.ResizeObserver) {
