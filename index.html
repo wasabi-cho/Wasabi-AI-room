@@ -1173,7 +1173,7 @@
 
   </style>
   <link rel="stylesheet" href="board-private.css?v=10" />
-  <link rel="stylesheet" href="artifacts-private.css?v=10" />
+  <link rel="stylesheet" href="artifacts-private.css?v=11" />
   <link rel="stylesheet" href="revenue-private.css?v=1" />
 </head>
 <body>
@@ -1405,7 +1405,7 @@
               <button type="button" class="w2-kind-tab active" role="tab" aria-selected="true" data-kind="all" data-testid="kind-tab-all">전체 <span class="w2-kcount">0</span></button>
               <button type="button" class="w2-kind-tab" role="tab" aria-selected="false" data-kind="game" data-testid="kind-tab-game">게임 <span class="w2-kcount">0</span></button>
               <button type="button" class="w2-kind-tab" role="tab" aria-selected="false" data-kind="book" data-testid="kind-tab-book">책 <span class="w2-kcount">0</span></button>
-              <button type="button" class="w2-kind-tab" role="tab" aria-selected="false" data-kind="ad" data-testid="kind-tab-ad">광고 <span class="w2-kcount">0</span></button>
+              <button type="button" class="w2-kind-tab" role="tab" aria-selected="false" data-kind="ad" data-testid="kind-tab-ad">블로그 <span class="w2-kcount">0</span></button>
               <button type="button" class="w2-kind-tab" role="tab" aria-selected="false" data-kind="etc" data-testid="kind-tab-etc">기타 <span class="w2-kcount">0</span></button>
             </div>
             <div class="w2-out-searchrow">
@@ -1803,7 +1803,7 @@
           <option value="">자동 판별</option>
           <option value="게임">게임</option>
           <option value="책">책</option>
-          <option value="광고">광고</option>
+          <option value="블로그">블로그</option>
           <option value="기타">기타</option>
         </select>
       </label>
@@ -1873,7 +1873,7 @@
           <select id="w2IdeaCategory">
             <option value="책">책</option>
             <option value="게임">게임</option>
-            <option value="광고">광고</option>
+            <option value="블로그">블로그</option>
             <option value="도구">도구</option>
             <option value="기타" selected>기타</option>
           </select>
@@ -1891,11 +1891,46 @@
     </div>
   </div>
 
+  <!-- 완짜랩 전체 보기 모달 (v3.1: 50호+ 대응 — 검색 · 분류 필터 · 10개씩 페이지네이션) -->
+  <div id="wzModalBackdrop" class="w2-modal-backdrop" hidden>
+    <div id="wzModal" class="w2-modal wz-modal" role="dialog" aria-modal="true" aria-labelledby="wzModalTitle">
+      <div class="w2-modal-head">
+        <div class="w2-modal-title-wrap">
+          <h2 id="wzModalTitle">완짜랩 전체 보기</h2>
+          <div class="w2-modal-sub" id="wzModalSub">전체 0호</div>
+        </div>
+        <button type="button" id="wzModalClose" class="w2-icon-btn" aria-label="완짜랩 전체 보기 닫기">✕</button>
+      </div>
+      <div class="wz-tools">
+        <div class="wz-searchrow">
+          <input type="search" id="wzSearchInput" data-testid="wz-search-input" placeholder="호차·제목·도구명 검색" autocomplete="off" enterkeyhint="search" aria-label="완짜랩 호차 검색" />
+          <button type="button" id="wzSearchClear" class="w2-search-clear" data-testid="wz-search-clear" aria-label="검색어 지우기" hidden>✕</button>
+        </div>
+        <div class="wz-cats" id="wzCatFilters" role="tablist" aria-label="완짜랩 분류">
+          <button type="button" class="wz-cat-btn active" role="tab" aria-selected="true" data-wz-cat="all" data-testid="wz-cat-all">전체 <span class="wz-ccount">0</span></button>
+          <button type="button" class="wz-cat-btn" role="tab" aria-selected="false" data-wz-cat="뚝딱 도구함" data-testid="wz-cat-tools">뚝딱 도구함 <span class="wz-ccount">0</span></button>
+          <button type="button" class="wz-cat-btn" role="tab" aria-selected="false" data-wz-cat="쏠쏠한 생활정보" data-testid="wz-cat-life">쏠쏠한 생활정보 <span class="wz-ccount">0</span></button>
+        </div>
+        <div class="wz-resultcount" id="wzResultCount" data-testid="wz-result-count"></div>
+      </div>
+      <div class="w2-modal-body wz-body" id="wzModalScroll">
+        <ul class="wz-list" id="wzList"></ul>
+        <div class="w2-empty" id="wzEmpty" hidden><b>조건에 맞는 호차가 없어요</b>검색어나 분류를 바꿔 보세요.</div>
+      </div>
+      <div class="wz-pager" id="wzPager" data-testid="wz-pager">
+        <button type="button" id="wzPrev" class="wz-pg-nav" aria-label="이전 페이지">‹</button>
+        <div class="wz-pages" id="wzPages"></div>
+        <button type="button" id="wzNext" class="wz-pg-nav" aria-label="다음 페이지">›</button>
+        <span class="wz-pagelabel" id="wzPageLabel" data-testid="wz-page-label">1/1</span>
+      </div>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="board-private.js?v=10"></script>
-  <script src="artifacts-private.js?v=13"></script>
+  <script src="artifacts-private.js?v=14"></script>
   <script src="revenue-private.js?v=1"></script>
   <script>
     const DB_URL = "https://wasabi-ai-room-default-rtdb.firebaseio.com";

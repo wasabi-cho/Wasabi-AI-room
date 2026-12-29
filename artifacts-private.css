@@ -475,3 +475,110 @@ body.art-lightbox-open #artifactsView { overflow: hidden; }
   .w2-seed-btn, .w2-restore-btn { font-size: 11px; padding: 5px 6px; }
   .w2-kind-tab { font-size: 10.5px; }
 }
+
+/* =========================================================
+   공방 3탭 v3.1 (2026-12-29) — 완짜랩 통 1카드(최근 5호 1줄) · 전체 보기 모달
+   (50호+ 대응 · 바깥 산출물 탭은 기본 접힘 1줄 유지)
+   ========================================================= */
+.w2-mini-badge.wz-count { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; }
+
+/* 완짜랩 통 1카드 — 펼치면 최근 5호 컴팩트 1줄 리스트 + 전체 보기 버튼 */
+.wz-recent { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wz-recent-head { font-size: 11.5px; font-weight: 800; color: #475569; }
+.wz-recent-head .wz-recent-sub { font-weight: 600; color: var(--sub); font-size: 10.5px; margin-left: 4px; }
+.wz-recent-row {
+  display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; box-sizing: border-box;
+  padding: 5px 7px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;
+  color: #1e293b; text-decoration: none; font-size: 12.5px; line-height: 1.35; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+a.wz-recent-row:active { background: #e2e8f0; }
+.wz-no {
+  flex-shrink: 0; font-weight: 800; font-size: 11.5px; color: #1d4ed8; background: #eff6ff;
+  border: 1px solid #bfdbfe; border-radius: 6px; padding: 1px 5px; font-variant-numeric: tabular-nums;
+}
+.wz-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.wz-cat {
+  flex-shrink: 0; font-size: 10px; font-weight: 700; color: #475569; background: #f1f5f9;
+  border: 1px solid #e2e8f0; border-radius: 999px; padding: 1px 5px; white-space: nowrap;
+}
+.wz-date { flex-shrink: 0; font-size: 10.5px; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wz-arrow { flex-shrink: 0; font-size: 11px; color: #1d4ed8; font-weight: 800; }
+.wz-open-all {
+  width: 100%; box-sizing: border-box; border: 1.5px solid #93c5fd; background: #eff6ff; color: #1d4ed8;
+  font-family: inherit; font-size: 13px; font-weight: 800; padding: 9px 10px; border-radius: 10px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wz-open-all:active { background: #dbeafe; }
+.wz-group-note { font-size: 10.5px; color: var(--sub); line-height: 1.45; overflow-wrap: anywhere; }
+@media (max-width: 350px) {
+  .wz-cat { display: none; }
+  .wz-recent-row { font-size: 12px; gap: 5px; }
+}
+
+/* 전체 보기 모달 (검색 · 분류 필터 · 10개씩 페이지네이션) */
+.wz-modal { max-width: 560px; max-height: 88dvh; }
+@media (min-width: 700px) { .wz-modal { max-height: 86vh; } }
+.wz-tools { padding: 10px 16px 8px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+.wz-searchrow { display: flex; gap: 5px; align-items: center; min-width: 0; }
+.wz-searchrow input {
+  flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 36px; border: 1px solid #cbd5e1; border-radius: 9px;
+  padding: 0 10px; font-family: inherit; font-size: 16px; color: var(--text); background: #fff; outline: none;
+}
+.wz-searchrow input:focus { border-color: #64748b; }
+.wz-searchrow .w2-search-clear { height: 36px; }
+.wz-searchrow .w2-search-clear[hidden] { display: none !important; }
+.wz-cats { display: flex; gap: 4px; min-width: 0; }
+.wz-cat-btn {
+  flex: 1 1 0; min-width: 0; height: 32px; border: 1px solid var(--border); background: #fff; border-radius: 9px;
+  font-family: inherit; font-size: 11.5px; font-weight: 700; color: #4e5968; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 0 3px;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.wz-cat-btn .wz-ccount { font-size: 10px; font-weight: 800; opacity: .7; }
+.wz-cat-btn.active { background: #e0f2fe; border-color: #7dd3fc; color: #075985; }
+.wz-resultcount { font-size: 11.5px; font-weight: 700; color: #475569; }
+.wz-body { padding-top: 8px; }
+.wz-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wz-item { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; min-width: 0; }
+.wz-item .wz-no { font-size: 12px; padding: 3px 6px; }
+.wz-main { flex: 1 1 auto; min-width: 0; }
+.wz-item .wz-name { font-size: 13.5px; font-weight: 800; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.wz-meta { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 3px; }
+.wz-chip {
+  font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+  background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; white-space: nowrap;
+}
+.wz-chip.none { background: #f1f5f9; border-color: #e2e8f0; color: #64748b; }
+.wz-row-link {
+  flex-shrink: 0; border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8; text-decoration: none;
+  font-size: 11.5px; font-weight: 800; padding: 6px 8px; border-radius: 8px; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.wz-row-link:active { background: #dbeafe; }
+.wz-row-nolink { flex-shrink: 0; font-size: 10.5px; color: #94a3b8; white-space: nowrap; }
+.wz-pager {
+  display: flex; align-items: center; gap: 5px; padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap;
+}
+.wz-pager[hidden] { display: none !important; }
+.wz-pg-nav {
+  flex-shrink: 0; width: 30px; height: 30px; border: 1px solid var(--border); background: #fff; border-radius: 8px;
+  font-family: inherit; font-size: 15px; color: #334155; cursor: pointer;
+}
+.wz-pg-nav:disabled { opacity: .4; cursor: default; }
+.wz-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.wz-pg {
+  min-width: 28px; height: 30px; padding: 0 6px; border: 1px solid var(--border); background: #fff; border-radius: 8px;
+  font-family: inherit; font-size: 12px; font-weight: 800; color: #475569; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.wz-pg.active { background: var(--ceo); border-color: var(--ceo); color: #fff; }
+.wz-pg-dot { color: #cbd5e1; font-size: 10px; }
+.wz-pg-sep { color: #94a3b8; font-size: 12px; font-weight: 800; padding: 0 2px; }
+.wz-pagelabel { flex-shrink: 0; font-size: 12px; font-weight: 800; color: #334155; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 350px) {
+  .wz-tools { padding-left: 12px; padding-right: 12px; }
+  .wz-cat-btn { font-size: 10.5px; }
+  .wz-row-link { padding: 5px 6px; font-size: 10.5px; }
+  .wz-pager { padding-left: 12px; padding-right: 12px; }
+}

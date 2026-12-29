@@ -39,9 +39,10 @@
   var REVISION_SAVED_TOAST = "수정 요청 저장 · 진행중으로 이동됨";
   var APPROVED_SAVED_TOAST = "✅ 승인 저장 · 진행중으로 이동됨";
   var NOTICE_FAIL_TOAST = "{action}은 저장됐지만 공방 알림은 못 올렸어요";
-  var IDEA_CATEGORIES = ["책", "게임", "광고", "도구", "기타"];
+  var IDEA_CATEGORIES = ["책", "게임", "블로그", "광고", "도구", "기타"];
 
   // ===== v3 (2026-12-29): 산출물 접힘 · 종류 탭 · 검색 · 보관 정책 · 진행중 4건 시드 =====
+  // ===== v3.1 (2026-12-29): 광고→블로그 탭 · 카드 제목/단위 정리 · 완짜랩 통 1카드 + 50호+ 모달 =====
   var DAY_MS = 24 * 60 * 60 * 1000;
   var ARCHIVE_DAYS = 90;          // 완료 90일 이상 → '지난 자료/보관함' 접기 구역 (자동 영구삭제 없음)
   var TRASH_CANDIDATE_DAYS = 30;  // 휴지통 30일 이상 → '삭제 후보' 배지 표시만 (영구삭제는 대표님 승인 없이 불가)
@@ -49,30 +50,44 @@
     { key: "all", label: "전체" },
     { key: "game", label: "게임" },
     { key: "book", label: "책" },
-    { key: "ad", label: "광고" },
+    { key: "ad", label: "블로그" },   // v3.1: 표시 이름만 '블로그' · 내부 키 ad 유지(기존 데이터 100% 호환)
     { key: "etc", label: "기타" }
   ];
-  var KIND_BY_KEY = { game: "게임", book: "책", ad: "광고", etc: "기타" };
+  var KIND_BY_KEY = { game: "게임", book: "책", ad: "블로그", etc: "기타" };
+  // 검색: 광고/블로그 두 이름 모두 ad 종류로 호환 매칭
+  var KIND_SEARCH_ALIASES = { game: ["게임"], book: ["책", "서적", "도서"], ad: ["블로그", "광고"], etc: ["기타"] };
+  // v3.1: 게임 시리즈명 · 화별 제목 표준형 《하루 끝 사건수첩》 EP.NN 〈화제목〉
+  var GAME_SERIES = "《하루 끝 사건수첩》";
+  var GAME_EP_NAMES = { 1: "마지막 택배", 2: "불 꺼진 사진관" };
+  var GAME_EP_BY_NAME = { "마지막 택배": 1, "불 꺼진 사진관": 2 };
+  // v3.1: 완짜랩 통 1카드 · 전체 보기 모달
+  var WZ_SERIES_KEY = "wanzzalab";
+  var WZ_CATS = ["뚝딱 도구함", "쏠쏠한 생활정보"];
+  var WZ_RECENT_N = 5;     // 카드 안 최근 5호만 컴팩트 1줄 리스트
+  var WZ_PAGE_SIZE = 10;   // 전체 보기 모달 10개씩 페이지네이션
   // 진행중 4건 시드 정의 — progress-seed.json 과 같은 내용(JSON이 단일 원본, 여기엔 동일 내용을 내장).
   // 편집자(대표님·관리자 티파) 버튼을 눌렀을 때만 1회 실행 · 자동 쓰기 없음.
+  // v3.1: 카드 제목을 표준형으로 정리(게임=시리즈+화별 / 책=서적 N권 / 완짜랩 N호 시리즈 메타).
   var PROGRESS_SEED = [
     { key: "game_ep02", id: "art_last_parcel", aliases: ["art_last_parcel"], label: "게임 2화",
-      title: "게임 2화 · 〈마지막 택배〉 EP.02 〈불 꺼진 사진관〉", icon: "🎮", category: "게임",
+      title: "《하루 끝 사건수첩》 EP.02 〈불 꺼진 사진관〉", icon: "🎮", category: "게임",
+      seriesKey: "hageun-casebook", episodeNo: 2,
       owner: "완두콩", statusDetail: "덱이 구현 확인 대기",
       next: "덱이 구현 확인 → v1.1 통합 패치본 검수",
       desc: "EP.02 〈불 꺼진 사진관〉 v1.1 통합 패치 명세 저장 완료 · 덱이 구현 확인 대기" },
     { key: "book_1", id: "art_kdp", aliases: ["art_kdp"], label: "서적 1권",
-      title: "서적 1권 · 아마존 KDP 〈Small Clues, Warm Hearts〉", icon: "📚", category: "책",
+      title: "서적 1권 · Small Clues, Warm Hearts", icon: "📚", category: "책", bookNo: 1,
       owner: "뽀송이", statusDetail: "KDP 등록 전 최종 검수",
       next: "아마존 등록 확인 뒤 산출물로 이동",
       desc: "아마존 KDP 1권 · KDP 등록 전 최종 검수 (등록 가이드 QA 수정)" },
     { key: "book_2_prep", id: "art_kdp_book2_prep", aliases: ["art_kdp_book2_prep", "art_book2_prep"], label: "서적 2권 준비",
-      title: "서적 2권 준비", icon: "📘", category: "책",
+      title: "서적 2권 준비", icon: "📘", category: "책", bookNo: 2,
       owner: "뽀송이", statusDetail: "자료조사/방향성",
       next: "2번째 책 자료조사 · 방향성 정리",
       desc: "KDP 2번째 책 준비 — 자료조사·방향성 검토 단계" },
     { key: "wanzzalab_4", id: "art_wanzzalab_ep04", aliases: ["art_wanzzalab_ep04", "art_wanzzalab_4"], label: "완짜랩 4호",
-      title: "완짜랩 4호 · HEIC·WEBP 변환 도구", icon: "🧰", category: "광고",
+      title: "완짜랩 4호 · HEIC·WEBP 변환 도구", icon: "🧰", category: "블로그",
+      seriesKey: WZ_SERIES_KEY, issueNo: 4, issueTitle: "HEIC·WEBP 변환 도구", issueCategory: "뚝딱 도구함",
       owner: "티파", statusDetail: "HEIC·WEBP 변환 도구 준비",
       next: "HEIC·WEBP 변환 도구 준비 → 검수 → 12/31(목) 발행 목표",
       desc: "완짜랩 4호 HEIC·WEBP 변환 도구 (뚝딱 도구함) 준비" }
@@ -101,6 +116,13 @@
   var restoreBusy = false;
   var lastSeedResult = null;
   var lastRestoreResult = null;
+  // v3.1: 완짜랩 전체 보기 모달 상태
+  var wzOpen = false;
+  var wzAnchorId = null;
+  var wzIssues = [];       // 모달을 연 시점의 호차 목록(최신순)
+  var wzQuery = "";
+  var wzCat = "all";       // all | 뚝딱 도구함 | 쏠쏠한 생활정보
+  var wzPage = 1;
 
   function $(id) { return document.getElementById(id); }
 
@@ -215,6 +237,222 @@
     return "etc";
   }
   function kindLabelOf(it) { return KIND_BY_KEY[kindKeyOf(it)] || "기타"; }
+
+  // ===== v3.1: 분류 표시 이름 — 기존 저장값 '광고'는 화면에서 '블로그'로 매핑(DB 원문 유지) =====
+  function displayCategoryOf(it) {
+    var c = categoryOf(it);
+    if (!c) return "";
+    if (normKind(c) === "ad" && /광고/.test(c)) return "블로그";
+    return c;
+  }
+  // ===== v3.1: 카드 제목 표준형 정리(표시 전용 · DB 원문은 그대로 보존) =====
+  function padEp(n) { return (n < 10 ? "0" : "") + n; }
+  function displayGameTitle(raw) {
+    var t = String(raw || "").trim();
+    if (!t) return t;
+    if (t.indexOf(GAME_SERIES) !== -1) return t;
+    var m = /EP\.?\s*0?(\d+)/i.exec(t);
+    var ep = m ? Number(m[1]) : 0;
+    var names = [];
+    var re = /〈([^〉]+)〉/g, mm;
+    while ((mm = re.exec(t))) names.push(String(mm[1]).trim());
+    var name = (ep && GAME_EP_NAMES[ep]) ? GAME_EP_NAMES[ep] : "";
+    if (!name && names.length) {
+      for (var i = 0; i < names.length; i++) {
+        if (GAME_EP_BY_NAME[names[i]]) { name = names[i]; if (!ep) ep = GAME_EP_BY_NAME[names[i]]; break; }
+      }
+    }
+    if (!ep) return t;
+    if (!name) name = names.length ? names[names.length - 1] : "";
+    if (!name) return t;
+    return GAME_SERIES + " EP." + padEp(ep) + " 〈" + name + "〉";
+  }
+  function displayBookTitle(it) {
+    var t = String((it && it.title) || "").trim();
+    if (!t) return t;
+    if (/^서적\s*\d+\s*권/.test(t)) return t;
+    var no = null;
+    var m = /(?:서적\s*|KDP\s*|아마존\s*KDP\s*)?0?(\d+)\s*권/.exec(t);
+    if (m) no = Number(m[1]);
+    if (no == null && Number(it.bookNo) > 0) no = Number(it.bookNo);
+    var name = "";
+    var a = /〈([^〉]+)〉/.exec(t) || /《([^》]+)》/.exec(t);
+    if (a) name = String(a[1]).trim();
+    if (!name) {
+      var vtext = versionListOf(it).map(function (v) { return String((v && (v.label || v.title)) || ""); }).join(" ");
+      var pool = [t, String(it.desc || ""), String(it.statusDetail || ""), vtext].join(" ");
+      var p = /\(([A-Za-z][^()]{2,48})\)/.exec(pool);
+      if (p) name = String(p[1]).trim();
+    }
+    if (/준비/.test(t) && !name) return no ? ("서적 " + no + "권 준비") : t;
+    if (no == null && !/KDP|아마존|서적|도서|책/i.test(t)) return t;
+    if (no == null) no = 1;
+    return name ? ("서적 " + no + "권 · " + name) : ("서적 " + no + "권");
+  }
+  function displayTitleOf(it) {
+    if (!it) return "";
+    var raw = String(it.title || "");
+    var kk = kindKeyOf(it);
+    var out = raw;
+    if (kk === "game") out = displayGameTitle(raw);
+    else if (kk === "book") out = displayBookTitle(it);
+    return out || raw || "(제목 없음)";
+  }
+
+  // ===== v3.1: 완짜랩 시리즈 — 통 1카드 · 호차 메타 (DB 무변경 · 기존 ID 보존) =====
+  function allLinksOf(it) {
+    var out = [];
+    if (!it) return out;
+    (Array.isArray(it.links) ? it.links : []).forEach(function (l) { if (l && typeof l === "object") out.push(l); });
+    versionListOf(it).forEach(function (v) {
+      if (v && Array.isArray(v.links)) v.links.forEach(function (l) { if (l && typeof l === "object") out.push(l); });
+    });
+    return out;
+  }
+  function isWzIssue(it) {
+    if (!it || isDeleted(it)) return false;
+    if (String(it.seriesKey || "") === WZ_SERIES_KEY) return true;
+    var links = allLinksOf(it);
+    var linkText = links.map(function (l) { return String(l.url || ""); }).join(" ");
+    var hasTistory = /tistory\.com/i.test(linkText);
+    var text = [it.title, it.desc, it.statusDetail, it.category, it.progressLabel, it.memo, it.source].join(" ");
+    if (/완짜랩/.test(text)) {
+      if (kindKeyOf(it) !== "ad") return false;
+      return true;
+    }
+    return hasTistory && /wanzza/i.test(text + " " + linkText) && kindKeyOf(it) === "ad";
+  }
+  function isWzAnchor(it) {
+    if (!it) return false;
+    if (it.seriesAnchor === true) return true;
+    return String(it.title || "").trim() === "완짜랩";
+  }
+  function wzIssueNoOf(it) {
+    if (!it) return null;
+    if (Number(it.issueNo) > 0) return Number(it.issueNo);
+    var t = String(it.title || "");
+    var m = /완짜랩\s*0?(\d+)\s*호/.exec(t);
+    if (m) return Number(m[1]);
+    var links = allLinksOf(it);
+    for (var i = 0; i < links.length; i++) {
+      var tm = /tistory\.com\/(\d+)/i.exec(String(links[i].url || ""));
+      if (tm) return Number(tm[1]);
+    }
+    var dm = /완짜랩\s*0?(\d+)\s*호/.exec([it.desc, it.statusDetail, it.progressLabel].join(" "));
+    if (dm) return Number(dm[1]);
+    return null;
+  }
+  function wzIssueLinkOf(it) {
+    var links = allLinksOf(it);
+    for (var i = 0; i < links.length; i++) {
+      var u = safeUrl(links[i].url);
+      if (u && /tistory\.com/i.test(u)) return { label: String(links[i].label || "티스토리 글"), url: u };
+    }
+    return null;
+  }
+  function wzIssueCatOf(it) {
+    var c = String(it.issueCategory || "").trim();
+    if (WZ_CATS.indexOf(c) !== -1) return c;
+    var cat = String(it.category || "").trim();
+    if (WZ_CATS.indexOf(cat) !== -1) return cat;
+    var vs = versionListOf(it).map(function (v) {
+      return [v && v.label, v && v.title, v && v.desc, v && v.statusDetail].join(" ");
+    }).join(" ");
+    var text = [it.title, it.desc, it.statusDetail, it.progressLabel, vs].join(" ");
+    for (var i = 0; i < WZ_CATS.length; i++) if (text.indexOf(WZ_CATS[i]) !== -1) return WZ_CATS[i];
+    if (/변환|계산기|합산기|도구|생성기|체크리스트|양식|템플릿|합본|미리보기|편집기|정리기/.test(text)) return "뚝딱 도구함";
+    if (/생활 ?정보|꿀팁|확인법|총정리|가이드|비교|절약|아끼/.test(text)) return "쏠쏠한 생활정보";
+    return "";
+  }
+  function wzIssueNameOf(it, no) {
+    var ex = String(it.issueTitle || it.toolName || "").trim();
+    if (ex) return ex;
+    var raw = String(it.title || "").trim();
+    var cleaned = raw
+      .replace(/^완짜랩\s*\d*\s*호?\s*[·:\-–—|]?\s*/, "")
+      .replace(/^(초안|발행\s*글|발행본|공개\s*글)\s*[·:\-–—|]?\s*/, "")
+      .replace(/\s*[\(（]?\s*(미발행|발행\s*글|발행본|공개\s*글|초안)\s*[\)）]?\s*$/g, "")
+      .trim();
+    if (cleaned && cleaned !== "완짜랩") return cleaned;
+    var d = String(it.desc || "").trim();
+    d = d.replace(/^완짜랩\s*\d+\s*호\s*/, "").split(/\s*[·(（|]\s*/)[0].trim();
+    if (d) return d;
+    var sd = String(it.statusDetail || "").trim().split(/\s*·\s*/)[0].trim();
+    if (sd) return sd;
+    return no ? ("완짜랩 " + no + "호") : (raw || "완짜랩");
+  }
+  function wzIssueOf(it) {
+    var no = wzIssueNoOf(it);
+    var link = wzIssueLinkOf(it);
+    return {
+      id: it.id, no: no, name: wzIssueNameOf(it, no), cat: wzIssueCatOf(it),
+      date: doneDateOf(it), dateLabel: fmtDate(doneDateOf(it)),
+      url: link ? link.url : "", linkLabel: link ? link.label : ""
+    };
+  }
+  // 완료(done) 목록에서 완짜랩 호차를 모아 '통 1카드' 그룹으로 묶는다(DB 무변경 · 기존 ID 보존).
+  function buildWzGroup(doneList) {
+    var members = (doneList || []).filter(function (it) { return stageOf(it) === "done" && isWzIssue(it); });
+    if (!members.length) return null;
+    var rows = members.map(function (it) { return { it: it, issue: wzIssueOf(it) }; });
+    rows.sort(function (a, b) {
+      var na = a.issue.no, nb = b.issue.no;
+      if (na != null && nb != null && na !== nb) return nb - na;
+      if (na == null && nb != null) return 1;
+      if (na != null && nb == null) return -1;
+      return (b.issue.date || 0) - (a.issue.date || 0);
+    });
+    var anchorRow = null;
+    for (var i = 0; i < rows.length; i++) if (isWzAnchor(rows[i].it)) { anchorRow = rows[i]; break; }
+    if (!anchorRow) anchorRow = rows[0]; // 통 카드 대표 = 최신 호(또는 제목 '완짜랩'인 기존 카드)
+    var latest = rows[0];
+    var latestDone = 0;
+    rows.forEach(function (r) { if ((r.issue.date || 0) > latestDone) latestDone = r.issue.date || 0; });
+    return {
+      anchor: anchorRow.it, anchorId: anchorRow.it.id,
+      issues: rows.map(function (r) { return r.issue; }),
+      items: rows.map(function (r) { return r.it; }),
+      count: rows.length, latest: latest.issue, latestDone: latestDone
+    };
+  }
+  // v3.1: 산출물 화면 단위 — 완짜랩은 통 1카드, 나머지는 레코드 1개 = 카드 1개
+  function doneDisplayUnits() {
+    var list = filterWorkList(itemsList(), "done"); // 최신순(doneDateOf ↓)
+    var wzItems = [], rest = [];
+    list.forEach(function (it) { if (isWzIssue(it)) wzItems.push(it); else rest.push(it); });
+    var units = rest.map(function (it) {
+      return { type: "item", id: it.id, item: it, kind: kindKeyOf(it), doneDate: doneDateOf(it) };
+    });
+    var g = buildWzGroup(wzItems);
+    if (g) units.push({ type: "wz", id: g.anchorId, group: g, kind: "ad", doneDate: g.latestDone });
+    units.sort(function (a, b) { return (b.doneDate || 0) - (a.doneDate || 0); });
+    return units;
+  }
+  function unitHaystack(u) {
+    if (u.type === "wz") {
+      var parts = ["완짜랩", "블로그", "광고", u.group.count + "호"];
+      u.group.issues.forEach(function (iss) {
+        parts.push(iss.no ? (iss.no + "호") : "", iss.name, iss.cat, iss.dateLabel, iss.url, iss.linkLabel);
+      });
+      u.group.items.forEach(function (it) { parts.push(searchHaystackOf(it)); });
+      return parts.filter(Boolean).join(" \n ").toLowerCase();
+    }
+    return (searchHaystackOf(u.item) + " \n " + (KIND_SEARCH_ALIASES[u.kind] || []).join(" ")).toLowerCase();
+  }
+  function unitMatchesQuery(u, q) {
+    var s = String(q || "").trim().toLowerCase();
+    if (!s) return true;
+    return unitHaystack(u).indexOf(s) !== -1;
+  }
+  function isArchivedUnit(u) {
+    var t = Number(u && u.doneDate) || 0;
+    return !!t && (Date.now() - t) >= ARCHIVE_DAYS * DAY_MS;
+  }
+  function kindCountsOfUnits(units) {
+    var kc = { all: units.length, game: 0, book: 0, ad: 0, etc: 0 };
+    units.forEach(function (u) { kc[u.kind] = (kc[u.kind] || 0) + 1; });
+    return kc;
+  }
 
   // ===== v3: 완료일 · 보관 정책(자동 영구삭제 없음) =====
   function doneDateOf(it) {
@@ -369,12 +607,13 @@
     live.forEach(function (it) {
       var st = stageOf(it);
       if (st === "progress" || st === "confirm") c.progress++;
-      else if (st === "done") c.done++;
+      else if (st === "done") { /* v3.1: 산출물은 완짜랩 통 1카드 등 화면 단위로 집계 */ }
       else if (st === "idea") c.idea++;
       else if (st === "hold") c.hold++;
       else c.unclassified++; // QA 보완 3: stage 누락·정의 외 값은 컨펌 대기 카운트에 합산하지 않는다
       if (st === "confirm") c.confirm++; // 단일 원본 레코드(카드 1개) 기준 — 버전 수와 무관
     });
+    c.done = doneDisplayUnits().length; // v3.1: 완짜랩 호차 여러 개 = 통 1카드
     c.trash = all.length - live.length;
     return c;
   }
@@ -526,7 +765,7 @@
   function v2BadgesHtml(c, st, skipCat) {
     var html = "";
     if (isLocked(c)) html += '<span class="w2-mini-badge lock" data-testid="lock-badge">🔒 직원 자동 업데이트 잠금</span>';
-    var cat = categoryOf(c);
+    var cat = displayCategoryOf(c);
     if (cat && !skipCat) html += '<span class="w2-mini-badge cat">' + escHtml(cat) + '</span>';
     if (c && c.progressLabel && !isDeleted(c)) html += '<span class="w2-mini-badge prog-label" data-testid="progress-label">🎯 ' + escHtml(String(c.progressLabel)) + '</span>';
     if (isDeleted(c)) html += '<span class="w2-mini-badge trash" data-testid="trash-badge">🗑 휴지통 · 복구 가능</span>';
@@ -719,7 +958,7 @@
   function doneSummaryHeadInnerHtml(c) {
     var st = stageOf(c);
     var icon = c.icon ? escHtml(String(c.icon)) : "📦";
-    var title = escHtml(String(c.title || "(제목 없음)"));
+    var title = escHtml(displayTitleOf(c));
     var kindLabel = kindLabelOf(c);
     var ver = escHtml(latestVersionLabelOf(c));
     var doneAt = fmtDate(doneDateOf(c));
@@ -747,7 +986,7 @@
   function holdHeadInnerHtml(c) {
     var st = stageOf(c);
     var icon = c.icon ? escHtml(String(c.icon)) : "📦";
-    var title = escHtml(String(c.title || "(제목 없음)"));
+    var title = escHtml(displayTitleOf(c));
     return '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
       '<div class="art-title-wrap">' +
         '<h3 class="art-title">' + title + '</h3>' +
@@ -782,7 +1021,7 @@
   function ideaCardHtml(c) {
     var del = isDeleted(c);
     var icon = c.icon ? escHtml(String(c.icon)) : "💡";
-    var title = escHtml(String(c.title || "(제목 없음)"));
+    var title = escHtml(displayTitleOf(c));
     var head = '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
       '<div class="art-title-wrap">' +
         '<h3 class="art-title">' + title + '</h3>' +
@@ -812,7 +1051,7 @@
     if (st === "idea" && !versions.length) return ideaCardHtml(c);
     var del = isDeleted(c);
     var icon = c.icon ? escHtml(String(c.icon)) : "📦";
-    var title = escHtml(String(c.title || "(제목 없음)"));
+    var title = escHtml(displayTitleOf(c));
     // v3: 진행중 카드는 '진행 현황' 블록(담당·상태·다음 행동)으로 보여 주므로 배지 옆 상태 문구는 생략
     var detail = (st !== "progress" && c.statusDetail) ? '<span class="art-status-detail">' + escHtml(String(c.statusDetail)) + '</span>' : "";
     var checkPoint = checkPointHtml(c);
@@ -874,6 +1113,75 @@
       progressInfoHtml(c) +
       bodyRest +
     '</article>';
+  }
+
+  // ================================================================ v3.1: 완짜랩 통 1카드 (최근 5호 1줄 + 전체 보기 버튼)
+  function fmtShortDate(ts) {
+    var f = fmtDate(ts); // 2026.12.28
+    return f ? f.slice(5) : "";
+  }
+  function wzShortCat(cat) {
+    if (cat === "뚝딱 도구함") return "도구함";
+    if (cat === "쏠쏠한 생활정보") return "생활정보";
+    return cat || "";
+  }
+  function wzIssueNoLabel(iss) {
+    return iss && iss.no ? (iss.no + "호") : "호차?";
+  }
+  function wzRecentRowHtml(iss) {
+    var inner = '<span class="wz-no">' + escHtml(wzIssueNoLabel(iss)) + '</span>' +
+      '<span class="wz-name">' + escHtml(iss.name || "") + '</span>' +
+      (iss.cat ? '<span class="wz-cat">' + escHtml(wzShortCat(iss.cat)) + '</span>' : '') +
+      '<span class="wz-date">' + escHtml(fmtShortDate(iss.date)) + '</span>' +
+      (iss.url ? '<span class="wz-arrow" aria-hidden="true">↗</span>' : '');
+    var attrs = ' class="wz-recent-row" data-testid="wz-recent-row" data-wz-issue="' + escAttr(iss.no ? String(iss.no) : "") + '" data-wz-cat="' + escAttr(iss.cat || "") + '"';
+    if (iss.url) {
+      return '<a' + attrs + ' href="' + escAttr(iss.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escAttr(wzIssueNoLabel(iss) + " " + (iss.name || "") + " 티스토리에서 보기") + '">' + inner + '</a>';
+    }
+    return '<div' + attrs + '>' + inner + '</div>';
+  }
+  function wzGroupHeadInnerHtml(g) {
+    var a = g.anchor;
+    var icon = a && a.icon ? escHtml(String(a.icon)) : "📝";
+    var latestLabel = g.latest && g.latest.no ? ("최신 " + g.latest.no + "호") : "최신 호";
+    var link = (g.latest && g.latest.url) ? { label: wzIssueNoLabel(g.latest) + " 글", url: g.latest.url } : mainLinkOf(a);
+    var linkHtml = link
+      ? '<a class="w2-sum-link" data-testid="main-link" href="' + escAttr(link.url) + '" target="_blank" rel="noopener noreferrer">🔗 ' + escHtml(link.label) + ' ↗</a>'
+      : '<span class="w2-sum-nolink">발행 링크 없음</span>';
+    return '<span class="art-icon" aria-hidden="true">' + icon + '</span>' +
+      '<div class="art-title-wrap w2-sum-wrap">' +
+        '<h3 class="art-title">완짜랩</h3>' +
+        '<div class="art-badges w2-sum-badges">' +
+          '<span class="art-stage stage-done">🟢 산출물</span>' +
+          '<span class="w2-mini-badge kind" data-testid="kind-badge">블로그</span>' +
+          '<span class="w2-mini-badge wz-count" data-testid="wz-count-badge">전체 ' + g.count + '호</span>' +
+        '</div>' +
+        '<div class="w2-sum-meta">' +
+          '<span class="w2-sum-ver" data-testid="summary-version">' + escHtml(latestLabel) + '</span>' +
+          '<span class="w2-sum-done" data-testid="summary-done-date">완료 ' + escHtml(fmtDate(g.latestDone) || "—") + '</span>' +
+          linkHtml +
+        '</div>' +
+      '</div>';
+  }
+  function wzGroupBodyHtml(g) {
+    var recent = g.issues.slice(0, WZ_RECENT_N);
+    var more = Math.max(0, g.count - recent.length);
+    var rows = recent.map(wzRecentRowHtml).join("");
+    return '<div class="wz-recent" data-testid="wz-recent-list" aria-label="최근 ' + recent.length + '호">' +
+        '<div class="wz-recent-head">최근 ' + recent.length + '호' +
+          (more ? ' <span class="wz-recent-sub">전체 ' + g.count + '호 중 최신 ' + recent.length + '호</span>' : '') +
+        '</div>' + rows +
+      '</div>' +
+      '<button type="button" class="wz-open-all" data-wz-open-all="' + escAttr(g.anchorId) + '" data-testid="wz-open-all">전체 보기 (' + g.count + '호)</button>' +
+      '<div class="wz-group-note">호차별 원본 카드 ' + g.count + '장 보존 · 기존 ID 그대로 · 발행한 호를 누르면 티스토리 글로 바로 열려요</div>' +
+      '<button type="button" class="w2-card-open-btn" data-w2-open="' + escAttr(g.anchorId) + '">대표 카드 상세 · 상태 이동 ›</button>';
+  }
+  function wzGroupCardHtml(u) {
+    var g = u.group;
+    return collapseWrapHtml({ id: g.anchorId }, "done", wzGroupHeadInnerHtml(g), "", wzGroupBodyHtml(g), "wz-group-card");
+  }
+  function doneUnitHtml(u) {
+    return u.type === "wz" ? wzGroupCardHtml(u) : cardHtml(u.item);
   }
 
   function renderFolderBtn() {
@@ -993,9 +1301,9 @@
     var isDone = hasData && workFilter === "done";
     tools.hidden = !isDone;
     if (!isDone) return;
-    var base = doneAllLive();
-    var kindCounts = { all: base.length, game: 0, book: 0, ad: 0, etc: 0 };
-    base.forEach(function (it) { kindCounts[kindKeyOf(it)] = (kindCounts[kindKeyOf(it)] || 0) + 1; });
+    // v3.1: 산출물 화면 단위(완짜랩 = 통 1카드) 기준으로 카운트·필터·검색
+    var base = doneDisplayUnits();
+    var kindCounts = kindCountsOfUnits(base);
     var tabsEl = $("outputKindTabs");
     if (tabsEl) {
       var tabBtns = tabsEl.querySelectorAll("[data-kind]");
@@ -1008,9 +1316,9 @@
         if (cnt) cnt.textContent = String(kindCounts[k] || 0);
       }
     }
-    var kindFiltered = base.filter(function (it) { return doneKind === "all" || kindKeyOf(it) === doneKind; });
-    var searched = kindFiltered.filter(function (it) { return matchesOutQuery(it, outSearchQuery); });
-    var arc = searched.filter(isArchivedDone).length;
+    var kindFiltered = base.filter(function (u) { return doneKind === "all" || u.kind === doneKind; });
+    var searched = kindFiltered.filter(function (u) { return unitMatchesQuery(u, outSearchQuery); });
+    var arc = searched.filter(isArchivedUnit).length;
     var rc = $("outputResultCount");
     if (rc) {
       var q = outSearchQuery.trim();
@@ -1050,22 +1358,23 @@
     var all = itemsList();
     var list = filterWorkList(all, workFilter);
     if (workFilter === "done") {
-      // 종류 탭 → 검색 → 지난 자료(완료 90일 이상) 분리 · 정렬은 최신순(doneDateOf 내림차순)
-      if (doneKind !== "all") list = list.filter(function (it) { return kindKeyOf(it) === doneKind; });
-      list = list.filter(function (it) { return matchesOutQuery(it, outSearchQuery); });
-      var cur = list.filter(function (it) { return !isArchivedDone(it); });
-      var old = list.filter(isArchivedDone);
+      // v3.1: 종류 탭 → 검색 → 지난 자료(최신 완료 90일 이상) 분리 · 완짜랩은 통 1카드
+      var units = doneDisplayUnits();
+      if (doneKind !== "all") units = units.filter(function (u) { return u.kind === doneKind; });
+      units = units.filter(function (u) { return unitMatchesQuery(u, outSearchQuery); });
+      var cur = units.filter(function (u) { return !isArchivedUnit(u); });
+      var old = units.filter(isArchivedUnit);
       var html = "";
-      if (cur.length) html += cur.map(cardHtml).join("");
+      if (cur.length) html += cur.map(doneUnitHtml).join("");
       if (old.length) {
         // 검색 중이면 보관함도 자동으로 펼쳐 검색 결과를 보여 준다
         var openArc = !!outSearchQuery.trim();
         html += '<details class="w2-archive" id="archiveSection" data-testid="archive-section"' + (openArc ? " open" : "") + '>' +
           '<summary>🗄 지난 자료/보관함 <b>' + old.length + '</b>건 <span class="w2-archive-sub">완료 90일 이상 · 자동 삭제 없음 · 검색 가능</span></summary>' +
-          '<div class="art-grid w2-archive-grid">' + old.map(cardHtml).join("") + '</div>' +
+          '<div class="art-grid w2-archive-grid">' + old.map(doneUnitHtml).join("") + '</div>' +
         '</details>';
       }
-      if (!list.length) {
+      if (!units.length) {
         var q0 = outSearchQuery.trim();
         html = q0
           ? '<div id="workEmpty" class="w2-empty"><b>검색 결과가 없어요</b>‘' + escHtml(q0) + '’ 와 일치하는 산출물이 없어요.</div>'
@@ -1126,6 +1435,7 @@
     meta = {};
     closeModal();
     closeIdeaModal();
+    closeWzModal();
     renderFolderBtn();
   }
 
@@ -1663,13 +1973,13 @@
     var badges = [];
     badges.push('<span class="art-stage stage-' + escAttr(isDel ? "trash" : st) + '">' + escHtml(isDel ? "🗑 휴지통" : STAGE_ICON_DOT[st] + " " + stageLabel(st)) + '</span>');
     if (isLocked(r)) badges.push('<span class="w2-mini-badge lock" data-testid="lock-badge">🔒 직원 자동 업데이트 잠금</span>');
-    var cat = categoryOf(r);
+    var cat = displayCategoryOf(r);
     if (cat) badges.push('<span class="w2-mini-badge cat">' + escHtml(cat) + '</span>');
     if (isDel) badges.push('<span class="w2-mini-badge trash">🗑 휴지통 · 복구 가능</span>');
     var badgeBox = $("w2ModalBadges");
     if (badgeBox) badgeBox.innerHTML = badges.join("");
     var titleEl = $("w2ModalTitle");
-    if (titleEl) titleEl.textContent = String(r.title || "(제목 없음)");
+    if (titleEl) titleEl.textContent = displayTitleOf(r);
 
     var owner = r.owner ? String(r.owner) : (st === "idea" ? "미정" : "—");
     var html = '<div class="w2-info-grid">' +
@@ -1809,7 +2119,7 @@
         if (stt[sd.key] === "locked") { result.skippedLocked.push(sd.label); return; }
         if (!it) {
           ord += 1;
-          up[tid] = {
+          var newItem = {
             title: sd.title, stage: "progress", icon: sd.icon, category: sd.category,
             owner: sd.owner, statusDetail: sd.statusDetail, next: sd.next, desc: sd.desc,
             progressLabel: sd.label, progressSeed: sd.key,
@@ -1818,11 +2128,20 @@
             history: [{ at: now, actor: actorLabel(), from: "", to: "progress", note: "진행중 4건 시드 · " + sd.label }],
             undo: []
           };
+          // v3.1: 시리즈 메타(게임 화번호 · 책 권번호 · 완짜랩 호차/분류)를 함께 기록
+          ["seriesKey", "episodeNo", "bookNo", "issueNo", "issueTitle", "issueCategory"].forEach(function (mk) {
+            if (sd[mk] !== undefined) newItem[mk] = sd[mk];
+          });
+          up[tid] = newItem;
           result.created.push(sd.label);
         } else {
-          // 비파괴 머지: 제목·버전·링크·설명·기존 이력은 보존하고 진행 현황 필드만 갱신
+          // 비파괴 머지: 버전·링크·설명·기존 이력은 보존하고 진행 현황 필드만 갱신
+          // v3.1: 카드 제목은 표준형(시리즈·화별 / 서적 N권 / 완짜랩 N호)으로 정리 — 바뀐 경우 이전 제목과 이력을 보존
           var hist = historyOf(it);
-          hist.push({ at: now, actor: actorLabel(), from: stageOf(it), to: "progress", note: "진행중 4건 시드 머지 · 담당/상태/다음 행동 갱신" });
+          var oldTitle = String(it.title || "");
+          var titleChanged = !!sd.title && oldTitle !== sd.title;
+          hist.push({ at: now, actor: actorLabel(), from: stageOf(it), to: "progress",
+            note: "진행중 4건 시드 머지 · 담당/상태/다음 행동 갱신" + (titleChanged ? (" · 제목 정리: ‘" + oldTitle + "’ → ‘" + sd.title + "’") : "") });
           up[tid + "/stage"] = "progress";
           up[tid + "/owner"] = sd.owner;
           up[tid + "/statusDetail"] = sd.statusDetail;
@@ -1831,6 +2150,13 @@
           up[tid + "/progressSeed"] = sd.key;
           up[tid + "/updatedAt"] = now;
           up[tid + "/history"] = hist;
+          if (titleChanged) {
+            up[tid + "/title"] = sd.title;
+            if (oldTitle) up[tid + "/titleCleanedFrom"] = oldTitle;
+          }
+          ["seriesKey", "episodeNo", "bookNo", "issueNo", "issueTitle", "issueCategory"].forEach(function (mk) {
+            if (sd[mk] !== undefined) up[tid + "/" + mk] = sd[mk];
+          });
           if (!it.category) up[tid + "/category"] = sd.category;
           if (Array.isArray(it.versions) && it.versions.length) up[tid + "/versions/0/stage"] = "progress";
           result.merged.push(sd.label);
@@ -2123,9 +2449,9 @@
       history: [{ at: now, actor: actorLabel(), from: "", to: stage, note: "산출물 추가" }],
       undo: []
     };
-    // v3: 종류 수동 지정(선택) — 비우면 자동 판별(kindKeyOf)
+    // v3: 종류 수동 지정(선택) — 비우면 자동 판별(kindKeyOf) · v3.1: '블로그' 추가(기존 '광고' 값도 호환)
     var manualCat = addVal("artifactAddCategory");
-    if (manualCat && ["게임", "책", "광고", "기타"].indexOf(manualCat) !== -1) item.category = manualCat;
+    if (manualCat && ["게임", "책", "블로그", "광고", "기타"].indexOf(manualCat) !== -1) item.category = manualCat;
     var saveBtn = $("artifactAddSaveBtn");
     if (saveBtn) saveBtn.disabled = true;
     showAddError("");
@@ -2140,6 +2466,143 @@
     } finally {
       if (saveBtn) saveBtn.disabled = false;
     }
+  }
+
+  // ===================== v3.1: 완짜랩 전체 보기 모달 (검색 · 분류 필터 · 10개씩 페이지네이션) =====================
+  function wzIssueHaystack(iss, item) {
+    var parts = ["완짜랩", "호차", iss.no != null ? (iss.no + "호") : "", iss.no != null ? String(iss.no) : "",
+      iss.name, iss.cat, iss.dateLabel, iss.url, iss.linkLabel];
+    if (item) parts.push(searchHaystackOf(item));
+    return parts.filter(Boolean).join(" \n ").toLowerCase();
+  }
+  function openWzModal(anchorId) {
+    var doneList = filterWorkList(itemsList(), "done");
+    var g = buildWzGroup(doneList);
+    if (!g) return;
+    if (anchorId) {
+      var member = (g.anchorId === anchorId) || g.issues.some(function (x) { return x.id === anchorId; });
+      if (!member) return;
+    }
+    var byId = {};
+    g.items.forEach(function (it) { byId[it.id] = it; });
+    wzIssues = g.issues.map(function (iss) {
+      var copy = Object.assign({}, iss);
+      copy.hay = wzIssueHaystack(iss, byId[iss.id]);
+      return copy;
+    });
+    wzAnchorId = g.anchorId;
+    wzQuery = "";
+    wzCat = "all";
+    wzPage = 1;
+    wzOpen = true;
+    var inp = $("wzSearchInput");
+    if (inp) inp.value = "";
+    var scroll = $("wzModalScroll");
+    if (scroll) scroll.scrollTop = 0;
+    renderWzModal();
+    var bd = $("wzModalBackdrop");
+    if (bd) bd.hidden = false;
+  }
+  function closeWzModal() {
+    wzOpen = false;
+    wzAnchorId = null;
+    wzQuery = "";
+    wzCat = "all";
+    wzPage = 1;
+    var bd = $("wzModalBackdrop");
+    if (bd) bd.hidden = true;
+  }
+  function wzModalFiltered() {
+    var q = wzQuery.trim().toLowerCase();
+    return wzIssues.filter(function (iss) {
+      if (wzCat !== "all" && iss.cat !== wzCat) return false;
+      if (q && iss.hay.indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+  function wzModalRowHtml(iss) {
+    var linkHtml = iss.url
+      ? '<a class="wz-row-link" data-testid="wz-row-link" href="' + escAttr(iss.url) + '" target="_blank" rel="noopener noreferrer">티스토리 보기 ↗</a>'
+      : '<span class="wz-row-nolink">발행 링크 없음</span>';
+    return '<li class="wz-item" data-testid="wz-item" data-wz-issue="' + escAttr(iss.no != null ? String(iss.no) : "") + '" data-wz-cat="' + escAttr(iss.cat || "") + '">' +
+      '<span class="wz-no">' + escHtml(wzIssueNoLabel(iss)) + '</span>' +
+      '<div class="wz-main">' +
+        '<div class="wz-name">' + escHtml(iss.name || "") + '</div>' +
+        '<div class="wz-meta">' +
+          (iss.cat ? '<span class="wz-chip">' + escHtml(iss.cat) + '</span>' : '<span class="wz-chip none">분류 미지정</span>') +
+          '<span class="wz-date">' + escHtml(iss.dateLabel || "") + '</span>' +
+        '</div>' +
+      '</div>' +
+      linkHtml +
+    '</li>';
+  }
+  function wzPageButtons(cur, pages) {
+    var items = [];
+    if (pages <= 7) {
+      for (var i = 1; i <= pages; i++) items.push(i);
+    } else if (cur <= 4) {
+      items = [1, 2, 3, 4, 5, "…", pages];
+    } else if (cur >= pages - 3) {
+      items = [1, "…", pages - 4, pages - 3, pages - 2, pages - 1, pages];
+    } else {
+      items = [1, "…", cur - 1, cur, cur + 1, "…", pages];
+    }
+    return items.map(function (p) {
+      if (p === "…") return '<span class="wz-pg-sep" aria-hidden="true">…</span>';
+      return '<button type="button" class="wz-pg' + (p === cur ? " active" : "") + '" data-wz-page="' + p + '" data-testid="wz-page-' + p + '" aria-current="' + (p === cur ? "page" : "false") + '">' + p + '</button>';
+    }).join('<span class="wz-pg-dot" aria-hidden="true">·</span>');
+  }
+  function renderWzModal() {
+    if (!wzOpen) return;
+    var total = wzIssues.length;
+    var catCounts = { all: total };
+    WZ_CATS.forEach(function (c) { catCounts[c] = wzIssues.filter(function (iss) { return iss.cat === c; }).length; });
+    var catWrap = $("wzCatFilters");
+    if (catWrap) {
+      var catBtns = catWrap.querySelectorAll("[data-wz-cat]");
+      for (var i = 0; i < catBtns.length; i++) {
+        var ck = catBtns[i].getAttribute("data-wz-cat");
+        var on = ck === wzCat;
+        catBtns[i].classList.toggle("active", on);
+        catBtns[i].setAttribute("aria-selected", on ? "true" : "false");
+        var cc = catBtns[i].querySelector(".wz-ccount");
+        if (cc) cc.textContent = String(catCounts[ck] || 0);
+      }
+    }
+    var filtered = wzModalFiltered();
+    var pages = Math.max(1, Math.ceil(filtered.length / WZ_PAGE_SIZE));
+    if (wzPage > pages) wzPage = pages;
+    if (wzPage < 1) wzPage = 1;
+    var start = (wzPage - 1) * WZ_PAGE_SIZE;
+    var pageRows = filtered.slice(start, start + WZ_PAGE_SIZE);
+    var q = wzQuery.trim();
+    var sub = $("wzModalSub");
+    if (sub) {
+      sub.textContent = "전체 " + total + "호" + ((q || wzCat !== "all") ? (" · 조건에 맞는 " + filtered.length + "호") : "") + " · 10호씩 보기";
+    }
+    var rc = $("wzResultCount");
+    if (rc) {
+      if (!filtered.length) rc.textContent = "조건에 맞는 호차가 없어요";
+      else rc.textContent = (q || wzCat !== "all" ? "검색 결과 " + filtered.length + "호 · " : "") + (start + 1) + "–" + (start + pageRows.length) + "호";
+    }
+    var listEl = $("wzList");
+    if (listEl) listEl.innerHTML = pageRows.map(wzModalRowHtml).join("");
+    var emptyEl = $("wzEmpty");
+    if (emptyEl) emptyEl.hidden = filtered.length !== 0;
+    var pagerEl = $("wzPager");
+    if (pagerEl) pagerEl.hidden = filtered.length === 0;
+    var label = $("wzPageLabel");
+    if (label) label.textContent = wzPage + "/" + pages;
+    var pagesEl = $("wzPages");
+    if (pagesEl) pagesEl.innerHTML = wzPageButtons(wzPage, pages);
+    var prev = $("wzPrev");
+    if (prev) prev.disabled = wzPage <= 1;
+    var next = $("wzNext");
+    if (next) next.disabled = wzPage >= pages;
+    var clr = $("wzSearchClear");
+    if (clr) clr.hidden = !wzQuery;
+    var scroll = $("wzModalScroll");
+    if (scroll) scroll.scrollTop = 0;
   }
 
   // ===================== UI 바인딩 =====================
@@ -2294,6 +2757,13 @@
     var grid = $("artifactsGrid");
     if (grid) {
       grid.addEventListener("click", function (e) {
+        // v3.1: 완짜랩 통 카드 → 전체 보기 버튼
+        var wzBtn = e.target.closest ? e.target.closest("[data-wz-open-all]") : null;
+        if (wzBtn) {
+          e.preventDefault();
+          openWzModal(wzBtn.getAttribute("data-wz-open-all"));
+          return;
+        }
         var pv = e.target.closest ? e.target.closest("[data-art-preview-key]") : null;
         if (pv) {
           e.preventDefault();
@@ -2357,10 +2827,48 @@
     if ($("w2IdeaForm")) $("w2IdeaForm").addEventListener("submit", submitIdeaForm);
     if ($("w2IdeaTitle")) $("w2IdeaTitle").addEventListener("input", function () { showIdeaError(""); });
 
+    // ---- v3.1: 완짜랩 전체 보기 모달 ----
+    if ($("wzModalClose")) $("wzModalClose").addEventListener("click", closeWzModal);
+    var wzb = $("wzModalBackdrop");
+    if (wzb) wzb.addEventListener("click", function (e) { if (e.target === wzb) closeWzModal(); });
+    if ($("wzSearchInput")) $("wzSearchInput").addEventListener("input", function (e) {
+      wzQuery = String((e && e.target && e.target.value) || "");
+      wzPage = 1;
+      renderWzModal();
+    });
+    if ($("wzSearchClear")) $("wzSearchClear").addEventListener("click", function () {
+      wzQuery = "";
+      var wi = $("wzSearchInput");
+      if (wi) { wi.value = ""; try { wi.focus(); } catch (e) {} }
+      wzPage = 1;
+      renderWzModal();
+    });
+    if ($("wzCatFilters")) $("wzCatFilters").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-wz-cat]") : null;
+      if (!b) return;
+      wzCat = b.getAttribute("data-wz-cat") || "all";
+      wzPage = 1;
+      renderWzModal();
+    });
+    if ($("wzPages")) $("wzPages").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-wz-page]") : null;
+      if (!b) return;
+      wzPage = Number(b.getAttribute("data-wz-page")) || 1;
+      renderWzModal();
+    });
+    if ($("wzPrev")) $("wzPrev").addEventListener("click", function () {
+      if (wzPage > 1) { wzPage -= 1; renderWzModal(); }
+    });
+    if ($("wzNext")) $("wzNext").addEventListener("click", function () {
+      wzPage += 1; renderWzModal();
+    });
+
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       var mbd = $("w2ModalBackdrop");
       if (mbd && !mbd.hidden) { closeModal(); return; }
+      var wbd = $("wzModalBackdrop");
+      if (wbd && !wbd.hidden) { closeWzModal(); return; }
       var ibd = $("w2IdeaBackdrop");
       if (ibd && !ibd.hidden) closeIdeaModal();
     });
@@ -2412,6 +2920,32 @@
     getOutSearchQuery: function () { return outSearchQuery; },
     getExpandedCards: function () { return Object.keys(expandedCards); },
     getLastSeedResult: function () { return lastSeedResult; },
-    getLastRestoreResult: function () { return lastRestoreResult; }
+    getLastRestoreResult: function () { return lastRestoreResult; },
+    // v3.1: 제목 표준형 · 완짜랩 통 1카드 · 전체 보기 모달 상태(검증·직접 호출용)
+    displayTitleOf: displayTitleOf,
+    kindLabelOf: kindLabelOf,
+    getWanzzalabGroup: function () {
+      var g = buildWzGroup(filterWorkList(itemsList(), "done"));
+      if (!g) return null;
+      return {
+        anchorId: g.anchorId, count: g.count, latestNo: g.latest ? g.latest.no : null,
+        latestDone: g.latestDone,
+        issues: g.issues.map(function (iss) {
+          return { id: iss.id, no: iss.no, name: iss.name, cat: iss.cat, date: iss.date, url: iss.url };
+        })
+      };
+    },
+    getWzModalState: function () {
+      var filtered = wzModalFiltered();
+      var pages = Math.max(1, Math.ceil(filtered.length / WZ_PAGE_SIZE));
+      var start = (wzPage - 1) * WZ_PAGE_SIZE;
+      return {
+        open: wzOpen, anchorId: wzAnchorId, query: wzQuery, cat: wzCat, page: wzPage, pages: pages,
+        total: wzIssues.length, filtered: filtered.length,
+        pageIssues: filtered.slice(start, start + WZ_PAGE_SIZE).map(function (iss) { return iss.no; })
+      };
+    },
+    openWzModal: openWzModal,
+    closeWzModal: closeWzModal
   };
 })();
