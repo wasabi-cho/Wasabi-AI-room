@@ -1194,7 +1194,7 @@
   <header>
     <div class="title-wrap">
       <h1><img class="room-logo" src="icon.png?v=3" alt="" /><span class="title-text">Wasabi 공방</span><span class="unread-badge" id="unreadBadge"></span></h1>
-      <p>티파 · 뽀송이 · 완두콩 · 쨈 · 덱이 · 클로씨 · 미니</p>
+      <p>티파 · 뽀송이 · 완두콩 · 미니 · 쨈 · 덱이 · 클로씨</p>
     </div>
     <div class="header-tools">
       <button type="button" class="search-toggle" id="searchToggle" aria-label="대화 내용 검색" aria-expanded="false" onclick="toggleSearch()">🔍</button>
@@ -1212,10 +1212,10 @@
     <button type="button" class="badge tifa" data-mention="티파" aria-label="티파에게 멘션 넣기"><img class="avatar-chip" src="avatar-tifa.png" alt="" />티파</button>
     <button type="button" class="badge bbosongi" data-mention="뽀송이" aria-label="뽀송이에게 멘션 넣기"><img class="avatar-chip" src="avatar-bbosongi.png" alt="" />뽀송이</button>
     <button type="button" class="badge dot" data-mention="완두콩" aria-label="완두콩에게 멘션 넣기"><img class="avatar-chip" src="avatar-dot.png" alt="" />완두콩</button>
+    <button type="button" class="badge gemini" data-mention="미니" aria-label="미니에게 멘션 넣기"><img class="avatar-chip" src="avatar-mini.png" alt="" />미니</button>
     <button type="button" class="badge jjam" data-mention="쨈" aria-label="쨈에게 멘션 넣기"><img class="avatar-chip" src="jjam.png" alt="" />쨈</button>
     <button type="button" class="badge deki" data-mention="덱이" aria-label="덱이에게 멘션 넣기"><img class="avatar-chip" src="deki.png" alt="" />덱이</button>
     <button type="button" class="badge claude" data-mention="클로씨" aria-label="클로씨에게 멘션 넣기"><img class="avatar-chip" src="claude.png" alt="" />클로씨</button>
-    <button type="button" class="badge gemini" data-mention="미니" aria-label="미니에게 멘션 넣기"><img class="avatar-chip" src="avatar-mini.png" alt="" />미니</button>
   </div>
 
   <!-- 📌 고정 공지 바 (채팅 전용 · 탭하면 접기/펼치기) -->
@@ -1231,10 +1231,10 @@
           <li><b class="pn-tifa">티파</b> <span class="pinned-role">총괄</span> — 일정·거품 잡기, 취합, GitHub 동기화, 최종 검수</li>
           <li><b class="pn-bbosongi">뽀송이</b> <span class="pinned-role">홍보/조사</span> — 실시간 시장·키워드 조사, 1차 초안 기획</li>
           <li><b class="pn-dot">완두콩</b> <span class="pinned-role">기획/검수</span> — 스토리·트릭 논리 설계, 전체 QA·법/보안 검수</li>
+          <li><b class="pn-gemini">미니</b> <span class="pinned-role">QA/감사</span> — Gemini · 긴 문서·Drive 통독, 누락·모순·디자인 톤 감사</li>
           <li><b class="pn-jjam">쨈</b> <span class="pinned-role">디자인/시안</span> — 삽화·표지 시안, 간단한 UI·HTML 도구</li>
           <li><b class="pn-deki">덱이</b> <span class="pinned-role">개발</span> — 게임·웹 코딩, 파일 통합·테스트·배포</li>
           <li><b class="pn-claude">클로씨</b> <span class="pinned-role">외주 작가</span> — @클로씨 호출 전용 · 영문 원고·대사·연출·판매 카피 윤문</li>
-          <li><b class="pn-gemini">미니</b> <span class="pinned-role">QA/감사</span> — Gemini · 긴 문서·Drive 통독, 누락·모순·디자인 톤 감사</li>
         </ul>
         <h3 class="pinned-h">현재 담당 <span class="pinned-sub">(유동 · 조정 가능)</span></h3>
         <ul class="pinned-list">
@@ -1743,10 +1743,10 @@
             <option value="티파">티파</option>
             <option value="뽀송이">뽀송이</option>
             <option value="완두콩">완두콩</option>
+            <option value="미니">미니</option>
             <option value="쨈">쨈</option>
             <option value="덱이">덱이</option>
             <option value="클로씨">클로씨</option>
-            <option value="미니">미니</option>
           </select>
         </label>
       </div>
@@ -1946,7 +1946,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="board-private.js?v=12"></script>
+  <script src="board-private.js?v=13"></script>
   <script src="artifacts-private.js?v=14"></script>
   <script src="revenue-private.js?v=1"></script>
   <script>
@@ -2455,9 +2455,9 @@
       return SUMMARY_TEXT_PREFIXES.some((p) => text.startsWith(p));
     }
 
-    const MEMBER_NAMES = { tifa: "티파", bbosongi: "뽀송이", dot: "완두콩", jjam: "쨈", deki: "덱이", claude: "클로씨", gemini: "미니" };
-    const MEMBER_AVATARS = { tifa: "avatar-tifa.png", bbosongi: "avatar-bbosongi.png", dot: "avatar-dot.png", jjam: "jjam.png", deki: "deki.png", claude: "claude.png", gemini: "avatar-mini.png" };
-    const MEMBER_ROLES = { tifa: "총괄", bbosongi: "홍보/조사", dot: "기획/검수", jjam: "디자인/시안", deki: "개발", claude: "외주 작가", gemini: "QA/감사" };
+    const MEMBER_NAMES = { tifa: "티파", bbosongi: "뽀송이", dot: "완두콩", gemini: "미니", jjam: "쨈", deki: "덱이", claude: "클로씨" };
+    const MEMBER_AVATARS = { tifa: "avatar-tifa.png", bbosongi: "avatar-bbosongi.png", dot: "avatar-dot.png", gemini: "avatar-mini.png", jjam: "jjam.png", deki: "deki.png", claude: "claude.png" };
+    const MEMBER_ROLES = { tifa: "총괄", bbosongi: "홍보/조사", dot: "기획/검수", gemini: "QA/감사", jjam: "디자인/시안", deki: "개발", claude: "외주 작가" };
 
     function senderLabel(role, msg) {
       const sender = typeof msg.sender === "string" ? msg.sender.trim() : "";
