@@ -174,6 +174,7 @@
 .card-owner.owner-tifa { background: var(--tifa); border-color: var(--tifa-border); color: #78350f; }
 .card-owner.owner-bbosongi { background: #DBEAFE; border-color: var(--bbosongi-border); color: #1D4ED8; }
 .card-owner.owner-dot { background: var(--dot); border-color: var(--dot-border); color: #14532d; }
+.card-owner.owner-gemini { background: var(--gemini); border-color: var(--gemini-border); color: #4c33b0; }
 .card-owner.owner-jjam { background: var(--jjam); border-color: var(--jjam-border); color: #be123c; }
 .card-owner.owner-deki { background: var(--deki); border-color: var(--deki-border); color: #c2410c; }
 .card-owner.owner-claude { background: var(--claude); border-color: var(--claude-border); color: #7c3a22; }

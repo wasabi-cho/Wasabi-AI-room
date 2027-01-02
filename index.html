@@ -24,6 +24,9 @@
       --bbosongi-accent: #2563eb;
       --dot: #dcfce7;
       --dot-border: #86efac;
+      --gemini: #efeaff;
+      --gemini-border: #b6a5f5;
+      --gemini-accent: #5a3fc7;
       --jjam: #fff1f2;
       --jjam-border: #fb7185;
       --jjam-accent: #be123c;
@@ -134,6 +137,7 @@
     .badge.tifa { background: var(--tifa); border-color: var(--tifa-border); }
     .badge.bbosongi { background: var(--bbosongi); border-color: var(--bbosongi-border); }
     .badge.dot { background: var(--dot); border-color: var(--dot-border); }
+    .badge.gemini { background: var(--gemini); border-color: var(--gemini-border); }
     .badge.jjam { background: var(--jjam); border-color: var(--jjam-border); }
     .badge.deki { background: var(--deki); border-color: var(--deki-border); }
     .badge.claude { background: var(--claude); border-color: var(--claude-border); }
@@ -180,6 +184,7 @@
     .msg.tifa .bubble { background: var(--tifa); border-color: var(--tifa-border); border-bottom-left-radius: 4px; }
     .msg.bbosongi .bubble { background: var(--bbosongi); border-color: var(--bbosongi-border); border-bottom-left-radius: 4px; }
     .msg.dot .bubble { background: var(--dot); border-color: var(--dot-border); border-bottom-left-radius: 4px; }
+    .msg.gemini .bubble { background: var(--gemini); border-color: var(--gemini-border); border-bottom-left-radius: 4px; }
     .msg.jjam .bubble { background: var(--jjam); border-color: var(--jjam-border); border-bottom-left-radius: 4px; }
     .msg.deki .bubble { background: var(--deki); border-color: var(--deki-border); border-bottom-left-radius: 4px; }
     .msg.claude .bubble { background: var(--claude); border-color: var(--claude-border); border-bottom-left-radius: 4px; }
@@ -599,6 +604,7 @@
     .msg.tifa .meta-sender { color: #92400e; }
     .msg.bbosongi .meta-sender { color: var(--bbosongi-accent); }
     .msg.dot .meta-sender { color: #166534; }
+    .msg.gemini .meta-sender { color: var(--gemini-accent); }
     .msg.jjam .meta-sender { color: var(--jjam-accent); }
     .msg.deki .meta-sender { color: var(--deki-accent); }
     .msg.claude .meta-sender { color: var(--claude-accent); }
@@ -917,18 +923,22 @@
       .room-tab { font-size: 13px; padding: 5px 10px; }
     }
 
-    /* ---- 멤버 얼굴+이름 칩 줄 (채팅 전용 · AI 6명 · 390px 한 줄) ---- */
-    .members#memberStrip { padding: 3px 8px; gap: 4px; align-items: center; justify-content: center; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    /* ---- 멤버 얼굴+이름 칩 줄 (채팅 전용 · AI 7명 · 390px 한 줄) ---- */
+    .members#memberStrip { padding: 3px 5px; gap: 2px; align-items: center; justify-content: center; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .members#memberStrip::-webkit-scrollbar { display: none; }
-    .members#memberStrip .badge { font-family: inherit; font-size: 11.5px; font-weight: 700; line-height: 1.2; padding: 2px 6px 2px 2px; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .members#memberStrip .badge { font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1.2; letter-spacing: -0.2px; padding: 2px 4px 2px 1px; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .members#memberStrip .badge:active { filter: brightness(0.96); }
-    .members#memberStrip .avatar-chip { width: 18px; height: 18px; }
+    .members#memberStrip .avatar-chip { width: 15px; height: 15px; }
     .members#memberStrip .badge.tifa { color: #92400e; }
     .members#memberStrip .badge.bbosongi { color: var(--bbosongi-accent); }
     .members#memberStrip .badge.dot { color: #166534; }
+    .members#memberStrip .badge.gemini { color: var(--gemini-accent); }
     .members#memberStrip .badge.jjam { color: var(--jjam-accent); }
     .members#memberStrip .badge.deki { color: var(--deki-accent); }
     .members#memberStrip .badge.claude { color: var(--claude-accent); }
+    @media (max-width: 359px) {
+      .members#memberStrip { justify-content: flex-start; }
+    }
 
     /* ---- 📌 고정 공지 바 (채팅 전용 · 접기/펼치기 · 상단 고정) ---- */
     .pinned-notice { background: #faf8f4; border-bottom: 1px solid var(--border); flex-shrink: 0; }
@@ -949,6 +959,7 @@
     .pinned-list .pn-tifa { color: #92400e; }
     .pinned-list .pn-bbosongi { color: var(--bbosongi-accent); }
     .pinned-list .pn-dot { color: #166534; }
+    .pinned-list .pn-gemini { color: var(--gemini-accent); }
     .pinned-list .pn-jjam { color: var(--jjam-accent); }
     .pinned-list .pn-deki { color: var(--deki-accent); }
     .pinned-list .pn-claude { color: var(--claude-accent); }
@@ -1050,6 +1061,8 @@
     .msg.bbosongi .quote-name { color: #1d4ed8; }
     .msg.dot .quote-ref { background: rgba(22, 163, 74, 0.08); border-left-color: #4ade80; }
     .msg.dot .quote-name { color: #166534; }
+    .msg.gemini .quote-ref { background: rgba(90, 63, 199, 0.08); border-left-color: #a78bfa; }
+    .msg.gemini .quote-name { color: #4c33b0; }
     .msg.jjam .quote-ref { background: rgba(225, 29, 72, 0.08); border-left-color: #fb7185; }
     .msg.jjam .quote-name { color: #be123c; }
     .msg.deki .quote-ref { background: rgba(194, 65, 12, 0.08); border-left-color: #fb923c; }
@@ -1073,6 +1086,7 @@
     .msg.tifa .long-body { color: inherit; }
     .msg.bbosongi .long-body { color: inherit; }
     .msg.dot .long-body { color: inherit; }
+    .msg.gemini .long-body { color: inherit; }
     .msg.jjam .long-body { color: inherit; }
     .msg.deki .long-body { color: inherit; }
     .msg.claude .long-body { color: inherit; }
@@ -1172,7 +1186,7 @@
     }
 
   </style>
-  <link rel="stylesheet" href="board-private.css?v=10" />
+  <link rel="stylesheet" href="board-private.css?v=11" />
   <link rel="stylesheet" href="artifacts-private.css?v=11" />
   <link rel="stylesheet" href="revenue-private.css?v=1" />
 </head>
@@ -1180,7 +1194,7 @@
   <header>
     <div class="title-wrap">
       <h1><img class="room-logo" src="icon.png?v=3" alt="" /><span class="title-text">Wasabi 공방</span><span class="unread-badge" id="unreadBadge"></span></h1>
-      <p>티파 · 뽀송이 · 완두콩 · 쨈 · 덱이 · 클로씨</p>
+      <p>티파 · 뽀송이 · 완두콩 · 미니 · 쨈 · 덱이 · 클로씨</p>
     </div>
     <div class="header-tools">
       <button type="button" class="search-toggle" id="searchToggle" aria-label="대화 내용 검색" aria-expanded="false" onclick="toggleSearch()">🔍</button>
@@ -1198,6 +1212,7 @@
     <button type="button" class="badge tifa" data-mention="티파" aria-label="티파에게 멘션 넣기"><img class="avatar-chip" src="avatar-tifa.png" alt="" />티파</button>
     <button type="button" class="badge bbosongi" data-mention="뽀송이" aria-label="뽀송이에게 멘션 넣기"><img class="avatar-chip" src="avatar-bbosongi.png" alt="" />뽀송이</button>
     <button type="button" class="badge dot" data-mention="완두콩" aria-label="완두콩에게 멘션 넣기"><img class="avatar-chip" src="avatar-dot.png" alt="" />완두콩</button>
+    <button type="button" class="badge gemini" data-mention="미니" aria-label="미니에게 멘션 넣기"><img class="avatar-chip" src="avatar-mini.png" alt="" />미니</button>
     <button type="button" class="badge jjam" data-mention="쨈" aria-label="쨈에게 멘션 넣기"><img class="avatar-chip" src="jjam.png" alt="" />쨈</button>
     <button type="button" class="badge deki" data-mention="덱이" aria-label="덱이에게 멘션 넣기"><img class="avatar-chip" src="deki.png" alt="" />덱이</button>
     <button type="button" class="badge claude" data-mention="클로씨" aria-label="클로씨에게 멘션 넣기"><img class="avatar-chip" src="claude.png" alt="" />클로씨</button>
@@ -1206,7 +1221,7 @@
   <!-- 📌 고정 공지 바 (채팅 전용 · 탭하면 접기/펼치기) -->
   <section class="pinned-notice" id="pinnedNotice" aria-label="고정 공지">
     <button type="button" class="pinned-toggle" id="pinnedToggle" aria-expanded="false" aria-controls="pinnedBody">
-      <span class="pinned-toggle-label">📌 고정 공지 · 6인 역할·현재 담당</span>
+      <span class="pinned-toggle-label">📌 고정 공지 · 7인 역할·현재 담당</span>
       <span class="pinned-caret" id="pinnedCaret" aria-hidden="true">▸</span>
     </button>
     <div class="pinned-body" id="pinnedBody" hidden>
@@ -1216,6 +1231,7 @@
           <li><b class="pn-tifa">티파</b> <span class="pinned-role">총괄</span> — 일정·거품 잡기, 취합, GitHub 동기화, 최종 검수</li>
           <li><b class="pn-bbosongi">뽀송이</b> <span class="pinned-role">홍보/조사</span> — 실시간 시장·키워드 조사, 1차 초안 기획</li>
           <li><b class="pn-dot">완두콩</b> <span class="pinned-role">기획/검수</span> — 스토리·트릭 논리 설계, 전체 QA·법/보안 검수</li>
+          <li><b class="pn-gemini">미니</b> <span class="pinned-role">QA/감사</span> — Gemini · 긴 문서·Drive 통독, 누락·모순·디자인 톤 감사</li>
           <li><b class="pn-jjam">쨈</b> <span class="pinned-role">디자인/시안</span> — 삽화·표지 시안, 간단한 UI·HTML 도구</li>
           <li><b class="pn-deki">덱이</b> <span class="pinned-role">개발</span> — 게임·웹 코딩, 파일 통합·테스트·배포</li>
           <li><b class="pn-claude">클로씨</b> <span class="pinned-role">외주 작가</span> — @클로씨 호출 전용 · 영문 원고·대사·연출·판매 카피 윤문</li>
@@ -1727,6 +1743,7 @@
             <option value="티파">티파</option>
             <option value="뽀송이">뽀송이</option>
             <option value="완두콩">완두콩</option>
+            <option value="미니">미니</option>
             <option value="쨈">쨈</option>
             <option value="덱이">덱이</option>
             <option value="클로씨">클로씨</option>
@@ -1929,7 +1946,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="board-private.js?v=10"></script>
+  <script src="board-private.js?v=11"></script>
   <script src="artifacts-private.js?v=14"></script>
   <script src="revenue-private.js?v=1"></script>
   <script>
@@ -2438,9 +2455,9 @@
       return SUMMARY_TEXT_PREFIXES.some((p) => text.startsWith(p));
     }
 
-    const MEMBER_NAMES = { tifa: "티파", bbosongi: "뽀송이", dot: "완두콩", jjam: "쨈", deki: "덱이", claude: "클로씨" };
-    const MEMBER_AVATARS = { tifa: "avatar-tifa.png", bbosongi: "avatar-bbosongi.png", dot: "avatar-dot.png", jjam: "jjam.png", deki: "deki.png", claude: "claude.png" };
-    const MEMBER_ROLES = { tifa: "총괄", bbosongi: "홍보/조사", dot: "기획/검수", jjam: "디자인/시안", deki: "개발", claude: "외주 작가" };
+    const MEMBER_NAMES = { tifa: "티파", bbosongi: "뽀송이", dot: "완두콩", gemini: "미니", jjam: "쨈", deki: "덱이", claude: "클로씨" };
+    const MEMBER_AVATARS = { tifa: "avatar-tifa.png", bbosongi: "avatar-bbosongi.png", dot: "avatar-dot.png", gemini: "avatar-mini.png", jjam: "jjam.png", deki: "deki.png", claude: "claude.png" };
+    const MEMBER_ROLES = { tifa: "총괄", bbosongi: "홍보/조사", dot: "기획/검수", gemini: "QA/감사", jjam: "디자인/시안", deki: "개발", claude: "외주 작가" };
 
     function senderLabel(role, msg) {
       const sender = typeof msg.sender === "string" ? msg.sender.trim() : "";
